@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'index.html'
       - 'circuit.js'
       - 'fault.js'
       - 'thermal.js'
@@ -12,6 +13,8 @@ on:
       - 'femm/**'
       - 'tests/**'
       - '.github/workflows/models-ci.yml'
+      - '.github/workflows/agrawal-validation.yml'
+      - '.github/workflows/publish-agrawal.yml'
   workflow_dispatch:
 
 permissions:

@@ -1,0 +1,72 @@
+name: Publish Agrawal validation study
+
+on:
+  workflow_run:
+    workflows: ["Validate Agrawal example 31.1 (FEMM)"]
+    types: [completed]
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: ipb-publish-agrawal
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'workflow_dispatch' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      RUN_ID: ${{ github.event.workflow_run.id }}
+      SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
+      SOURCE_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Download the exact completed study artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name "ipb-agrawal-study-$RUN_ID-$SOURCE_ATTEMPT" --dir _agrawal_artifact
+
+      - name: Verify provenance and publish the study files
+        shell: bash
+        run: |
+          set -euo pipefail
+          python femm/publish_agrawal.py --source _agrawal_artifact --destination studies/agrawal --source-sha "$SOURCE_SHA" --run-id "$RUN_ID" --run-attempt "$SOURCE_ATTEMPT"
+
+      - name: Commit the completed study and entry points
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add studies/agrawal/
+          if git diff --cached --quiet; then
+            echo "Study already published with identical evidence"
+          else
+            git commit -m "Publish Agrawal study from FEMM run $RUN_ID"
+            for attempt in 1 2 3 4; do
+              git fetch origin main
+              git rebase origin/main
+              if git push origin HEAD:main; then break; fi
+              if [ "$attempt" = 4 ]; then exit 1; fi
+              sleep 2
+            done
+          fi

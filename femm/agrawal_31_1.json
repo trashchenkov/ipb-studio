@@ -1,0 +1,120 @@
+{
+  "schema": "ipb-agrawal-source-v1",
+  "source": {
+    "author": "K. C. Agrawal",
+    "title": "Industrial Power Engineering and Applications Handbook",
+    "chapter": 31,
+    "section": "31.13",
+    "example": "31.1",
+    "printed_pages": ["31/945", "31/946", "31/947", "31/948"],
+    "pdf_pages": [964, 965, 966, 967],
+    "figures": ["31.16", "31.17"],
+    "note_ru": "Числа сверены с загруженным пользователем экземпляром книги. PDF и сканы в репозиторий не включены."
+  },
+  "definitions_ru": {
+    "given": "Условия и принятые размеры примера. Размеры в дюймах в книге уже округлены после предварительного выбора сечения; здесь они являются фиксированными входными данными эталона.",
+    "printed_intermediates": "Промежуточные числа в том виде и с тем округлением, с которыми автор подставляет их в следующие формулы.",
+    "printed_results": "Напечатанные результаты, используемые только как независимые контрольные числа.",
+    "book_conventions": "Единицы и коэффициенты для воспроизведения арифметики автора. Значение pi=3.14 восстановлено по напечатанным площадям, а не объявлено автором отдельной константой.",
+    "derived": "Расчётные величины создаёт agrawal_reference.py. Воспроизведение округлённой арифметики и расчёт по геометрии с math.pi выводятся раздельно."
+  },
+  "given": {
+    "geometry_in": {
+      "conductor_outer_diameter": 37.46,
+      "conductor_wall": 0.43,
+      "shell_outer_diameter": 59,
+      "shell_wall": 0.27,
+      "phase_pitch": 68
+    },
+    "electrical": {
+      "frequency_hz": 50,
+      "phase_current_rms_A": 20000,
+      "enclosure_type": "continuous",
+      "shell_current_ratio_assumed": 0.98
+    },
+    "materials": {
+      "rho20_ohm_m": 2.873e-8,
+      "alpha_per_K": 0.00396,
+      "reference_temperature_C": 20
+    },
+    "specified_temperatures_C": {
+      "conductor": 105,
+      "shell": 95,
+      "ambient": 48
+    },
+    "thermal": {
+      "solar_irradiance_W_per_m2": 1100,
+      "solar_absorption": 0.65,
+      "solar_exposed_surface_fraction": 0.5,
+      "emissivity_conductor": 0.85,
+      "emissivity_shell_outer": 0.65,
+      "emissivity_shell_inner": null,
+      "pressure_factor": 1,
+      "conductor_inner_convection_requires_openings": true
+    },
+    "skin_effect_ratio_from_chart": {
+      "conductor": 1.03,
+      "shell": 1.005
+    }
+  },
+  "book_conventions": {
+    "pi_inferred_from_printed_areas": 3.14,
+    "inches_per_foot": 12,
+    "inch_m": 0.0254,
+    "foot_m": 0.3048,
+    "feet_per_metre_in_solar_conversion": 3.28,
+    "kelvin_offset": 273,
+    "radiation_multiplier_W_per_in2_K4": 3.69e-11,
+    "natural_convection_multiplier": 0.0022,
+    "natural_convection_formula": "Q_W_per_ft = 0.0022 * area_in2_per_ft * pressure_factor^0.5 * delta_T_C^1.25 / diameter_in^0.25"
+  },
+  "printed_intermediates": {
+    "conductor_outer_area_in2_per_ft": 1411.49,
+    "conductor_inner_area_in2_per_ft": 1379.09,
+    "shell_cross_section_area_in2": 49.79,
+    "shell_outer_area_in2_per_ft": 2223.12,
+    "conductor_Rdc20_microohm_per_ft": 0.271,
+    "conductor_resistance_temperature_factor": 1.3366,
+    "conductor_Rdc105_microohm_per_ft": 0.3622,
+    "shell_Rdc20_microohm_per_ft": 0.273,
+    "shell_resistance_temperature_factor": 1.297,
+    "shell_Rdc95_microohm_per_ft": 0.354,
+    "conductor_skin_graph_abscissa": 371.54,
+    "shell_skin_graph_abscissa": 375.8,
+    "conductor_wall_to_diameter_ratio": 0.011,
+    "shell_wall_to_diameter_ratio": 0.0046,
+    "solar_irradiance_W_per_ft2": 102.24
+  },
+  "printed_results": {
+    "conductor_loss_W_per_ft": 149.22,
+    "shell_loss_W_per_ft": 136.67,
+    "solar_heat_W_per_ft": 512.98,
+    "conductor_radiation_W_per_ft": 91.92,
+    "conductor_outer_convection_W_per_ft": 22.32,
+    "conductor_inner_convection_W_per_ft": 21.93,
+    "shell_radiation_W_per_ft": 411.76,
+    "shell_convection_W_per_ft": 217.17,
+    "total_generated_W_per_ft": 798.87,
+    "conductor_dissipation_W_per_ft": 136.17,
+    "shell_dissipation_W_per_ft": 628.93
+  },
+  "femm_interpretation": {
+    "mode": "bonded",
+    "outer_radius_mm": 12000,
+    "display_length_m": 8,
+    "note_ru": "Обычный гармонический расчёт при заданных 105/95 °C. Идеальное общее параллельное соединение оболочек, радиус расчётной области и длина отображения являются настройками IPB Studio, а не дополнительными данными книги. Ток оболочки FEMM вычисляет; значение 0.98 I ему не навязывается."
+  },
+  "assumptions": [
+    "Температуры проводника 105 °C и оболочки 95 °C заданы как максимально допустимые для наружного участка, а не получены из решения теплового равновесия. Температура окружающей среды равна 48 °C.",
+    "Числа в W/ft относятся к одной фазе с её оболочкой на фут длины. Электрические потери всех трёх фаз в W/m требуют умножения на 3 и деления на 0.3048. Солнечный нагрев не является электрическими потерями FEMM.",
+    "Ток оболочки 0.98 I принят автором приближённо. Коэффициенты поверхностного эффекта 1.03 и 1.005 сняты с графика для отдельных трубчатых проводников; это входные оценки, а не независимо рассчитанные здесь величины.",
+    "Внутренняя конвекция проводника 21.93 W/ft применима только при наличии отверстий. Для замкнутой экструдированной трубы книга прямо исключает этот путь теплоотдачи.",
+    "Для проводника предполагается матовая чёрная немагнитная окраска с emissivity=0.85, для внешней поверхности оболочки emissivity=0.65. Излучательная способность внутренней поверхности оболочки в примере не задана и не подставляется в эталон как известное свойство.",
+    "Формула излучения проводника в книге использует только emissivity проводника. Она не совпадает с общей формулой обмена двух серых концентрических поверхностей при произвольной emissivity внутренней поверхности оболочки.",
+    "Естественная конвекция вычисляется по формуле автора с диаметром в дюймах и разностью температур; фиксированные коэффициенты h_gap=5 и h_out=10 из предыдущего расчёта к этому эталону не относятся.",
+    "Солнце: 1100 W/m², поглощение 0.65 и половина боковой поверхности оболочки. Это воспроизведение принятого автором консервативного приближения; трактовку облучённой площади следует проверить отдельно перед применением к конкретной установке.",
+    "Для воспроизведения используются напечатанные округлённые промежуточные числа, pi=3.14 по напечатанным площадям и T_K=T_C+273. Метки °C при абсолютных температурах 378/368/321 в формулах четвёртой степени следует читать как K.",
+    "Допуск строк проверяет только округление арифметики книги. Он не является оценкой физической точности, критерием совпадения FEMM с книгой или проверкой достаточности охлаждения.",
+    "Недостаточная теплоотдача при заданных температурах является ожидаемым результатом примера. Положительный дефицит теплового баланса не означает провал проверки арифметики."
+  ]
+}

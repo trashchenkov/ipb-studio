@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IPB Studio — проверка примера 31.1 Агравала</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #172a3a; background: #f4f6f8; }
+    * { box-sizing: border-box; }
+    body { margin: 0; line-height: 1.65; }
+    main { max-width: 860px; margin: 8vh auto; padding: 32px; }
+    article { background: #fff; border: 1px solid #dce4e8; border-radius: 14px; padding: 36px; }
+    .eyebrow { color: #175a78; font-size: 12px; font-weight: 700; letter-spacing: .1em; }
+    h1 { font-size: clamp(28px, 5vw, 39px); line-height: 1.2; margin: 14px 0 22px; }
+    .status { background: #e9f3f7; border-left: 4px solid #347994; padding: 14px 18px; border-radius: 5px; }
+    a { color: #096d94; text-underline-offset: 3px; }
+    .links { display: flex; flex-wrap: wrap; gap: 14px 24px; margin-top: 26px; }
+    .button { display: inline-block; padding: 11px 17px; border-radius: 7px; background: #175a78; color: white; text-decoration: none; font-weight: 600; }
+    ol { padding-left: 24px; }
+    li { margin: 9px 0; }
+    footer { color: #526674; font-size: 14px; margin-top: 24px; }
+    @media (max-width: 600px) { main { margin: 20px auto; padding: 14px; } article { padding: 25px 20px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <article>
+      <div class="eyebrow">IPB STUDIO · ПРОВЕРКА РАСЧЁТНОГО ПРИМЕРА</div>
+      <h1>Пример 31.1 Агравала</h1>
+      <p class="status"><strong>Проверочная серия FEMM ещё не выполнена.</strong><br>Аналитический эталон готов. После завершения трёх расчётов и публикации здесь откроется полный отчёт.</p>
+      <p>Будут сопоставлены расчёты при сетке проводника <strong>4, 2 и 1 мм</strong> с исходными размерами и свойствами алюминия из книги. Ток — <strong>20 кА RMS</strong>, частота — <strong>50 Гц</strong>. Температуры проводника и оболочки <strong>105/95 °C заданы</strong> для расчёта сопротивлений.</p>
+      <h2>Запустить проверку</h2>
+      <ol>
+        <li>Откройте workflow по кнопке ниже, войдя в GitHub с правом записи в репозиторий.</li>
+        <li>Нажмите <strong>Run workflow</strong>, выберите ветку <strong>main</strong> и подтвердите <strong>Run workflow</strong>. Других параметров нет.</li>
+        <li>Дождитесь завершения расчётной серии, публикации отчёта и обновления GitHub Pages. Затем обновите эту страницу.</li>
+      </ol>
+      <div class="links">
+        <a class="button" href="https://github.com/trashchenkov/ipb-studio/actions/workflows/agrawal-validation.yml" target="_blank" rel="noopener noreferrer">Открыть запуск серии FEMM ↗</a>
+        <a href="reference.html">Посмотреть аналитический эталон</a>
+      </div>
+      <footer>Отчёт покажет различия с книжными оценками и проверку сходимости потерь по каждой области. Тепловое равновесие в этой серии не решается.<br><a href="../../">Вернуться в IPB Studio</a> · <a href="https://github.com/trashchenkov/ipb-studio/blob/main/docs/agrawal-validation.md">Методика проверки</a></footer>
+    </article>
+  </main>
+</body>
+</html>

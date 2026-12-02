@@ -10,9 +10,10 @@ on:
       - 'thermal.js'
       - 'thermal_ui.js'
       - 'electrothermal.js'
+      - 'studies/**'
       - '.github/workflows/pages.yml'
   workflow_run:
-    workflows: ["Publish validated FEMM results"]
+    workflows: ["Publish validated FEMM results", "Publish Agrawal validation study"]
     types: [completed]
   workflow_dispatch:
 
@@ -49,6 +50,7 @@ jobs:
           cp thermal_ui.js _site/thermal_ui.js
           cp electrothermal.js _site/electrothermal.js
           if [ -d results ]; then cp -r results _site/results; fi
+          if [ -d studies ]; then cp -r studies _site/studies; fi
           python - <<'PY'
           from pathlib import Path
           import hashlib, re
