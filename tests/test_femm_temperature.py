@@ -83,7 +83,11 @@ class PublicationChecksTests(unittest.TestCase):
         with (self.folder / "field_bonded.csv").open("w", newline="") as f:
             writer = csv.writer(f)
             writer.writerow(["x_mm", "y_mm", "Bx_re_T", "Bx_im_T", "By_re_T", "By_im_T"])
-            writer.writerows([x, y, 0, 0, 0, 0] for y in range(61) for x in range(121))
+            writer.writerows(
+                [x,y,0,0,0,0] if x==y==0 else
+                [x,y,1e-4*(1+x/120),2e-5,-2e-4*(1+y/60),3e-5]
+                for y in range(61) for x in range(121)
+            )
         result = self.process()
         self.assertEqual(result.returncode, 0, result.stderr)
 
@@ -97,11 +101,66 @@ class PublicationChecksTests(unittest.TestCase):
         # must preserve them while rechecking the raw electromagnetic data.
         saved["result"]["thermal"] = {"schema": "test-metadata", "history": [1, 2]}
         saved["requested_job"] = copy.deepcopy(BASE)
+        # Model last-bit Windows/Linux arithmetic differences in the derived
+        # RMS values, including the zero-field point, without changing CSVs.
+        saved["field"]["values"] = [math.nextafter(v, math.inf) for v in saved["field"]["values"]]
         path.write_text(json.dumps(saved), encoding="utf-8")
         before = path.read_bytes()
         result = self.process("--check-only")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(path.read_bytes(), before)
+
+    def test_revalidation_rejects_field_corruption_and_nonphysical_values(self):
+        path = self.folder / "ipb_result.json"
+        original = json.loads(path.read_text(encoding="utf-8"))
+        changed = original["field"]["values"][1] * 1.000001
+        for index,value in ((1,changed),(0,1e-30),(1,-1e-12),(1,float("nan")),
+                            (1,float("inf")),(1,True),(1,"0.001")):
+            with self.subTest(index=index,value=value):
+                saved = copy.deepcopy(original)
+                saved["field"]["values"][index] = value
+                path.write_text(json.dumps(saved), encoding="utf-8")
+                before = path.read_bytes()
+                run = self.process("--check-only")
+                self.assertNotEqual(run.returncode, 0)
+                self.assertIn("field value", run.stderr)
+                self.assertEqual(path.read_bytes(), before)
+
+    def test_field_grid_and_metadata_require_exact_equality(self):
+        path = self.folder / "ipb_result.json"
+        original = json.loads(path.read_text(encoding="utf-8"))
+        for change in ("grid", "bounds", "metadata", "length"):
+            with self.subTest(change=change):
+                saved = copy.deepcopy(original)
+                if change=="grid":
+                    saved["field"]["nx"] += 1
+                elif change=="bounds":
+                    saved["field"]["bounds_m"][2] = math.nextafter(saved["field"]["bounds_m"][2],math.inf)
+                elif change=="metadata":
+                    saved["field"]["metadata"]["quantity"] = "altered"
+                else:
+                    saved["field"]["values"].pop()
+                path.write_text(json.dumps(saved), encoding="utf-8")
+                run = self.process("--check-only")
+                self.assertNotEqual(run.returncode, 0)
+                self.assertIn("field", run.stderr)
+
+    def test_field_roundoff_allowance_does_not_apply_to_job_or_regional_losses(self):
+        path = self.folder / "ipb_result.json"
+        original = json.loads(path.read_text(encoding="utf-8"))
+        for change in ("job", "loss"):
+            with self.subTest(change=change):
+                saved = copy.deepcopy(original)
+                if change=="job":
+                    current = saved["job"]["materials"]["conductor_C"]
+                    saved["job"]["materials"]["conductor_C"] = math.nextafter(current,math.inf)
+                else:
+                    current = saved["result"]["regions"][0]["P_W_per_m"]
+                    saved["result"]["regions"][0]["P_W_per_m"] = math.nextafter(current,math.inf)
+                path.write_text(json.dumps(saved), encoding="utf-8")
+                run = self.process("--check-only")
+                self.assertNotEqual(run.returncode, 0)
+                self.assertIn("does not match", run.stderr)
 
     def test_revalidation_rejects_saved_losses_that_disagree_with_csv(self):
         path = self.folder / "ipb_result.json"

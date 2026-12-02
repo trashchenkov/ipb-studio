@@ -124,9 +124,28 @@ if fault_phasors:
 output=base/'ipb_result.json'
 if args.check_only:
     saved=json.loads(output.read_text(encoding='utf-8'))
-    for key in ('schema','job','field'):
+    for key in ('schema','job'):
         if saved.get(key)!=result[key]:
             raise ValueError(f'Saved result {key} does not match raw FEMM output')
+    saved_field=saved.get('field')
+    # The RMS map is derived from four squared CSV components. Python/platform
+    # arithmetic can differ in its last bits; grid metadata and raw quantities
+    # still require exact equality. ULPs avoid an absolute tolerance near zero.
+    if not isinstance(saved_field,dict) or {k:v for k,v in saved_field.items() if k!='values'}!={k:v for k,v in field.items() if k!='values'}:
+        raise ValueError('Saved result field metadata does not match raw FEMM output')
+    saved_values=saved_field.get('values')
+    if not isinstance(saved_values,list) or len(saved_values)!=len(field['values']):
+        raise ValueError('Saved result field values do not match raw FEMM output')
+    for index,(observed,recomputed) in enumerate(zip(saved_values,field['values'])):
+        matches=False
+        if type(observed) in (int,float):
+            try:
+                matches=(math.isfinite(observed) and observed>=0 and
+                         abs(observed-recomputed)<=4*max(math.ulp(observed),math.ulp(recomputed)))
+            except OverflowError:
+                pass
+        if not matches:
+            raise ValueError(f'Saved result field value {index} does not match raw FEMM output')
     saved_physics={key:value for key,value in saved.get('result',{}).items() if key!='thermal'}
     if saved_physics!=result['result']:
         raise ValueError('Saved electromagnetic result does not match raw FEMM output')
