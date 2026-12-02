@@ -2,7 +2,7 @@ name: Publish validated FEMM results
 
 on:
   workflow_run:
-    workflows: ["Calculate IPB using FEMM (Windows)"]
+    workflows: ["Calculate IPB using FEMM (Windows)", "Calculate Agrawal outdoor heating (FEMM)"]
     types: [completed]
 
 permissions:
@@ -15,11 +15,17 @@ concurrency:
 
 jobs:
   publish:
-    if: github.event.workflow_run.conclusion == 'success'
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'workflow_dispatch' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     env:
       RUN_ID: ${{ github.event.workflow_run.id }}
       SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
+      SOURCE_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+      SOURCE_WORKFLOW: ${{ github.event.workflow_run.name }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
@@ -33,7 +39,13 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p _download
-          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --dir _download
+          if [ "$SOURCE_WORKFLOW" = "Calculate Agrawal outdoor heating (FEMM)" ]; then
+            artifact="ipb-femm-outdoor-$RUN_ID-$SOURCE_ATTEMPT"
+            mkdir -p "_download/$artifact"
+            gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name "$artifact" --dir "_download/$artifact"
+          else
+            gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --dir _download
+          fi
       - name: Revalidate and normalize
         run: |
           set -euo pipefail
@@ -48,7 +60,7 @@ jobs:
           subprocess.run(['python','femm/process.py','--dir',str(source),'--check-only'],check=True)
           subprocess.run(['node','femm/run.js','--validate-result',str(source/'ipb_result.json')],check=True)
           record=json.loads((source/'ipb_result.json').read_text(encoding='utf-8'))
-          record['provenance']={'workflow_run_id':int(os.environ['RUN_ID']),'source_commit_sha':os.environ['SOURCE_SHA'],'source':'GitHub Actions Windows FEMM 4.2','status':'validated'}
+          record['provenance']={'workflow_run_id':int(os.environ['RUN_ID']),'workflow_run_attempt':int(os.environ['SOURCE_ATTEMPT']),'source_commit_sha':os.environ['SOURCE_SHA'],'source':'GitHub Actions Windows FEMM 4.2','status':'validated'}
           dest=pathlib.Path('results')
           dest.mkdir(exist_ok=True)
           text=json.dumps(record,ensure_ascii=False,separators=(',',':'))+'\n'

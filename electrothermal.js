@@ -14,6 +14,15 @@ const DEFAULT_SETTINGS=Object.freeze({mode:'steady_coupled',ambient_C:25,
  h_gap_W_m2K:5,h_out_W_m2K:10,eps_conductor:.3,eps_shell_inner:.3,eps_shell:.65,
  temperature_tolerance_C:.1,loss_relative_tolerance:.001,relaxation:.7,max_iterations:20,
  loss_reference_floor_W_per_m:LOSS_REFERENCE_FLOOR_W_PER_M});
+// Keep the original setting shape for replay of already published v1 results.
+// Opting into any environment setting makes the whole extension explicit.
+const ENVIRONMENT_DEFAULTS=Object.freeze({convection_model:'constant_h',pressure_factor:1,
+ solar_irradiance_W_m2:0,solar_absorptivity:.65,solar_area_model:'projected'});
+const HEAT_FLOW_NUMBERS=['solar_gain_W_per_m','solar_exposed_area_m2_per_m',
+ 'gap_convection_W_per_m','gap_radiation_W_per_m','outer_convection_W_per_m','outer_radiation_W_per_m',
+ 'gap_transfer_W_per_m','outer_transfer_W_per_m','h_gap_effective_W_m2K','h_out_effective_W_m2K',
+ 'conductor_energy_residual_W_per_m','shell_energy_residual_W_per_m'];
+const HEAT_FLOW_MODELS=['convection_model','solar_area_model','radiation_model'];
 const copy=x=>JSON.parse(JSON.stringify(x));
 const own=(x,k)=>Object.prototype.hasOwnProperty.call(x,k);
 function invariant(ok,message){if(!ok)throw Error(message);}
@@ -31,10 +40,11 @@ function close(a,b,label){
 }
 function normalizeSettings(input={}){
  invariant(object(input),'thermal must be an object');
- for(const key of Object.keys(input))invariant(own(DEFAULT_SETTINGS,key),'Unknown thermal setting: '+key);
- const s={...DEFAULT_SETTINGS,...input};
+ for(const key of Object.keys(input))invariant(own(DEFAULT_SETTINGS,key)||own(ENVIRONMENT_DEFAULTS,key),'Unknown thermal setting: '+key);
+ const extended=Object.keys(ENVIRONMENT_DEFAULTS).some(k=>own(input,k));
+ const s={...DEFAULT_SETTINGS,...(extended?ENVIRONMENT_DEFAULTS:{}),...input};
  invariant(s.mode==='steady_coupled','Unsupported thermal mode');
- for(const k of Object.keys(s))if(k!=='mode')finite(s[k],'thermal.'+k);
+ for(const k of Object.keys(s))if(!['mode','convection_model','solar_area_model'].includes(k))finite(s[k],'thermal.'+k);
  invariant(s.ambient_C>-273.15&&s.ambient_C<MAX_TEMPERATURE_C,'Ambient temperature must be above absolute zero and below 200 C');
  for(const k of ['h_gap_W_m2K','h_out_W_m2K'])invariant(s[k]>0,k+' must be positive');
  for(const k of ['eps_conductor','eps_shell_inner','eps_shell'])invariant(s[k]>0&&s[k]<=1,k+' must be in (0,1]');
@@ -43,6 +53,13 @@ function normalizeSettings(input={}){
  invariant(s.relaxation>0&&s.relaxation<=1,'relaxation must be in (0,1]');
  invariant(Number.isInteger(s.max_iterations)&&s.max_iterations>=1&&s.max_iterations<=100,'max_iterations must be an integer in [1,100]');
  invariant(s.loss_reference_floor_W_per_m===LOSS_REFERENCE_FLOOR_W_PER_M,'loss_reference_floor_W_per_m is fixed at 1 W/m');
+ if(extended){
+  invariant(['constant_h','agrawal_natural'].includes(s.convection_model),'Unknown convection_model');
+  invariant(['projected','agrawal_half_circumference'].includes(s.solar_area_model),'Unknown solar_area_model');
+  invariant(s.pressure_factor>0,'pressure_factor must be positive');
+  invariant(s.solar_irradiance_W_m2>=0,'solar_irradiance_W_m2 must be nonnegative');
+  invariant(s.solar_absorptivity>=0&&s.solar_absorptivity<=1,'solar_absorptivity must be in [0,1]');
+ }
  return s;
 }
 function checkedTemperatures(value){
@@ -114,13 +131,19 @@ function lossesFrom(regions){
  return rows;
 }
 function evaluate(job,settings,input,regions,previous,iteration){
- const rows=lossesFrom(regions),output={};let maxEnergy=0,maxTemperature=0;
+ const rows=lossesFrom(regions),output={},heatBalance={};let maxEnergy=0,maxTemperature=0,totalHeatInput=0;
  for(const ph of PHASES){
   const pc=rows.find(r=>r.phase===ph&&r.region==='main').P_W_per_m;
   const ps=rows.find(r=>r.phase===ph&&r.region==='shell').P_W_per_m;
   const t=thermal.solve({...heatInput(job,settings),P_conductor_W_per_m:pc,P_shell_W_per_m:ps});
   for(const key of ['T_conductor_C','T_shell_C','conductor_energy_residual_W_per_m','shell_energy_residual_W_per_m'])finite(t[key],'thermal.'+key);
   output[ph]={conductor_C:t.T_conductor_C,shell_C:t.T_shell_C};
+  if(own(settings,'convection_model')){
+   heatBalance[ph]={};
+   for(const key of HEAT_FLOW_NUMBERS){finite(t[key],'thermal.'+key);heatBalance[ph][key]=t[key];}
+   for(const key of HEAT_FLOW_MODELS)heatBalance[ph][key]=t[key];
+  }
+  totalHeatInput+=pc+ps+(t.solar_gain_W_per_m||0);
   maxEnergy=Math.max(maxEnergy,Math.abs(t.conductor_energy_residual_W_per_m),Math.abs(t.shell_energy_residual_W_per_m));
   for(const key of TEMPERATURE_KEYS)maxTemperature=Math.max(maxTemperature,Math.abs(output[ph][key]-input[ph][key]));
  }
@@ -131,10 +154,12 @@ function evaluate(job,settings,input,regions,previous,iteration){
    Math.abs(rows[i].P_W_per_m-old[i].P_W_per_m)/Math.max(rows[i].P_W_per_m,old[i].P_W_per_m,LOSS_REFERENCE_FLOOR_W_PER_M));
  }
  const total=rows.reduce((v,r)=>v+r.P_W_per_m,0);finite(total,'total loss');
- invariant(maxEnergy<=Math.max(1e-6,total*1e-8),'Heat balance numerical residual is too large');
- return {iteration,input_temperatures_C:copy(input),output_temperatures_C:output,regions:rows,
+ invariant(maxEnergy<=Math.max(1e-6,totalHeatInput*1e-8),'Heat balance numerical residual is too large');
+ const entry={iteration,input_temperatures_C:copy(input),output_temperatures_C:output,regions:rows,
   total_loss_W_per_m:total,max_temperature_residual_C:maxTemperature,
   max_loss_relative_change:maxLoss,max_energy_residual_W_per_m:maxEnergy};
+ if(own(settings,'convection_model'))entry.heat_balance_by_phase=heatBalance;
+ return entry;
 }
 function nextTemperatures(entry,relaxation){
  const out={};
@@ -205,6 +230,17 @@ function compareEntry(actual,expected){
  for(const key of ['total_loss_W_per_m','max_temperature_residual_C','max_energy_residual_W_per_m'])close(actual[key],expected[key],key);
  if(expected.max_loss_relative_change===null)invariant(actual.max_loss_relative_change===null,'First loss change must be null');
  else close(actual.max_loss_relative_change,expected.max_loss_relative_change,'max_loss_relative_change');
+ if(expected.heat_balance_by_phase){
+  invariant(object(actual.heat_balance_by_phase),'Missing heat_balance_by_phase in extended thermal history');
+  equal(Object.keys(actual.heat_balance_by_phase).sort(),PHASES,'heat balance phases');
+  for(const ph of PHASES){
+   const a=actual.heat_balance_by_phase[ph],e=expected.heat_balance_by_phase[ph];
+   invariant(object(a),'Missing heat balance for phase '+ph);
+   equal(Object.keys(a).sort(),[...HEAT_FLOW_NUMBERS,...HEAT_FLOW_MODELS].sort(),'heat balance fields '+ph);
+   for(const key of HEAT_FLOW_NUMBERS)close(a[key],e[key],'heat balance '+ph+'.'+key);
+   for(const key of HEAT_FLOW_MODELS)equal(a[key],e[key],'heat balance '+ph+'.'+key);
+  }
+ }else invariant(!own(actual,'heat_balance_by_phase'),'Unexpected heat balance in legacy thermal history');
 }
 function validateResult(result){
  invariant(object(result),'Expected a result object');
@@ -240,6 +276,6 @@ function validateResult(result){
  for(const key of ['max_temperature_residual_C','max_loss_relative_change','max_energy_residual_W_per_m'])close(meta[key],previous[key],key);
  return meta;
 }
-return {DEFAULT_SETTINGS,MAX_TEMPERATURE_C,LOSS_REFERENCE_FLOOR_W_PER_M,
+return {DEFAULT_SETTINGS,ENVIRONMENT_DEFAULTS,MAX_TEMPERATURE_C,LOSS_REFERENCE_FLOOR_W_PER_M,
  normalizeSettings,temperaturesFromJob,validateJob,solve,validateResult};
 });

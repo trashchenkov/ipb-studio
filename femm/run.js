@@ -65,7 +65,20 @@ function cleanupPublishedResult(directory){
  }
 }
 function thermalReport(meta){
- const last=meta.history.at(-1);
+ const last=meta.history.at(-1),s=meta.settings;
+ const heatReport=last.heat_balance_by_phase?
+  '\n### Cooling and heat balance\n\n'+
+  'Ambient and radiative surroundings: '+s.ambient_C+' C. Convection: '+s.convection_model+
+  (s.convection_model==='agrawal_natural'?' (relative pressure '+s.pressure_factor+')':' (gap h '+s.h_gap_W_m2K+', outer h '+s.h_out_W_m2K+' W/m2K)')+'. '+
+  'Emissivity conductor / shell inner / shell outer: '+s.eps_conductor+' / '+s.eps_shell_inner+' / '+s.eps_shell+'. '+
+  'Solar irradiance: '+s.solar_irradiance_W_m2+' W/m2; absorptivity: '+s.solar_absorptivity+'; area model: '+s.solar_area_model+'.\n\n'+
+  '| Phase | Solar, W/m | Gap convection, W/m | Gap radiation, W/m | Outer convection, W/m | Outer radiation, W/m | Effective gap h, W/m2K | Effective outer h, W/m2K |\n'+
+  '|---|---:|---:|---:|---:|---:|---:|---:|\n'+['A','B','C'].map(ph=>{
+   const f=last.heat_balance_by_phase[ph];
+   return '| '+ph+' | '+['solar_gain_W_per_m','gap_convection_W_per_m','gap_radiation_W_per_m',
+    'outer_convection_W_per_m','outer_radiation_W_per_m','h_gap_effective_W_m2K','h_out_effective_W_m2K'].map(k=>f[k].toFixed(6)).join(' | ')+' |';
+  }).join('\n')+'\n\nSolar gain is separate from FEMM Joule losses. Per phase: Qgap = Pc; Qout = Pc + Ps + Qsolar. '+
+  'Components are evaluated at the final thermal-balance temperatures. Inner-shell emissivity is an explicit assumption; no inner convection of the closed conductor is included.\n':'';
  return '\n## Self-consistent nominal heating\n\n'+
   'Converged in '+meta.iterations+' FEMM solves. Temperature residual: '+meta.max_temperature_residual_C.toFixed(6)+' C. '+
   'Maximum regional loss change: '+meta.max_loss_relative_change.toExponential(6)+'.\n\n'+
@@ -75,7 +88,7 @@ function thermalReport(meta){
    return '| '+ph+' | '+[a.conductor_C,b.conductor_C,a.shell_C,b.shell_C].map(v=>v.toFixed(6)).join(' | ')+' |';
   }).join('\n')+'\n\n'+
   'All six temperatures are retained separately. result.job records the actual last FEMM inputs; requested_job retains the original request. '+
-  'thermal.js supplies the heat balance. This steady model excludes fault transients and does not validate assumed cooling coefficients.\n';
+  'thermal.js supplies the heat balance. This steady model excludes fault transients and does not validate assumed cooling coefficients.\n'+heatReport;
 }
 async function runCalculation(options,dependencies={}){
  const directory=path.resolve(options.outdir);

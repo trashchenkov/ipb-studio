@@ -1,0 +1,46 @@
+{
+  "schema": "ipb-femm-job-v1",
+  "geometry": {
+    "conductor_outer_diameter_mm": 951.4839999999999,
+    "conductor_wall_mm": 10.921999999999999,
+    "shell_outer_diameter_mm": 1498.6,
+    "shell_wall_mm": 6.858,
+    "phase_pitch_mm": 1727.1999999999998,
+    "display_length_m": 8
+  },
+  "electrical": {
+    "frequency_hz": 50,
+    "phase_current_rms_A": 20000,
+    "mode": "bonded"
+  },
+  "materials": {
+    "rho20_ohm_m": 2.873e-08,
+    "alpha_per_K": 0.00396,
+    "conductor_C": 105,
+    "shell_C": 95
+  },
+  "solver": {
+    "mesh_mm": 2,
+    "outer_radius_mm": 12000,
+    "software": "FEMM 4.2"
+  },
+  "thermal": {
+    "mode": "steady_coupled",
+    "ambient_C": 48,
+    "h_gap_W_m2K": 5,
+    "h_out_W_m2K": 10,
+    "eps_conductor": 0.85,
+    "eps_shell_inner": 1,
+    "eps_shell": 0.65,
+    "convection_model": "agrawal_natural",
+    "pressure_factor": 1,
+    "solar_irradiance_W_m2": 1100,
+    "solar_absorptivity": 0.65,
+    "solar_area_model": "agrawal_half_circumference",
+    "temperature_tolerance_C": 0.1,
+    "loss_relative_tolerance": 0.001,
+    "loss_reference_floor_W_per_m": 1,
+    "relaxation": 0.7,
+    "max_iterations": 20
+  }
+}

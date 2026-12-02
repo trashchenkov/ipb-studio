@@ -18,9 +18,9 @@ function browserRecords(){
   source('function normalizeResult(','for(const nav of '),context);
  return context;
 }
-async function fixture(){
+async function fixture(settings={}){
  const job=JSON.parse(fs.readFileSync('femm/example_job.json','utf8'));
- job.thermal={...electrothermal.DEFAULT_SETTINGS};
+ job.thermal={...electrothermal.DEFAULT_SETTINGS,...settings};
  return electrothermal.solve(job,async actual=>({schema:'ipb-femm-result-v2',job:actual,result:{mode:actual.electrical.mode,regions:[...'ABC'].flatMap((phase,i)=>[
   {region:'main',phase,P_W_per_m:(120+10*i)*(1+actual.materials.alpha_per_K*(actual.materials.phase_temperatures_C[phase].conductor_C-20))},
   {region:'shell',phase,P_W_per_m:(40+5*i)*(1+actual.materials.alpha_per_K*(actual.materials.phase_temperatures_C[phase].shell_C-20))}
@@ -75,7 +75,7 @@ test('static Lua rejects coupled jobs and uses each phase temperature for a sing
 });
 function thermalBrowser(rec){
  const elements={},listeners={};
- const defaults={thermalAmbient:'25',thermalGapH:'5',thermalOutH:'10',thermalEc:'.3',thermalEsi:'.3',thermalEs:'.65'};
+ const defaults={thermalAmbient:'25',thermalGapH:'5',thermalOutH:'10',thermalEc:'.3',thermalEsi:'.3',thermalEs:'.65',thermalConvection:'constant_h',thermalPressure:'1',thermalSolar:'0',thermalAbsorptivity:'.65',thermalSolarArea:'projected'};
  function element(id=''){return elements[id]??=(
   {id,_value:defaults[id]||'',get value(){return this._value},set value(v){this._value=String(v)},textContent:'',innerHTML:'',hidden:false,disabled:false,style:{},children:[],listeners:{},
    append(...items){this.children.push(...items)},replaceChildren(...items){this.children=items},
@@ -106,6 +106,49 @@ test('thermal panel rejects fault heating even if a nominal form remains on scre
  const ui=thermalBrowser(rec);assert.equal(ui.elements.thermalPrepareCoupled.disabled,true);
  ui.elements.thermalPrepareCoupled.onclick();assert.equal(ui.elements.thermalJobJson.value,'');
  assert.match(ui.elements.thermalCoupledStatus.textContent,/только для номинального/);
+});
+function visibleText(element){return [element.textContent,...element.children.map(visibleText)].join(' ');}
+test('outdoor cooling preset preserves the selected geometry and explicitly prepares natural convection and solar settings',async()=>{
+ const input=await fixture(),rec=browserRecords().addRecord(input,'Legacy indoor'),ui=thermalBrowser(rec);
+ const before=copy(ui.context.window.IPBActiveResult);
+ assert.equal(ui.elements.thermalConvection.value,'constant_h');
+ assert.equal(ui.elements.thermalSolar.value,'0');
+ ui.elements.thermalAgrawalPreset.onclick();
+ assert.equal(ui.elements.thermalConstantH.hidden,true);
+ assert.equal(ui.elements.thermalNatural.hidden,false);
+ ui.elements.thermalPrepareCoupled.onclick();
+ const prepared=JSON.parse(ui.elements.thermalJobJson.value),s=prepared.thermal;
+ assert.deepEqual(prepared.geometry,input.requested_job.geometry);
+ assert.deepEqual(prepared.electrical,input.requested_job.electrical);
+ assert.equal(s.convection_model,'agrawal_natural');assert.equal(s.pressure_factor,1);
+ assert.equal(s.ambient_C,48);assert.equal(s.eps_conductor,.85);assert.equal(s.eps_shell_inner,1);assert.equal(s.eps_shell,.65);
+ assert.equal(s.solar_irradiance_W_m2,1100);assert.equal(s.solar_absorptivity,.65);assert.equal(s.solar_area_model,'agrawal_half_circumference');
+ assert.match(visibleText(ui.elements.thermalTable),/Солнце → оболочка/);
+ assert.deepEqual(copy(ui.context.window.IPBActiveResult),before,'A preset must not modify the saved FEMM result');
+ ui.elements.thermalSolarArea.value='projected';ui.elements.thermalSolarArea.listeners.change();
+ assert.equal(ui.elements.thermalJobJson.value,'');assert.equal(ui.elements.thermalCopyCoupled.disabled,true);
+ ui.elements.thermalPrepareCoupled.onclick();
+ assert.equal(JSON.parse(ui.elements.thermalJobJson.value).thermal.solar_area_model,'projected');
+ ui.elements.thermalRestoreSettings.onclick();
+ assert.equal(ui.elements.thermalConvection.value,'constant_h');assert.equal(ui.elements.thermalSolar.value,'0');
+ assert.equal(ui.elements.thermalConstantH.hidden,false);assert.equal(ui.elements.thermalNatural.hidden,true);
+ assert.equal(ui.elements.thermalJobJson.value,'');
+});
+test('an outdoor result keeps its checked solar evidence across import, restoration and an edited estimate',async()=>{
+ const settings={ambient_C:48,eps_conductor:.85,eps_shell_inner:1,eps_shell:.65,
+  convection_model:'agrawal_natural',pressure_factor:1,solar_irradiance_W_m2:1100,solar_absorptivity:.65,solar_area_model:'agrawal_half_circumference'};
+ const input=await fixture(settings),ctx=browserRecords(),rec=ctx.addRecord(input,'Outdoor synthetic fixture');
+ const restored=ctx.normalizeResult(ctx.recordAsResult(rec));
+ assert.deepEqual(copy(restored.thermal.history.at(-1).heat_balance_by_phase),input.result.thermal.history.at(-1).heat_balance_by_phase);
+ const ui=thermalBrowser(rec),savedText=visibleText(ui.elements.thermalSaved);
+ assert.match(savedText,/естественная конвекция по Агравалу/);
+ assert.match(savedText,/Солнце → оболочка/);assert.match(savedText,/площадь πD\/2/);
+ assert.equal(ui.elements.thermalSolar.value,'1100');assert.equal(ui.elements.thermalNatural.hidden,false);
+ ui.elements.thermalSolar.value='0';ui.elements.thermalSolar.listeners.input();
+ ui.elements.thermalPrepareCoupled.onclick();
+ assert.equal(JSON.parse(ui.elements.thermalJobJson.value).thermal.solar_irradiance_W_m2,0);
+ assert.equal(visibleText(ui.elements.thermalSaved),savedText,'Editing a quick estimate cannot alter saved heat-flow evidence');
+ ui.elements.thermalRestoreSettings.onclick();assert.equal(ui.elements.thermalSolar.value,'1100');
 });
 function fullBrowser(saved){
  const elements={},storage=new Map(),downloads=[];
