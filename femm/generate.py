@@ -17,12 +17,34 @@ Do=float(g["shell_outer_diameter_mm"]); ts=float(g["shell_wall_mm"])
 pitch=float(g["phase_pitch_mm"])
 r=D/2; ri=r-tc; ro=Do/2; rsi=ro-ts
 assert 0<ri<r<rsi<ro and pitch>2*ro, "Invalid geometry"
-rho=float(m["rho20_ohm_m"]); alpha=float(m["alpha_per_K"])
+def finite_number(value, name):
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        raise ValueError(f"{name} must be a finite number")
+    return float(value)
+
+rho=finite_number(m["rho20_ohm_m"], "rho20_ohm_m")
+alpha=finite_number(m["alpha_per_K"], "alpha_per_K")
 assert rho>0 and alpha>=0
-temp_c=float(m["conductor_C"]); temp_s=float(m["shell_C"])
-sigma_c=1e-6/(rho*(1+alpha*(temp_c-20)))
-sigma_s=1e-6/(rho*(1+alpha*(temp_s-20)))
-assert sigma_c>0 and sigma_s>0
+phase_temperatures=m.get("phase_temperatures_C")
+if phase_temperatures is not None:
+    if not isinstance(phase_temperatures, dict) or set(phase_temperatures) != set("ABC"):
+        raise ValueError("phase_temperatures_C must contain exactly A, B and C")
+conductivities={}
+for phase in "ABC":
+    temperatures=m if phase_temperatures is None else phase_temperatures[phase]
+    if not isinstance(temperatures, dict) or any(k not in temperatures for k in ("conductor_C", "shell_C")):
+        raise ValueError(f"Missing conductor_C or shell_C for phase {phase}")
+    conductivities[phase]={}
+    for name, key in (("Conductor", "conductor_C"), ("Shell", "shell_C")):
+        temperature=finite_number(temperatures[key], f"{phase}.{key}")
+        factor=1+alpha*(temperature-20)
+        if temperature<=-273.15 or factor<=0:
+            raise ValueError(f"Non-physical temperature or resistivity for {phase}.{key}")
+        # FEMM accepts conductivity in MS/m; the material law uses ohm metres.
+        conductivity=1e-6/(rho*factor)
+        if not math.isfinite(conductivity) or conductivity<=0:
+            raise ValueError(f"Invalid conductivity for {phase}.{key}")
+        conductivities[phase][name]=conductivity
 freq=float(e["frequency_hz"]); rms=float(e["phase_current_rms_A"])
 phasors=e.get("fault_phasors_rms_A")
 if phasors is not None:
@@ -46,8 +68,9 @@ add("-- Currents are PEAK phasors; losses W per metre.")
 add("newdocument(0)")
 add(f'mi_probdef({n(freq)},"millimeters","planar",1e-8,1000,30)')
 add('mi_addmaterial("Air",1,1,0,0,0)')
-add(f'mi_addmaterial("Conductor",1,1,0,0,{n(sigma_c)})')
-add(f'mi_addmaterial("Shell",1,1,0,0,{n(sigma_s)})')
+for phase in "ABC":
+    for material in ("Conductor", "Shell"):
+        add(f'mi_addmaterial("{material}_{phase}",1,1,0,0,{n(conductivities[phase][material])})')
 add('mi_addboundprop("A0",0,0,0,0,0,0,0,0,0)')
 for k,cur in enumerate(phase_currents,1):
     peak=cur*math.sqrt(2)
@@ -85,12 +108,13 @@ add(f'circle(0,0,{n(boundary)},"A0")')
 air_y=min(3500,boundary-500)
 add(f'label(0,{n(air_y)},"Air","<None>",0,250)')
 for k,x in enumerate((-pitch,0,pitch),1):
+    phase="ABC"[k-1]
     for radius in (ri,r,rsi,ro):add(f'circle({n(x)},0,{n(radius)},"")')
     add(f'label({n(x)},0,"Air","<None>",0,35)')
-    add(f'label({n(x+(ri+r)/2)},0,"Conductor","phase_{k}",{k},{n(mesh)})')
+    add(f'label({n(x+(ri+r)/2)},0,"Conductor_{phase}","phase_{k}",{k},{n(mesh)})')
     add(f'label({n(x+(r+rsi)/2)},0,"Air","<None>",0,45)')
     shell_circuit="bonded_shells" if mode=="bonded" else f"isolated_shell_{k}"
-    add(f'label({n(x+(rsi+ro)/2)},0,"Shell","{shell_circuit}",{10+k},{n(min(mesh,2))})')
+    add(f'label({n(x+(rsi+ro)/2)},0,"Shell_{phase}","{shell_circuit}",{10+k},{n(min(mesh,2))})')
 add(f'mi_saveas("case_{mode}.fem")')
 add('mi_analyze(1)')
 add('mi_loadsolution()')

@@ -9,6 +9,7 @@ on:
       - 'circuit.js'
       - 'thermal.js'
       - 'thermal_ui.js'
+      - 'electrothermal.js'
       - '.github/workflows/pages.yml'
   workflow_run:
     workflows: ["Publish validated FEMM results"]
@@ -46,6 +47,7 @@ jobs:
           cp circuit.js _site/circuit.js
           cp thermal.js _site/thermal.js
           cp thermal_ui.js _site/thermal_ui.js
+          cp electrothermal.js _site/electrothermal.js
           if [ -d results ]; then cp -r results _site/results; fi
           touch _site/.nojekyll
       - name: Upload website

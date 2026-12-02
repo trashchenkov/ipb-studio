@@ -1,10 +1,6 @@
 name: Publish validated FEMM results
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/publish-results.yml'
   workflow_run:
     workflows: ["Calculate IPB using FEMM (Windows)"]
     types: [completed]
@@ -19,37 +15,40 @@ concurrency:
 
 jobs:
   publish:
-    if: >-
-      github.event_name == 'push' ||
-      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
+    if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     env:
-      RUN_ID: ${{ github.event.workflow_run.id || 45601266752 }}
+      RUN_ID: ${{ github.event.workflow_run.id }}
+      SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
           persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Download previous FEMM calculation
         run: |
           set -euo pipefail
           mkdir -p _download
           gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --dir _download
-          find _download -maxdepth 3 -type f -print
-          find _download -name job.json -print -quit | grep -q .
       - name: Revalidate and normalize
         run: |
           set -euo pipefail
           python - <<'PY'
           import pathlib, os, subprocess, json
           root=pathlib.Path('_download')
-          folders=[p.parent for p in root.rglob('job.json') if (p.parent/'ipb_result.json').is_file()]
+          # Iterations also contain complete FEMM outputs. Publish only the
+          # artifact root: a failed or unconverged iteration is not a result.
+          folders=[p for p in root.iterdir() if p.is_dir() and (p/'job.json').is_file() and (p/'ipb_result.json').is_file()]
           assert len(folders)==1, f'Expected one result folder, got {folders}'
           source=folders[0]
-          subprocess.run(['python','femm/process.py','--dir',str(source)],check=True)
-          record=json.loads((source/'ipb_result.json').read_text())
-          record['provenance']={'workflow_run_id':int(os.environ['RUN_ID']),'source':'GitHub Actions Windows FEMM 4.2','status':'validated'}
+          subprocess.run(['python','femm/process.py','--dir',str(source),'--check-only'],check=True)
+          subprocess.run(['node','femm/run.js','--validate-result',str(source/'ipb_result.json')],check=True)
+          record=json.loads((source/'ipb_result.json').read_text(encoding='utf-8'))
+          record['provenance']={'workflow_run_id':int(os.environ['RUN_ID']),'source_commit_sha':os.environ['SOURCE_SHA'],'source':'GitHub Actions Windows FEMM 4.2','status':'validated'}
           dest=pathlib.Path('results')
           dest.mkdir(exist_ok=True)
           text=json.dumps(record,ensure_ascii=False,separators=(',',':'))+'\n'

@@ -1,79 +1,109 @@
-/* IPB Studio thermal UI. Input losses taken from selected FEMM result. */
+/* IPB Studio: saved coupled FEMM results and explicit fixed-loss estimates. */
 (function(){
 'use strict';
 const byId=id=>document.getElementById(id);
 const root=byId('thermalPanel');if(!root)return;
 root.innerHTML=[
-'<h3>Оценка стационарного нагрева по потерям FEMM</h3>',
-'<p class="note"><strong>Односторонняя тепловая модель, не FEMM-теплопередача.</strong> Для каждой фазы отдельно: два узла (алюминиевый проводник и его оболочка), обмен теплом в коаксиальном воздушном зазоре и теплоотдача оболочки в окружающую среду. Потери взяты из выбранного результата FEMM и остаются постоянными; температура не передаётся обратно в электромагнитный расчёт.</p>',
+'<h3>Номинальный нагрев токопровода</h3>',
+'<p class="note">Для каждой фазы отдельно рассчитываются температуры проводника и оболочки с конвекцией и излучением. <strong>Самосогласованный расчёт</strong> многократно запускает FEMM и обновляет сопротивление шести металлических областей по их температуре. <strong>Быстрая оценка</strong> в браузере использует постоянные потери выбранного результата.</p>',
+'<div id="thermalSaved"></div>',
 '<div class="grid2"><div>',
+'<h3>Условия охлаждения для нового расчёта</h3>',
 '<label class="field">Температура окружающего воздуха, °C<input id="thermalAmbient" type="number" min="-40" max="100" step="1" value="25"></label>',
-'<label class="field">Условный эффективный коэффициент теплоотдачи в зазоре, Вт/(м²·К)<input id="thermalGapH" type="number" min="0.1" max="100" step="0.1" value="5"></label>',
-'<label class="field">Коэффициент теплоотдачи внешней поверхности оболочки, Вт/(м²·К)<input id="thermalOutH" type="number" min="0.1" max="100" step="0.1" value="10"></label>',
+'<label class="field">Эффективный коэффициент теплоотдачи в зазоре, Вт/(м²·К)<input id="thermalGapH" type="number" min="0.1" max="100" step="0.1" value="5"></label>',
+'<label class="field">Коэффициент теплоотдачи снаружи оболочки, Вт/(м²·К)<input id="thermalOutH" type="number" min="0.1" max="100" step="0.1" value="10"></label>',
 '<div class="twoCol"><label class="field">Излучательная способность проводника, ε<input id="thermalEc" type="number" min="0.01" max="1" step="0.01" value="0.3"></label><label class="field">Внутренней поверхности оболочки, ε<input id="thermalEsi" type="number" min="0.01" max="1" step="0.01" value="0.3"></label></div>',
 '<label class="field">Наружной поверхности оболочки, ε<input id="thermalEs" type="number" min="0.01" max="1" step="0.01" value="0.65"></label>',
-'<button id="thermalCompute" class="primary" type="button">Вычислить температурную оценку</button>',
+'<button id="thermalCompute" type="button">Быстрая оценка при фиксированных потерях</button>',
+'<button id="thermalRestoreSettings" type="button" hidden style="margin-top:8px">Вернуть условия сохранённого расчёта</button>',
 '</div><div>',
-'<div class="statusline" id="thermalStatus" role="status" aria-live="polite">Выберите расчёт FEMM и задайте условия охлаждения.</div>',
-'<p class="note">Для светло-серой наружной поверхности ε = 0,65 использовано как литературное исходное значение по Агравалу; это <strong>не измеренная характеристика нашего изделия</strong>. Коэффициенты теплоотдачи, ε проводника и ε внутренней поверхности оболочки остаются предположениями. Внешнее покрытие не определяет ε внутренней поверхности. Нужно уточнить ориентацию токопровода, конструкцию воздушного зазора, окраску/окисление поверхностей, вентиляцию, температуру окружающей среды и теплоотвод через опоры.</p>',
+'<h3>Самосогласованный нагрев через FEMM</h3>',
+'<p class="note">Геометрия, ток, схема оболочек и начальные температуры берутся из исходного задания выбранного результата. Условия охлаждения — из полей слева. Только номинальный режим; для КЗ стационарный расчёт отключён.</p>',
+'<p id="thermalIterationNote" class="note">Остановка: изменение температуры ≤ 0,1 °C и относительное изменение потерь ≤ 0,1%; до 20 итераций. Если сходимость не достигнута или температура вышла за область модели, подтверждённый результат не публикуется.</p>',
+'<div class="controls"><button id="thermalPrepareCoupled" class="primary" type="button">1. Подготовить задание</button><button id="thermalCopyCoupled" type="button" disabled>2. Скопировать JSON</button></div>',
+'<p><a href="https://github.com/trashchenkov/ipb-studio/actions/workflows/femm.yml" target="_blank" rel="noopener noreferrer" style="color:#b5e7ff">3. Открыть запуск в GitHub ↗</a></p>',
+'<p class="note">В GitHub нажмите <strong>Run workflow</strong>, выберите <code>main</code>, вставьте JSON в <code>job_json</code> и запустите. После завершения FEMM дождитесь публикации результатов и GitHub Pages.</p>',
+'<div id="thermalCoupledStatus" class="statusline" role="status" aria-live="polite">Выберите номинальный результат и подготовьте задание.</div>',
+'<label id="thermalJobBox" class="field" hidden>Задание самосогласованного нагрева<textarea id="thermalJobJson" readonly spellcheck="false" style="display:block;background:#1c3248;color:#edf8ff;border:1px solid #48647a;border-radius:7px;padding:10px;margin-top:6px;width:100%;min-height:180px;resize:vertical;font:12px/1.45 monospace"></textarea></label>',
+'<button id="thermalRefresh" type="button" style="margin-top:10px">Проверить опубликованные результаты</button>',
 '</div></div>',
-'<div id="thermalTable"></div>',
-'<p class="note">Модель игнорирует теплопроводность вдоль токопровода, взаимный теплообмен соседних оболочек, конвекционные течения внутри зазора и локальные термические сопротивления. В случае аварийного тока FEMM даёт гармонические потери при заданной температуре — это <strong>не</strong> температурный процесс во времени. Большие рассчитанные температуры означают выход за область применимости, а не прогноз для промышленного изделия.</p>'
+'<h3 style="margin-top:20px">Быстрая оценка при фиксированных потерях</h3>',
+'<div class="statusline" id="thermalStatus" role="status" aria-live="polite"></div>',
+'<div id="thermalTable" style="overflow-x:auto"></div>',
+'<p class="note">Для светло-серой наружной поверхности ε = 0,65 — литературное исходное значение по Агравалу, не измеренная характеристика изделия. Коэффициенты теплоотдачи, ε проводника и внутренней поверхности оболочки остаются предположениями. Внешнее покрытие не определяет ε внутренней поверхности.</p>',
+'<p class="note">Модель не учитывает теплопроводность вдоль линии, взаимный теплообмен соседних оболочек, течение воздуха в зазоре и теплоотвод через опоры. Самосогласованность по температуре и потерям не заменяет проверку условий охлаждения и экспериментальную валидацию.</p>'
 ].join('');
-const ids=['thermalAmbient','thermalGapH','thermalOutH','thermalEc','thermalEsi','thermalEs'];
-for(const id of ids)byId(id).addEventListener('change',recompute);
+const fieldKeys={thermalAmbient:'ambient_C',thermalGapH:'h_gap_W_m2K',thermalOutH:'h_out_W_m2K',thermalEc:'eps_conductor',thermalEsi:'eps_shell_inner',thermalEs:'eps_shell'};
+let selectedId=null,preparedJob=null;
+for(const id of Object.keys(fieldKeys))byId(id).addEventListener('input',()=>{invalidatePrepared('Условия охлаждения изменены. Подготовьте новое задание для пересчёта FEMM.');recompute();});
 byId('thermalCompute').onclick=recompute;
-document.addEventListener('ipb-result-selected',recompute);
-function number(id){const el=byId(id),v=Number(el.value);if(el.value.trim()===''||!Number.isFinite(v))throw Error('Введите число: '+id);return v;}
-function fmt(x,n=2){return Number(x).toLocaleString('ru-RU',{minimumFractionDigits:n,maximumFractionDigits:n});}
-function recompute(){
- const stat=byId('thermalStatus'),out=byId('thermalTable');
+byId('thermalPrepareCoupled').onclick=prepareCoupled;
+byId('thermalCopyCoupled').onclick=copyCoupled;
+byId('thermalRestoreSettings').onclick=()=>{const rec=window.IPBActiveResult;if(rec?.thermal){loadSettings(rec.thermal.settings);invalidatePrepared('Восстановлены условия сохранённого расчёта. Можно подготовить повторный запуск.');recompute();}};
+byId('thermalRefresh').onclick=async()=>{const button=byId('thermalRefresh');button.disabled=true;try{byId('thermalCoupledStatus').textContent='Проверка GitHub Actions и опубликованных результатов…';await byId('refreshGitHubResults').onclick();byId('thermalCoupledStatus').textContent=byId('githubQuickStatus').textContent;}finally{button.disabled=false;}};
+document.addEventListener('ipb-result-selected',selectResult);
+function number(id){const el=byId(id),v=Number(el.value);if(el.value.trim()===''||!Number.isFinite(v))throw Error('Введите число: '+(el.closest?.('label')?.textContent?.trim()||id));return v;}
+function fmt(x,n=2){return Number.isFinite(x)?x.toLocaleString('ru-RU',{minimumFractionDigits:n,maximumFractionDigits:n}):'—';}
+function copy(value){return JSON.parse(JSON.stringify(value));}
+function isFault(rec){return !!(rec?.job?.fault_case||rec?.job?.electrical?.fault_phasors_rms_A);}
+function cooling(){return Object.fromEntries(Object.entries(fieldKeys).map(([id,key])=>[key,number(id)]));}
+function loadSettings(settings){for(const [id,key] of Object.entries(fieldKeys))byId(id).value=settings[key];}
+function paragraph(text,className='note'){const p=document.createElement('p');p.className=className;p.textContent=text;return p;}
+function table(headers,rows){const t=document.createElement('table');t.className='table';const h=document.createElement('thead'),hr=document.createElement('tr');for(const value of headers){const th=document.createElement('th');th.textContent=value;hr.append(th);}h.append(hr);t.append(h);const b=document.createElement('tbody');for(const row of rows){const tr=document.createElement('tr');for(const value of row){const td=document.createElement('td');td.textContent=value;tr.append(td);}b.append(tr);}t.append(b);return t;}
+function invalidatePrepared(message){preparedJob=null;byId('thermalJobJson').value='';byId('thermalJobBox').hidden=true;byId('thermalCopyCoupled').disabled=true;if(message)byId('thermalCoupledStatus').textContent=message;}
+function selectResult(){const rec=window.IPBActiveResult;const criteria=(rec?.requested_job||rec?.job)?.thermal||{temperature_tolerance_C:.1,loss_relative_tolerance:.001,max_iterations:20};byId('thermalIterationNote').textContent='Остановка: изменение температуры ≤ '+fmt(criteria.temperature_tolerance_C,3)+' °C и относительное изменение потерь ≤ '+fmt(criteria.loss_relative_tolerance*100,3)+'%; до '+criteria.max_iterations+' итераций. При отсутствии сходимости или выходе температуры за область модели подтверждённый результат не публикуется.';if(rec?.id!==selectedId){selectedId=rec?.id||null;invalidatePrepared();if(rec?.thermal)loadSettings(rec.thermal.settings);byId('thermalCoupledStatus').textContent=rec?.thermal?'Загружен сохранённый самосогласованный расчёт. Условия охлаждения восстановлены; можно подготовить повторный запуск.':'Для нового самосогласованного расчёта задайте охлаждение и подготовьте задание.';}renderSaved(rec);recompute();}
+function prepareCoupled(){
  try{
-   const rec=window.IPBActiveResult;
-   if(!rec){stat.textContent='Сначала выберите расчёт на вкладке «Результаты».';return;}
-   if(rec.job?.fault_case?.type==='harmonic_section'){
-     stat.textContent='Выбран аварийный гармонический расчёт. Стационарная двухузловая модель здесь отключена: она не определяет температуру за кратковременное КЗ. Для оценки нагрева при заданном токе и длительности используйте раздел КЗ; для стационарного нагрева выберите расчёт номинального режима.';
-     out.replaceChildren();
-     return;
+  const rec=window.IPBActiveResult;if(!rec)throw Error('Сначала выберите результат FEMM');if(isFault(rec))throw Error('Стационарный нагрев доступен только для номинального режима');
+  if(!window.IPBElectrothermal)throw Error('Не загрузился electrothermal.js; обновите страницу');
+  const j=copy(rec.requested_job||rec.job);
+  j.thermal={...window.IPBElectrothermal.DEFAULT_SETTINGS,...(j.thermal||{}),mode:'steady_coupled',...cooling()};
+  preparedJob=window.IPBElectrothermal.validateJob(j);
+  byId('thermalJobJson').value=JSON.stringify(preparedJob,null,2);byId('thermalJobBox').hidden=false;byId('thermalCopyCoupled').disabled=false;
+  byId('thermalCoupledStatus').textContent='Задание подготовлено для выбранного результата «'+rec.label+'». Скопируйте JSON и запустите его в GitHub Actions. FEMM ещё не выполнялся.';
+ }catch(error){invalidatePrepared('Задание не подготовлено: '+error.message);}
+}
+async function copyCoupled(){if(!preparedJob)return;const box=byId('thermalJobJson');try{if(!navigator.clipboard?.writeText)throw Error('Clipboard unavailable');await navigator.clipboard.writeText(box.value);byId('thermalCoupledStatus').textContent='JSON скопирован. В GitHub Actions вставьте его в job_json и нажмите Run workflow.';}catch(error){box.focus();box.select();const ok=document.execCommand?.('copy');byId('thermalCoupledStatus').textContent=ok?'JSON скопирован. Вставьте его в job_json в GitHub Actions.':'Задание выделено. Скопируйте Ctrl+C (на macOS — ⌘C) и вставьте в job_json в GitHub Actions.';}}
+function renderSaved(rec){
+ const out=byId('thermalSaved');out.replaceChildren();byId('thermalRestoreSettings').hidden=!rec?.thermal;
+ if(!rec?.thermal)return;
+ const t=rec.thermal,s=t.settings,last=t.history[t.history.length-1];
+ const box=document.createElement('div');box.className='record';box.style.overflowX='auto';
+ const title=document.createElement('h3');title.textContent='Сохранённый самосогласованный результат';box.append(title);
+ box.append(paragraph('Сходимость подтверждена за '+t.iterations+' итераций. Потери последнего FEMM: '+fmt(last.total_loss_W_per_m)+' Вт/м; максимальная температурная невязка '+fmt(last.max_temperature_residual_C,4)+' °C; изменение потерь '+fmt(last.max_loss_relative_change*100,4)+'%.','success'));
+ box.append(paragraph('Условия сохранённого расчёта: воздух '+fmt(s.ambient_C,1)+' °C; теплоотдача в зазоре / снаружи '+fmt(s.h_gap_W_m2K,1)+' / '+fmt(s.h_out_W_m2K,1)+' Вт/(м²·К); ε проводника / внутри / снаружи '+fmt(s.eps_conductor)+' / '+fmt(s.eps_shell_inner)+' / '+fmt(s.eps_shell)+'. Изменения полей ниже не изменяют этот результат.'));
+ const rows=[...'ABC'].map(ph=>{const temp=t.final_temperatures_C[ph];return [ph,fmt(temp.conductor_C),fmt(temp.shell_C),fmt(rec.regions.find(r=>r.phase===ph&&r.region==='main').P_W_per_m),fmt(rec.regions.find(r=>r.phase===ph&&r.region==='shell').P_W_per_m)];});
+ box.append(table(['Фаза','Т проводника, °C','Т оболочки, °C','Проводник, Вт/м','Оболочка, Вт/м'],rows));
+ box.append(paragraph('Температуры в таблице получены из теплового баланса последней итерации. Сопротивления в последнем FEMM заданы при температурах входа этой итерации; расхождение ограничено указанной невязкой.'));
+ const history=document.createElement('details'),summary=document.createElement('summary');summary.textContent='История сходимости и температуры последнего FEMM';summary.style.cursor='pointer';history.append(summary);
+ history.append(table(['Итерация','Потери, Вт/м','Невязка Т, °C','Изменение потерь, %','Невязка баланса, Вт/м'],t.history.map(h=>[h.iteration,fmt(h.total_loss_W_per_m),fmt(h.max_temperature_residual_C,4),h.max_loss_relative_change===null?'Первый расчёт':fmt(h.max_loss_relative_change*100,4),fmt(h.max_energy_residual_W_per_m,6)])));
+ history.append(table(['Фаза','Вход FEMM: проводник, °C','Вход FEMM: оболочка, °C'],[...'ABC'].map(ph=>[ph,fmt(last.input_temperatures_C[ph].conductor_C,4),fmt(last.input_temperatures_C[ph].shell_C,4)])));
+ box.append(history);out.append(box);
+}
+function recompute(){
+ const stat=byId('thermalStatus'),out=byId('thermalTable'),rec=window.IPBActiveResult;
+ byId('thermalPrepareCoupled').disabled=!rec||isFault(rec);byId('thermalCompute').disabled=!rec||isFault(rec);
+ try{
+   if(!rec){stat.textContent='Сначала выберите расчёт на вкладке «Результаты».';out.replaceChildren();return;}
+   if(isFault(rec)){
+     const message='Выбран аварийный гармонический расчёт. Стационарный нагрев отключён: он не определяет температуру за время КЗ. Выберите результат номинального режима.';
+     stat.textContent=message;invalidatePrepared(message);out.replaceChildren();return;
    }
    if(!window.IPBThermal)throw Error('Не загрузился thermal.js; обновите страницу');
-   const g=rec.job.geometry;
-   const common={
-     conductor_d_mm:g.conductor_outer_diameter_mm,
-     shell_d_mm:g.shell_outer_diameter_mm,
-     shell_wall_mm:g.shell_wall_mm,
-     ambient_C:number('thermalAmbient'),
-     h_gap_W_m2K:number('thermalGapH'),
-     h_out_W_m2K:number('thermalOutH'),
-     eps_conductor:number('thermalEc'),eps_shell_inner:number('thermalEsi'),eps_shell:number('thermalEs')
-   };
+   const g=rec.job.geometry,common={conductor_d_mm:g.conductor_outer_diameter_mm,shell_d_mm:g.shell_outer_diameter_mm,shell_wall_mm:g.shell_wall_mm,...cooling()};
    const phases=[];
    for(const ph of 'ABC'){
-     const Pmain=rec.regions.find(r=>r.phase===ph&&r.region==='main');
-     const Pshell=rec.regions.find(r=>r.phase===ph&&r.region==='shell');
+     const Pmain=rec.regions.find(r=>r.phase===ph&&r.region==='main'),Pshell=rec.regions.find(r=>r.phase===ph&&r.region==='shell');
      if(!Pmain||!Pshell)throw Error('В результате отсутствуют потери фазы '+ph);
-     const row=window.IPBThermal.solve({...common,P_conductor_W_per_m:Pmain.P_W_per_m,P_shell_W_per_m:Pshell.P_W_per_m});
-     phases.push({ph,pc:Pmain.P_W_per_m,ps:Pshell.P_W_per_m,...row});
+     const row=window.IPBThermal.solve({...common,P_conductor_W_per_m:Pmain.P_W_per_m,P_shell_W_per_m:Pshell.P_W_per_m});phases.push({ph,pc:Pmain.P_W_per_m,ps:Pshell.P_W_per_m,...row});
    }
    const anyHigh=phases.some(r=>r.validity!=='ILLUSTRATIVE');
-   stat.textContent='Использованы потери выбранного расчёта '+rec.label+'; коэффициенты охлаждения задаёт пользователь. '+(anyHigh?'Предупреждение: рассчитаны температуры вне рекомендованной области использования этой упрощённой модели.':'Энергетический баланс численно выполнен; это ещё не проверка теплового режима токопровода.');
-   const table=document.createElement('table');table.className='table';
-   const head=document.createElement('thead');
-   head.innerHTML='<tr><th>Фаза</th><th>Проводник, Вт/м</th><th>Оболочка, Вт/м</th><th>Т проводника, °C</th><th>Т оболочки, °C</th><th>Перегрев проводника, K</th></tr>';
-   table.append(head);
-   const body=document.createElement('tbody');
-   for(const p of phases){
-     const tr=document.createElement('tr');
-     for(const v of [p.ph,fmt(p.pc),fmt(p.ps),fmt(p.T_conductor_C),fmt(p.T_shell_C),fmt(p.conductor_rise_K)]){
-       const td=document.createElement('td');td.textContent=v;tr.append(td);
-     }
-     body.append(tr);
-   }
-   table.append(body);out.replaceChildren(table);
-   const note=document.createElement('p');note.className='note';
-   note.textContent='FEMM считал сопротивление при заданных температурах проводника '+fmt(rec.job.materials.conductor_C,1)+' °C и оболочки '+fmt(rec.job.materials.shell_C,1)+' °C. Тепловая модель рассчитала собственные значения, но электромагнитные потери при них заново не вычислялись.';
-   out.append(note);
- }catch(e){stat.textContent='Тепловая оценка недоступна: '+e.message;out.replaceChildren();}
+   stat.textContent='Потери взяты из выбранного расчёта «'+rec.label+'» и зафиксированы. Это быстрый пересчёт теплового баланса; FEMM при введённых условиях охлаждения не запускался. '+(anyHigh?'Температуры вышли за рекомендованную область этой упрощённой модели.':'');
+   out.replaceChildren(table(['Фаза','Проводник, Вт/м','Оболочка, Вт/м','Т проводника, °C','Т оболочки, °C','Перегрев проводника, K'],phases.map(p=>[p.ph,fmt(p.pc),fmt(p.ps),fmt(p.T_conductor_C),fmt(p.T_shell_C),fmt(p.conductor_rise_K)])));
+   const temperatures=rec.job.materials.phase_temperatures_C;
+   const description=temperatures?[...'ABC'].map(ph=>ph+': '+fmt(temperatures[ph].conductor_C,1)+' / '+fmt(temperatures[ph].shell_C,1)+' °C').join('; '):fmt(rec.job.materials.conductor_C,1)+' / '+fmt(rec.job.materials.shell_C,1)+' °C для всех фаз';
+   out.append(paragraph('Температуры проводника / оболочки, при которых FEMM вычислил эти потери: '+description+'. Новая быстрая оценка не меняет сохранённые данные и не подтверждает самосогласованность.'));
+ }catch(error){stat.textContent='Быстрая тепловая оценка недоступна: '+error.message;out.replaceChildren();}
 }
-recompute();
+selectResult();
 })();

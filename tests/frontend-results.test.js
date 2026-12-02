@@ -1,0 +1,168 @@
+// Integration boundaries in the browser: imported coupled metadata must survive
+// records, local storage, project serialization and a repeated calculation.
+const test=require('node:test'),assert=require('node:assert/strict');
+const fs=require('node:fs'),vm=require('node:vm');
+const electrothermal=require('../electrothermal.js'),thermal=require('../thermal.js');
+const html=fs.readFileSync('index.html','utf8');
+const copy=value=>JSON.parse(JSON.stringify(value));
+function source(start,end){const a=html.indexOf(start),b=html.indexOf(end,a);assert(a>=0&&b>a,'Missing browser code boundary: '+start);return html.slice(a,b);}
+function browserRecords(){
+ const storage=new Map();
+ const context=vm.createContext({window:{IPBElectrothermal:electrothermal},copy,console,
+  GKEYS:['conductor_outer_diameter_mm','conductor_wall_mm','shell_outer_diameter_mm','shell_wall_mm','phase_pitch_mm','display_length_m'],
+  records:[],selectedId:null,notice:'',refreshSelects(){},workflowUpdated(){},
+  localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)}});
+ vm.runInContext(source('function canonical(','const BASEJOB=')+
+  source('function geometryValidation(','for(const mode of [')+
+  source('function luaFromJob(','// Save fully specified results')+
+  source('function normalizeResult(','for(const nav of '),context);
+ return context;
+}
+async function fixture(){
+ const job=JSON.parse(fs.readFileSync('femm/example_job.json','utf8'));
+ job.thermal={...electrothermal.DEFAULT_SETTINGS};
+ return electrothermal.solve(job,async actual=>({schema:'ipb-femm-result-v2',job:actual,result:{mode:actual.electrical.mode,regions:[...'ABC'].flatMap((phase,i)=>[
+  {region:'main',phase,P_W_per_m:(120+10*i)*(1+actual.materials.alpha_per_K*(actual.materials.phase_temperatures_C[phase].conductor_C-20))},
+  {region:'shell',phase,P_W_per_m:(40+5*i)*(1+actual.materials.alpha_per_K*(actual.materials.phase_temperatures_C[phase].shell_C-20))}
+ ])}}));
+}
+test('coupled import, saved browser record and project envelope retain validated metadata',async()=>{
+ const input=await fixture(),ctx=browserRecords();
+ const rec=ctx.addRecord(input,'Coupled fixture');
+ assert.deepEqual(copy(rec.thermal),input.result.thermal);
+ assert.deepEqual(copy(rec.requested_job),input.requested_job);
+ assert.deepEqual(copy(rec.job),input.job);
+ assert.deepEqual(copy(ctx.recordAsResult(rec).result.thermal),input.result.thermal);
+ ctx.records.length=0;ctx.loadSaved();
+ assert.equal(ctx.records.length,1);
+ assert.deepEqual(copy(ctx.records[0].thermal),input.result.thermal);
+ assert.deepEqual(copy(ctx.requestedJob(ctx.records[0])),input.requested_job);
+ // The project importer uses this same serialized record envelope.
+ const restored=ctx.normalizeResult(ctx.recordAsResult(copy(ctx.records[0])));
+ assert.deepEqual(copy(restored.thermal),input.result.thermal);
+ assert.deepEqual(copy(restored.requested_job),input.requested_job);
+});
+test('coupled result cannot silently lose its thermal evidence on import',async()=>{
+ const input=await fixture(),ctx=browserRecords();
+ const missing=copy(input);delete missing.result.thermal;
+ assert.throws(()=>ctx.normalizeResult(missing),/metadata/);
+ const corrupted=copy(input);corrupted.result.thermal.final_temperatures_C.B.shell_C+=1;
+ assert.throws(()=>ctx.normalizeResult(corrupted),/mismatch/);
+ const missingRequest=copy(input);delete missingRequest.requested_job;
+ assert.throws(()=>ctx.normalizeResult(missingRequest));
+});
+test('matching includes thermal settings and phase temperatures, restoration uses requested job',async()=>{
+ const input=await fixture(),ctx=browserRecords(),rec=ctx.addRecord(input,'Coupled');
+ const nominal=copy(input.requested_job);delete nominal.thermal;
+ assert.equal(ctx.recordMatches(rec,nominal),false);
+ assert.equal(ctx.recordMatches(rec,input.requested_job),true);
+ const changed=copy(input.requested_job);changed.thermal.h_out_W_m2K+=1;
+ assert.equal(ctx.recordMatches(rec,changed),false);
+ assert.notEqual(ctx.cfgKey(input.job),ctx.cfgKey(input.requested_job));
+ const differentPhase=copy(input.job);differentPhase.materials.phase_temperatures_C.C.shell_C+=1;
+ assert.notEqual(ctx.cfgKey(input.job),ctx.cfgKey(differentPhase));
+});
+test('static Lua rejects coupled jobs and uses each phase temperature for a single solve',async()=>{
+ const input=await fixture(),ctx=browserRecords();
+ assert.throws(()=>ctx.luaFromJob(input.job),/JSON.*GitHub Actions/);
+ const single=copy(input.job);delete single.thermal;
+ const lua=ctx.luaFromJob(single),m=single.materials;
+ for(const phase of 'ABC')for(const [part,key] of [['conductor','conductor_C'],['shell','shell_C']]){
+  const sigma=1/(m.rho20_ohm_m*(1+m.alpha_per_K*(m.phase_temperatures_C[phase][key]-20)))/1e6;
+  assert(lua.includes('mi_addmaterial("Al_'+part+'_'+phase+'",1,1,0,0,'+sigma+')'));
+  assert(lua.includes(',"Al_'+part+'_'+phase+'",'));
+ }
+});
+function thermalBrowser(rec){
+ const elements={},listeners={};
+ const defaults={thermalAmbient:'25',thermalGapH:'5',thermalOutH:'10',thermalEc:'.3',thermalEsi:'.3',thermalEs:'.65'};
+ function element(id=''){return elements[id]??=(
+  {id,_value:defaults[id]||'',get value(){return this._value},set value(v){this._value=String(v)},textContent:'',innerHTML:'',hidden:false,disabled:false,style:{},children:[],listeners:{},
+   append(...items){this.children.push(...items)},replaceChildren(...items){this.children=items},
+   addEventListener(event,fn){this.listeners[event]=fn},focus(){},select(){}});}
+ const context={window:{IPBThermal:thermal,IPBElectrothermal:electrothermal,IPBActiveResult:copy(rec)},
+  document:{getElementById:element,createElement:()=>element('created-'+Math.random()),addEventListener:(type,fn)=>{listeners[type]=fn}},console};
+ vm.runInNewContext(fs.readFileSync('thermal_ui.js','utf8'),context);
+ return {context,elements,listeners};
+}
+test('thermal panel prepares original nominal job, clears stale JSON and preserves saved result',async()=>{
+ const result=await fixture(),ctx=browserRecords(),rec=ctx.addRecord(result,'Coupled');
+ const ui=thermalBrowser(rec),saved=copy(ui.context.window.IPBActiveResult.thermal);
+ ui.elements.thermalPrepareCoupled.onclick();
+ const prepared=JSON.parse(ui.elements.thermalJobJson.value);
+ assert.deepEqual(prepared.materials.phase_temperatures_C,electrothermal.temperaturesFromJob(result.requested_job));
+ assert.notDeepEqual(prepared.materials.phase_temperatures_C,result.job.materials.phase_temperatures_C);
+ assert.equal(prepared.thermal.mode,'steady_coupled');
+ ui.elements.thermalOutH.value='12';ui.elements.thermalOutH.listeners.input();
+ assert.equal(ui.elements.thermalJobJson.value,'');assert.equal(ui.elements.thermalCopyCoupled.disabled,true);
+ assert.deepEqual(copy(ui.context.window.IPBActiveResult.thermal),saved);
+ assert.match(ui.elements.thermalStatus.textContent,/фиксированы/);
+ ui.elements.thermalPrepareCoupled.onclick();
+ assert.equal(JSON.parse(ui.elements.thermalJobJson.value).thermal.h_out_W_m2K,12);
+});
+test('thermal panel rejects fault heating even if a nominal form remains on screen',async()=>{
+ const result=await fixture(),ctx=browserRecords(),rec=ctx.addRecord(result,'Fault copy');
+ delete rec.thermal;delete rec.requested_job;delete rec.job.thermal;rec.job.fault_case={type:'harmonic_section'};
+ const ui=thermalBrowser(rec);assert.equal(ui.elements.thermalPrepareCoupled.disabled,true);
+ ui.elements.thermalPrepareCoupled.onclick();assert.equal(ui.elements.thermalJobJson.value,'');
+ assert.match(ui.elements.thermalCoupledStatus.textContent,/только для номинального/);
+});
+function fullBrowser(saved){
+ const elements={},storage=new Map(),downloads=[];
+ const values={runShellMode:'bonded'};
+ for(const match of html.matchAll(/<input\b[^>]*>/g)){
+  const id=match[0].match(/\bid="([^"]+)"/),value=match[0].match(/\bvalue="([^"]+)"/);
+  if(id&&value)values[id[1]]=value[1];
+ }
+ const raw=html.match(/<script id="rawData" type="application\/json">([\s\S]*?)<\/script>/)[1];
+ function element(id){return elements[id]??={id,_value:values[id]||'',get value(){return this._value},set value(v){this._value=String(v)},textContent:id==='rawData'?raw:'',innerHTML:'',style:{},dataset:{},children:[],classList:{toggle(){}},addEventListener(){},append(...children){this.children.push(...children)},replaceChildren(...children){this.children=children},add(){},click(){},remove(){}};}
+ if(saved)storage.set('ipb_studio_records_v2',JSON.stringify(saved));
+ const context={window:{IPBElectrothermal:electrothermal},document:{getElementById:element,querySelectorAll:()=>[],querySelector:s=>element(s),createElement:tag=>element(tag+'-'+Math.random()),body:element('body')},
+  localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},
+  Option:function(text,value){this.text=text;this.value=value},renderParametric(){},setTimeout(){},console,
+  fetch:async()=>({ok:true,json:async()=>({schema:'ipb-results-index-v1',runs:[]})}),
+  Blob:class{constructor(parts){this.parts=parts}},URL:{createObjectURL(blob){downloads.push(blob.parts.join(''));return 'blob:test'},revokeObjectURL(){}},
+  alert(message){throw Error(message)}};
+ const app=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].find(m=>m[1].includes('function normalizeResult('))[1];
+ vm.runInNewContext(app,context);
+ return {elements,downloads,context};
+}
+test('full page restores a coupled project and exports the original job without dropping metadata',async()=>{
+ const result=await fixture(),record=browserRecords().addRecord(result,'Restorable coupled');
+ const browser=fullBrowser([record]);
+ browser.elements.exportProject.onclick();
+ const first=JSON.parse(browser.downloads.at(-1));
+ assert.deepEqual(first.results[0].thermal,result.result.thermal);
+ assert.deepEqual(first.results[0].requested_job,result.requested_job);
+ first.construction=result.requested_job;
+ const target={files:[{text:async()=>JSON.stringify(first)}],value:'fixture.json'};
+ await browser.elements.importProject.onchange({target});
+ assert.equal(target.value,'');assert.equal(browser.elements.exportLua.disabled,true);
+ browser.elements.exportJob.onclick();
+ const reexported=JSON.parse(browser.downloads.at(-1));
+ assert.deepEqual(reexported,result.requested_job);
+ browser.elements.exportProject.onclick();
+ const second=JSON.parse(browser.downloads.at(-1));
+ assert.deepEqual(second.results[0].thermal,result.result.thermal);
+ assert.deepEqual(second.results[0].requested_job,result.requested_job);
+ browser.elements.singlePassJob.onclick();browser.elements.exportJob.onclick();
+ assert.equal(JSON.parse(browser.downloads.at(-1)).thermal,undefined);
+ assert.equal(browser.elements.exportLua.disabled,false);
+});
+test('restored fault keeps explicit phasors and locks the nominal scalar current until mode reset',async()=>{
+ const fault=JSON.parse(fs.readFileSync('femm/fault_smoke_job.json','utf8')),browser=fullBrowser();
+ await browser.elements.importProject.onchange({target:{files:[{text:async()=>JSON.stringify({schema:'ipb-studio-project-v2',construction:fault,results:[]})}],value:'fault.json'}});
+ assert.equal(browser.elements.currentA.disabled,true);
+ browser.elements.currentA.value='30000';
+ browser.elements.exportJob.onclick();
+ const restored=JSON.parse(browser.downloads.at(-1));
+ assert.equal(restored.electrical.phase_current_rms_A,20000);
+ assert.deepEqual(restored.electrical.fault_phasors_rms_A,fault.electrical.fault_phasors_rms_A);
+ browser.elements.singlePassJob.onclick();
+ assert.equal(browser.elements.currentA.disabled,false);
+ browser.elements.currentA.value='30000';browser.elements.exportJob.onclick();
+ const nominal=JSON.parse(browser.downloads.at(-1));
+ assert.equal(nominal.electrical.phase_current_rms_A,30000);
+ assert.equal(nominal.electrical.fault_phasors_rms_A,undefined);
+ assert.equal(nominal.fault_case,undefined);
+});

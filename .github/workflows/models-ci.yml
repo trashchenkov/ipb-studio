@@ -8,6 +8,7 @@ on:
       - 'fault.js'
       - 'thermal.js'
       - 'thermal_ui.js'
+      - 'electrothermal.js'
       - 'femm/**'
       - 'tests/**'
       - '.github/workflows/models-ci.yml'
@@ -31,7 +32,9 @@ jobs:
           node --check fault.js
           node --check thermal.js
           node --check thermal_ui.js
+          node --check electrothermal.js
+          node --check femm/run.js
       - name: Model regression tests
         run: node --test tests/*.test.js
       - name: FEMM Lua generator regression tests
-        run: python -m unittest discover -s tests -p 'test_femm_fault.py' -v
+        run: python -m unittest discover -s tests -p 'test_*.py' -v

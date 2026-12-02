@@ -3,6 +3,12 @@ name: Calculate IPB using FEMM (Windows)
 on:
   workflow_dispatch:
     inputs:
+      calculation:
+        description: "Example calculation (ignored when job_json is supplied)"
+        required: true
+        type: choice
+        options: [electromagnetic, electrothermal]
+        default: electromagnetic
       mode:
         description: "Example mode (ignored when job_json is supplied)"
         required: true
@@ -27,13 +33,17 @@ permissions:
 jobs:
   femm:
     runs-on: windows-latest
-    timeout-minutes: 40
+    timeout-minutes: 65
     env:
       IPB_JOB_JSON: ${{ inputs.job_json }}
+      IPB_CALCULATION: ${{ inputs.calculation }}
       IPB_MODE: ${{ inputs.mode }}
       IPB_MESH: ${{ inputs.mesh_mm }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
 
       - name: Prepare calculation job
         shell: pwsh
@@ -42,7 +52,8 @@ jobs:
           New-Item -ItemType Directory -Force -Path "out" | Out-Null
           @'
           import json,os,pathlib
-          p=pathlib.Path("femm/example_job.json")
+          example="femm/electrothermal_job.json" if os.environ.get("IPB_CALCULATION")=="electrothermal" else "femm/example_job.json"
+          p=pathlib.Path(example)
           j=json.loads(p.read_text(encoding="utf-8"))
           supplied=os.environ.get("IPB_JOB_JSON","").strip()
           if supplied:
@@ -55,7 +66,6 @@ jobs:
           print("Mode",j["electrical"]["mode"],"mesh",j["solver"]["mesh_mm"])
           '@ | Set-Content -Encoding UTF8 -Path prepare_job.py
           python prepare_job.py
-          python femm/generate.py --job out/job.json --outdir out
 
       - name: Install official FEMM 4.2
         shell: pwsh
@@ -81,32 +91,19 @@ jobs:
 
       - name: Run FEMM with a timeout
         shell: pwsh
-        working-directory: out
-        timeout-minutes: 25
+        timeout-minutes: 50
         run: |
           $ErrorActionPreference = 'Stop'
-          $mode=(Get-Content job.json -Raw | ConvertFrom-Json).electrical.mode
-          $lua="case_$mode.lua"
-          if (-not (Test-Path $lua)) { throw "Missing Lua script $lua" }
-          $p=Start-Process -FilePath $env:FEMM_EXE -ArgumentList "-lua-script=$lua","-windowhide" -WorkingDirectory (Get-Location).Path -PassThru
-          $deadline=(Get-Date).AddMinutes(20)
-          while (-not $p.HasExited -and (Get-Date) -lt $deadline) {
-            Start-Sleep -Seconds 5
-            $p.Refresh()
-          }
-          if (-not $p.HasExited) {
-            Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
-            throw "FEMM timed out"
-          }
-          if ($p.ExitCode -ne 0) { throw "FEMM exited with code $($p.ExitCode)" }
-          foreach ($file in @("results_$mode.csv","circuits_$mode.csv","forces_$mode.csv","field_$mode.csv")) {
-            if (!(Test-Path $file)) { throw "FEMM did not produce $file" }
-          }
+          node femm/run.js --job out/job.json --outdir out --femm-exe "$env:FEMM_EXE"
+          if ($LASTEXITCODE -ne 0) { throw "FEMM calculation did not complete successfully" }
 
       - name: Validate and package results
         shell: pwsh
         run: |
-          python femm/process.py --dir out
+          python femm/process.py --dir out --check-only
+          if ($LASTEXITCODE -ne 0) { throw "FEMM output validation failed" }
+          node femm/run.js --validate-result out/ipb_result.json
+          if ($LASTEXITCODE -ne 0) { throw "Electrothermal consistency validation failed" }
           python -m json.tool out/ipb_result.json | Out-Null
           Write-Host "FEMM output passed structural and current checks"
 
@@ -116,14 +113,12 @@ jobs:
         with:
           name: ipb-femm-result-${{ github.run_number }}
           path: |
-            out/job.json
-            out/case_*.lua
-            out/case_*.fem
-            out/results_*.csv
-            out/forces_*.csv
-            out/circuits_*.csv
-            out/field_*.csv
-            out/ipb_result.json
-            out/RESULTS.md
+            out/**
+            !out/**/*.ans
+            !out/**/*.node
+            !out/**/*.ele
+            !out/**/*.edge
+            !out/**/*.pbc
+            !out/**/*.poly
           if-no-files-found: warn
           retention-days: 14

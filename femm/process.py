@@ -5,6 +5,7 @@ from pathlib import Path
 
 p=argparse.ArgumentParser()
 p.add_argument('--dir',type=Path,required=True)
+p.add_argument('--check-only',action='store_true',help='Recheck saved JSON against raw FEMM files without replacing coupled metadata')
 args=p.parse_args()
 base=args.dir
 job=json.loads((base/'job.json').read_text(encoding='utf-8'))
@@ -121,6 +122,16 @@ if forces:
 if fault_phasors:
     result['result']['interpretation']='Harmonic section response; not short-circuit transient, peak force or thermal withstand'
 output=base/'ipb_result.json'
+if args.check_only:
+    saved=json.loads(output.read_text(encoding='utf-8'))
+    for key in ('schema','job','field'):
+        if saved.get(key)!=result[key]:
+            raise ValueError(f'Saved result {key} does not match raw FEMM output')
+    saved_physics={key:value for key,value in saved.get('result',{}).items() if key!='thermal'}
+    if saved_physics!=result['result']:
+        raise ValueError('Saved electromagnetic result does not match raw FEMM output')
+    print('Saved electromagnetic result matches the job and raw FEMM files; metadata preserved.')
+    raise SystemExit(0)
 output.write_text(json.dumps(result,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
 total=sum(r['P_W_per_m'] for r in regions)
 report=f'''# FEMM calculation results
