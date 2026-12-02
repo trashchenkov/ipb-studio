@@ -25,12 +25,27 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $ProgressPreference = 'SilentlyContinue'
-          $url = "https://www.femm.info/doku/lib/exe/fetch.php?media=upload:files:femm42bin_x64_21apr2019.exe"
+          # Use the FEMM project's release archive first. The website can return a browser challenge on CI.
+          $urls = @(
+            "https://downloads.sourceforge.net/project/femm/Current%20Version/femm42bin_x64_21Apr2019_release.exe",
+            "https://www.femm.info/doku/lib/exe/fetch.php?media=upload:files:femm42bin_x64_21apr2019.exe"
+          )
           $installer = Join-Path $env:RUNNER_TEMP "femm42_setup.exe"
-          Invoke-WebRequest -Uri $url -OutFile $installer -MaximumRedirection 10
           $expected = "17384E8990B6305EC8FFEF1F75B6EF091A266B6E49B30C151CD1DACA2E952043"
-          $actual = (Get-FileHash -Path $installer -Algorithm SHA256).Hash
-          if ($actual -ne $expected) { throw "FEMM installer SHA256 mismatch: $actual" }
+          $verified = $false
+          foreach ($url in $urls) {
+            try {
+              Invoke-WebRequest -Uri $url -OutFile $installer -MaximumRedirection 10 -TimeoutSec 60
+              $actual = (Get-FileHash -Path $installer -Algorithm SHA256).Hash
+              if ($actual -ne $expected) { throw "FEMM installer SHA256 mismatch: $actual" }
+              $verified = $true
+              Write-Host "Verified FEMM installer from $url"
+              break
+            } catch {
+              Write-Warning "FEMM download from $url failed: $($_.Exception.Message)"
+            }
+          }
+          if (-not $verified) { throw "Could not download a verified FEMM installer" }
           $proc = Start-Process -FilePath $installer -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-' -Wait -PassThru
           if ($proc.ExitCode -ne 0) { throw "FEMM installer exit $($proc.ExitCode)" }
           $femm = @(
