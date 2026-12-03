@@ -10,7 +10,7 @@ permissions:
   contents: read
 concurrency:
   group: ipb-geometry-study
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   preflight:
     runs-on: ubuntu-24.04

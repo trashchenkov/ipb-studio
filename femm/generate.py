@@ -216,8 +216,10 @@ if "external_probe_points_mm" in s:
     add(f'local ext=openfile("external_{mode}.csv","w")')
     add('write(ext,"index,x_mm,y_mm,Bx_re_T,Bx_im_T,By_re_T,By_im_T\\n")')
     for i,(x,y) in enumerate(points):
+        add('do')
         add(f'local A,Bx,By=mo_getpointvalues({n(x)},{n(y)})')
         add(f'write(ext,format("{i},{n(x)},{n(y)},%.12g,%.12g,%.12g,%.12g\\n",re(Bx),im(Bx),re(By),im(By)))')
+        add('end')
     add('closefile(ext)')
     add(f'local diag=openfile("mesh_{mode}.csv","w")')
     add('write(diag,"nodes,elements\\n")')

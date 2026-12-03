@@ -42,6 +42,7 @@ class GeometryStudyTest(unittest.TestCase):
             self.assertIn('mesh_isolated.csv',lua)
             self.assertEqual(lua.count('local A,Bx,By=mo_getpointvalues('),73)
             self.assertIn('mo_numelements()',lua)
+            self.assertEqual(lua.count('\ndo\nlocal A,Bx,By=mo_getpointvalues('),72)
             job["solver"]["external_probe_points_mm"]=[job["geometry"]["phase_centers_mm"][0]]
             f.write_text(json.dumps(job))
             self.assertNotEqual(subprocess.run(cmd,capture_output=True).returncode,0)
