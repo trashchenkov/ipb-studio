@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'index.html'
+      - 'external-field.html'
+      - 'external_field_ui.js'
       - 'geometry_ui.js'
       - 'fault.js'
       - 'circuit.js'
@@ -14,7 +16,7 @@ on:
       - 'studies/**'
       - '.github/workflows/pages.yml'
   workflow_run:
-    workflows: ["Publish validated FEMM results", "Publish Agrawal validation study"]
+    workflows: ["Publish validated FEMM results", "Publish Agrawal validation study", "Publish IPB field studies"]
     types: [completed]
   workflow_dispatch:
 
@@ -45,6 +47,8 @@ jobs:
         run: |
           mkdir -p _site
           cp index.html _site/index.html
+          cp external-field.html _site/external-field.html
+          cp external_field_ui.js _site/external_field_ui.js
           cp geometry_ui.js _site/geometry_ui.js
           cp fault.js _site/fault.js
           cp circuit.js _site/circuit.js
@@ -64,6 +68,8 @@ jobs:
               return match.group(1) + match.group(2) + '?v=' + digest + match.group(3)
           html = re.sub(r'(<script\b[^>]*\bsrc=")([.]/[^"?]+[.]js)(")', version_script, page.read_text(encoding='utf-8'))
           page.write_text(html, encoding='utf-8')
+          extra = site / 'external-field.html'
+          extra.write_text(re.sub(r'(<script\b[^>]*\bsrc=")([.]/[^"?]+[.]js)(")', version_script, extra.read_text(encoding='utf-8')), encoding='utf-8')
           PY
           touch _site/.nojekyll
       - name: Upload website

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IPB Studio — внешнее магнитное поле</title>
+<style>
+:root{color-scheme:dark;font:14px/1.5 system-ui,sans-serif;background:#0b1420;color:#e8f1f8}*{box-sizing:border-box}body{margin:0}main,header{max-width:1450px;margin:auto;padding:20px 24px}a{color:#9adce9}h1{font-size:25px;margin:8px 0}h2{font-size:18px;margin:0 0 10px}p{margin:7px 0}.note{font-size:13px;color:#aec6d8}.card{background:#14283a;border:1px solid #38566c;border-radius:12px;padding:18px;margin-bottom:16px}.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.field{display:block;margin-bottom:10px;font-weight:550}select{width:100%;background:#20384b;border:1px solid #63809a;color:#eef7fc;border-radius:6px;font:inherit;padding:9px;margin-top:4px}.toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:20px}.toolbar select{width:auto}.chart{width:100%;height:auto;display:block;background:#102233;border:1px solid #36566b;border-radius:8px;margin:12px 0}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:9px 10px;border-bottom:1px solid #38566c;white-space:nowrap}th:first-child,td:first-child{text-align:left}.status{padding:12px;border:1px solid #5e7890;border-radius:8px;background:#1d3347}.error{color:#ffb0a0}.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px}.legend span::before{display:inline-block;content:"";width:12px;height:4px;vertical-align:middle;margin-right:8px;background:var(--c)}[hidden]{display:none!important}@media(max-width:720px){main,header{padding:15px}.controls{grid-template-columns:1fr}.card{padding:12px}}
+</style></head>
+<body><header><a href="./index.html">← IPB Studio</a><h1>Внешнее магнитное поле</h1><p class="note">Контрольные точки из опубликованных расчётных серий FEMM. Все значения — действующий модуль вектора магнитной индукции, мкТл. Угол отсчитывается от положительной оси X против часовой стрелки.</p></header>
+<main><p id="studyStatus" class="status" role="status" aria-live="polite">Загружаются проверенные расчётные серии…</p>
+<div id="studyContent" hidden>
+<section class="card"><h2>Выбор расчётных вариантов</h2><div class="controls">
+<div><label class="field">Серия A<select id="studyA"></select></label><label class="field">Постановка A<select id="caseA"></select></label><p class="note" id="sourceA"></p></div>
+<div><label class="field">Серия B<select id="studyB"></select></label><label class="field">Постановка B<select id="caseB"></select></label><p class="note" id="sourceB"></p></div>
+</div><p class="note" id="comparisonNote"></p></section>
+<section class="card"><h2>Распределение поля по окружности</h2><div class="toolbar"><label>Расстояние от начала координат <select id="ring"><option value="3">3 м</option><option value="4">4 м</option><option value="5">5 м</option></select></label><label>Шкала <select id="scale"><option value="linear">Линейная</option><option value="log">Логарифмическая</option></select></label></div>
+<div class="legend"><span style="--c:#78b5f5">Вариант A</span><span style="--c:#f1b864">Вариант B</span></div>
+<svg id="anglePlot" class="chart" viewBox="0 0 900 340" role="img" aria-label="Магнитная индукция в 24 контрольных точках"></svg>
+<p class="note" id="plotNote">Маркеры — непосредственно вычисленные значения FEMM. Отрезки лишь соединяют соседние измерения и не являются новым расчётом поля.</p>
+<div id="pointTable" class="tablewrap"></div></section>
+<section class="card"><h2>Зависимость от расстояния</h2><p class="note">Максимум среди 24 точек каждой окружности. Это не непрерывный максимум и не оценка допустимости по санитарным нормам.</p>
+<svg id="radiusPlot" class="chart" viewBox="0 0 900 300" role="img" aria-label="Максимальная магнитная индукция по трём расстояниям"></svg>
+<div id="ringTable" class="tablewrap"></div></section>
+<section class="card"><h2>Численная устойчивость</h2><div id="convergence" class="tablewrap"></div><p class="note">Порог 1% — диагностический критерий для потерь и внешнего поля. Не является доказательством сходимости, оценкой точности каждой точки или валидацией конструкции.</p></section>
+</div></main>
+<script src="./external_field_ui.js"></script><script>IPBFieldStudies.mount(document).catch(function(e){document.getElementById('studyStatus').textContent='Серии недоступны: '+e.message;document.getElementById('studyStatus').className='status error';});</script></body></html>

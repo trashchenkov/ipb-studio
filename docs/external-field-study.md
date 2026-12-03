@@ -14,3 +14,6 @@ Four-angle conductor, both layouts and both shell modes. Six states per case:
 The 72 identical probe locations, current, material, geometry and thermal assumptions remain fixed. The generator adds optional `solver.external_air_mesh_mm` (default 250), preserving legacy jobs. Interior air mesh remains unchanged. Reports retain signed relative and absolute point differences, integrated losses, currents, area, forces and actual mesh counts. Passing one increment is not proof of convergence. No new physical design or material model is assumed.
 
 [Workflow](../.github/workflows/external-field-study.yml). New cases are not automatically published to the existing interactive result index.
+
+## Interactive study view
+[External magnetic field](https://trashchenkov.github.io/ipb-studio/external-field.html) compares two actual study cases on the same angular and radial axes, showing direct probe values in microtesla. The data are distinct from the interpolated color map and the current design form. The complete report and source run metadata are published only after successful FEMM summary and actual-data Chromium verification. Numerical REVIEW states remain visible. The publication workflow can also backfill a successful run by ID.

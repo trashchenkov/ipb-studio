@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'index.html'
+      - 'external-field.html'
+      - 'external_field_ui.js'
       - 'geometry_ui.js'
       - 'circuit.js'
       - 'fault.js'
@@ -35,6 +37,7 @@ jobs:
       - name: Syntax check
         run: |
           node --check geometry_ui.js
+          node --check external_field_ui.js
           node --check circuit.js
           node --check fault.js
           node --check thermal.js
