@@ -3,6 +3,7 @@
 import argparse, json, math
 from pathlib import Path
 from geometry import phase_centers, four_angles, field_extents
+from shell_currents import prescribed_currents
 
 p=argparse.ArgumentParser()
 p.add_argument("--job",required=True,type=Path)
@@ -12,7 +13,8 @@ job=json.loads(a.job.read_text(encoding="utf-8"))
 assert job["schema"]=="ipb-femm-job-v1", "Unexpected job schema"
 g,e,m,s=(job[k] for k in ("geometry","electrical","materials","solver"))
 mode=e["mode"]
-assert mode in ("bonded","isolated")
+assert mode in ("bonded","isolated","prescribed_shells")
+shell_currents=prescribed_currents(job)
 shape=g.get("conductor_shape","circular")
 assert shape in ("circular","four_angles"), "Unsupported conductor shape"
 Do=float(g["shell_outer_diameter_mm"]); ts=float(g["shell_wall_mm"])
@@ -103,9 +105,14 @@ for k,cur in enumerate(phase_currents,1):
 if mode=="bonded":
     add('-- Idealized shells cross-bonded at both ends: one parallel 0 A circuit; not ground impedance.')
     add('mi_addcircprop("bonded_shells",0,0)')
-else:
+elif mode=="isolated":
     add('-- Shell sections isolated in longitudinal direction: 3 independent zero-current parallel circuits.')
     for k in range(1,4):add(f'mi_addcircprop("isolated_shell_{k}",0,0)')
+else:
+    add('-- Independent prescribed shell current phasors; electrical closure verified by the external circuit model.')
+    for k,cur in enumerate(shell_currents,1):
+        peak=cur*math.sqrt(2)
+        add(f'mi_addcircprop("prescribed_shell_{k}",({n(peak.real)}+I*({n(peak.imag)})),0)')
 add('function circle(cx,cy,rad,bc)')
 add('  local px={cx+rad,cx,cx-rad,cx}; local py={cy,cy+rad,cy,cy-rad}')
 add('  for k=1,4 do mi_addnode(px[k],py[k]) end')
@@ -146,7 +153,7 @@ for k,(x,y) in enumerate(centers,1):
             for (ax,ay),(bx,by) in zip(pts,pts[1:]+pts[:1]):
                 add(f'mi_addsegment({n(ax)},{n(ay)},{n(bx)},{n(by)})')
             add(f'label({n(x+point[0])},{n(y+point[1])},"Conductor_{phase}","phase_{k}",{k},{n(min(mesh,g["conductor_profile_thickness_mm"]/2))})')
-    shell_circuit="bonded_shells" if mode=="bonded" else f"isolated_shell_{k}"
+    shell_circuit="bonded_shells" if mode=="bonded" else f"{'prescribed' if mode=='prescribed_shells' else 'isolated'}_shell_{k}"
     add(f'label({n(x+(rsi+ro)/2)},{n(y)},"Shell_{phase}","{shell_circuit}",{10+k},{n(min(mesh,2))})')
 add(f'mi_saveas("case_{mode}.fem")')
 add('mi_analyze(1)')
@@ -169,7 +176,7 @@ add('write(circ,"circuit,I_re_peak_A,I_im_peak_A,V_re_V,V_im_V,flux_re,flux_im\\
 if mode=="bonded":
     circuits=["bonded_shells"]
 else:
-    circuits=[f"isolated_shell_{k}" for k in range(1,4)]
+    circuits=[f"{'prescribed' if mode=='prescribed_shells' else 'isolated'}_shell_{k}" for k in range(1,4)]
 for circuit in circuits+[f"phase_{k}" for k in range(1,4)]:
     add(f'local ci,cv,cf=mo_getcircuitproperties("{circuit}")')
     add(f'write(circ,format("{circuit},%.10g,%.10g,%.10g,%.10g,%.10g,%.10g\\n",re(ci),im(ci),re(cv),im(cv),re(cf),im(cf)))')

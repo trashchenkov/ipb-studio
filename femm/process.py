@@ -2,6 +2,7 @@
 """Validate FEMM output and create an importable IPB Studio result JSON."""
 import argparse,csv,json,math
 from pathlib import Path
+from shell_currents import prescribed_currents
 
 p=argparse.ArgumentParser()
 p.add_argument('--dir',type=Path,required=True)
@@ -10,6 +11,7 @@ args=p.parse_args()
 base=args.dir
 job=json.loads((base/'job.json').read_text(encoding='utf-8'))
 mode=job['electrical']['mode']
+shell_targets=prescribed_currents(job)
 regions_file=base/f'results_{mode}.csv'
 field_file=base/f'field_{mode}.csv'
 if not regions_file.exists() or not field_file.exists():
@@ -47,16 +49,22 @@ shells=[r for r in regions if r['region']=='shell']
 if mode=='bonded':
     assert abs(sum(r['I_re_peak_A'] for r in shells))<expected*.02
     assert abs(sum(r['I_im_peak_A'] for r in shells))<expected*.02
-else:
+elif mode=='isolated':
     for r in shells:
         assert math.hypot(r['I_re_peak_A'],r['I_im_peak_A'])<expected*.02
+else:
+    for r in shells:
+        target=shell_targets['ABC'.index(r['phase'])]
+        actual=complex(r['I_re_peak_A'],r['I_im_peak_A'])/math.sqrt(2)
+        assert abs(actual-target)<=max(.05,abs(target)*1e-5), 'Prescribed shell current mismatch'
+    assert abs(sum(complex(r['I_re_peak_A'],r['I_im_peak_A']) for r in shells))/math.sqrt(2)<.15
 # Explicit diagnostics for parallel circuit connection; old jobs may lack file.
 circ_path=base/f'circuits_{mode}.csv'
 circuit_properties=[]
 if circ_path.exists():
     with circ_path.open(newline='',encoding='utf-8-sig') as f:
         circuit_properties=list(csv.DictReader(f))
-    expected_names=({'bonded_shells'} if mode=='bonded' else {f'isolated_shell_{i}' for i in range(1,4)})
+    expected_names=({'bonded_shells'} if mode=='bonded' else {f"{'prescribed' if mode=='prescribed_shells' else 'isolated'}_shell_{i}" for i in range(1,4)})
     expected_names.update({f'phase_{i}' for i in range(1,4)})
     assert {r['circuit'] for r in circuit_properties}==expected_names,'Circuit properties missing'
     for r in circuit_properties:
@@ -67,7 +75,11 @@ if circ_path.exists():
         if r['circuit'].startswith(('bonded_shells','isolated_shell')):
             shell_total=math.hypot(r['I_re_peak_A'],r['I_im_peak_A'])
             assert shell_total < max(1.0,expected)*0.02,'Unexpected nonzero imposed shell circuit current'
-elif job.get('fault_case',{}).get('type')=='harmonic_section' and job.get('require_circuit_diagnostics'):
+        elif r['circuit'].startswith('prescribed_shell_'):
+            target=shell_targets[int(r['circuit'].rsplit('_',1)[1])-1]
+            actual=complex(r['I_re_peak_A'],r['I_im_peak_A'])/math.sqrt(2)
+            assert abs(actual-target)<=max(.05,abs(target)*1e-5),'Prescribed shell circuit current mismatch'
+elif mode=='prescribed_shells' or (job.get('fault_case',{}).get('type')=='harmonic_section' and job.get('require_circuit_diagnostics')):
     raise AssertionError('Shell circuit diagnostics missing')
 # FEMM force units N/m for 1 metre planar depth.
 forces_file=base/f'forces_{mode}.csv'
@@ -113,6 +125,8 @@ result['result']['shell_connection_assumption']=(
     'Ideal shared parallel zero-net-current circuit; same longitudinal voltage, perfect end bonding, no external ground return'
     if mode=='bonded' else
     'Three separate zero-net-current parallel circuits; no longitudinal end connection'
+    if mode=='isolated' else
+    'Three independently prescribed balanced shell currents; external circuit closure must be checked separately'
 )
 if circuit_properties:
     result['result']['circuits']=circuit_properties

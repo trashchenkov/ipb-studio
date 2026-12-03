@@ -1,0 +1,155 @@
+name: IPB finite end resistance study
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/shell-connection-study.yml'
+      - 'femm/shell_connection_study.py'
+permissions:
+  contents: read
+jobs:
+  identify:
+    runs-on: windows-latest
+    timeout-minutes: 130
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify loop equations and excitation generation
+        run: python -m unittest discover -s tests -p 'test_shell_connection_study.py' -v
+      - name: Prepare four independent field solves
+        run: python femm/shell_connection_study.py prepare-basis --root basis
+      - name: Install official FEMM 4.2
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $url = "https://www.femm.info/doku/lib/exe/fetch.php?media=upload:files:femm42bin_x64_21apr2019.exe"
+          $installer = Join-Path $env:RUNNER_TEMP "femm42_setup.exe"
+          Invoke-WebRequest -Uri $url -OutFile $installer -MaximumRedirection 10
+          $expected = "17384E8990B6305EC8FFEF1F75B6EF091A266B6E49B30C151CD1DACA2E952043"
+          $actual = (Get-FileHash -Path $installer -Algorithm SHA256).Hash
+          if ($actual -ne $expected) { throw "FEMM installer SHA256 mismatch: $actual" }
+          $proc = Start-Process -FilePath $installer -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-' -Wait -PassThru
+          if ($proc.ExitCode -ne 0) { throw "FEMM installer exit $($proc.ExitCode)" }
+          $femm = @(
+            "C:\femm42\bin\femm.exe",
+            "C:\Program Files\femm42\bin\femm.exe",
+            "C:\Program Files (x86)\femm42\bin\femm.exe"
+          ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $femm) { throw "FEMM installed but femm.exe not found" }
+          "FEMM_EXE=$femm" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          Write-Host "Using FEMM: $femm"
+      - name: Solve basis and independently identify impedance
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($case in Get-ChildItem basis -Directory) {
+            node femm/run.js --job "$($case.FullName)/job.json" --outdir "$($case.FullName)" --femm-exe "$env:FEMM_EXE" --solver-timeout-minutes 25
+            if ($LASTEXITCODE -ne 0) { throw "Basis solve failed: $($case.Name)" }
+          }
+          python femm/shell_connection_study.py identify --root basis --out model
+          if ($LASTEXITCODE -ne 0) { throw "Loop impedance identification failed" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shell-connection-basis
+          path: |
+            basis/**
+            !basis/**/*.ans
+            !basis/**/*.node
+            !basis/**/*.ele
+            !basis/**/*.edge
+            !basis/**/*.pbc
+            !basis/**/*.poly
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shell-connection-model
+          path: model/
+          retention-days: 30
+  solve:
+    needs: identify
+    runs-on: windows-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        resistance: [0, 1, 10, 100, 1000]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: shell-connection-model
+          path: model
+      - name: Compute shell current closure
+        run: python femm/shell_connection_study.py prepare-case --root out --model model/identification.json --resistance-mohm ${{ matrix.resistance }}
+      - name: Install official FEMM 4.2
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $url = "https://www.femm.info/doku/lib/exe/fetch.php?media=upload:files:femm42bin_x64_21apr2019.exe"
+          $installer = Join-Path $env:RUNNER_TEMP "femm42_setup.exe"
+          Invoke-WebRequest -Uri $url -OutFile $installer -MaximumRedirection 10
+          $expected = "17384E8990B6305EC8FFEF1F75B6EF091A266B6E49B30C151CD1DACA2E952043"
+          $actual = (Get-FileHash -Path $installer -Algorithm SHA256).Hash
+          if ($actual -ne $expected) { throw "FEMM installer SHA256 mismatch: $actual" }
+          $proc = Start-Process -FilePath $installer -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-' -Wait -PassThru
+          if ($proc.ExitCode -ne 0) { throw "FEMM installer exit $($proc.ExitCode)" }
+          $femm = @(
+            "C:\femm42\bin\femm.exe",
+            "C:\Program Files\femm42\bin\femm.exe",
+            "C:\Program Files (x86)\femm42\bin\femm.exe"
+          ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $femm) { throw "FEMM installed but femm.exe not found" }
+          "FEMM_EXE=$femm" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          Write-Host "Using FEMM: $femm"
+      - name: Direct FEMM solve with circuit-predicted shell currents
+        shell: pwsh
+        run: |
+          node femm/run.js --job out/job.json --outdir out --femm-exe "$env:FEMM_EXE" --solver-timeout-minutes 30
+          if ($LASTEXITCODE -ne 0) { throw "Direct shell solve failed" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shell-direct-r${{ matrix.resistance }}
+          path: |
+            out/**
+            !out/**/*.ans
+            !out/**/*.node
+            !out/**/*.ele
+            !out/**/*.edge
+            !out/**/*.pbc
+            !out/**/*.poly
+          retention-days: 30
+  summarize:
+    needs: solve
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: shell-connection-model
+          path: model
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: shell-direct-r*
+          path: downloads
+      - name: Validate direct voltage and power closure for every resistance
+        run: |
+          mkdir -p cases
+          for d in downloads/shell-direct-r*; do mv "$d" "cases/${d##*shell-direct-}"; done
+          python femm/shell_connection_study.py summarize --root cases --model model/identification.json --out report
+          cat report/REPORT.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shell-connection-report
+          path: report/
+          retention-days: 30
