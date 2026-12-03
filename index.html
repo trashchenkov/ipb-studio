@@ -383,7 +383,7 @@ for(const id of ['mapLeft','mapRight'])$(id).addEventListener('click',e=>{const 
 for(const id of ['resultMap'])$(id).addEventListener('click',e=>{const b=e.currentTarget.getBoundingClientRect(),v=e.currentTarget._ipbView;if(!v)return;probe.x=v.x+(e.clientX-b.left)/b.width*v.w;probe.y=v.y+(1-(e.clientY-b.top)/b.height)*v.h;renderResults();});
 for(const id of [...DIM_IDS,...IPBGeometry.controls,'runShellMode','freq','currentA','rho','alphaT','tCond','tShell','meshMM','boundMM'])$(id).addEventListener('input',()=>{if((id==='tCond'||id==='tShell')&&preservedJob.materials)delete preservedJob.materials.phase_temperatures_C;workflowUpdated();});
 $('mReset').addEventListener('click',()=>setTimeout(workflowUpdated,1));
-loadSaved();refreshSelects();updateDrafts();workflowUpdated();show(location.hash==='#studies'?'studies':'design');
+loadSaved();refreshSelects();updateDrafts();workflowUpdated();show(window.location?.hash==='#studies'?'studies':'design');
 
 // GitHub status is public, read-only; no credentials are stored in IPB Studio.
 const FEMM_WORKFLOW_API='https://api.github.com/repos/trashchenkov/ipb-studio/actions/workflows/femm.yml/runs?event=workflow_dispatch&per_page=15';
