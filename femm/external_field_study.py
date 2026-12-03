@@ -58,6 +58,11 @@ def summary(root,out):
     for name,(l,m,state,h,air,r) in expected.items():
         row=gs.check_case(found[name],SHAPE,l,m,h,expected_job=job_for(l,m,state),case_name=name)
         row.update(state=state,external_air_mesh_mm=air,boundary_radius_m=r/1000)
+        prior=found[name]/"resume_provenance.json"
+        if prior.is_file():
+            record=gs.read(prior)
+            assert record["case"]==name and isinstance(record["reused_from_workflow_run_id"],int)
+            row["reused_from_workflow_run_id"]=record["reused_from_workflow_run_id"]
         rows.append(row)
     by_id={v["case"]:v for v in rows}
     comparisons=[]
@@ -86,7 +91,7 @@ def summary(root,out):
     for v in rows:
         a=v["external_rings"]
         lines.append(f"| {v['layout']} | {v['mode']} | {v['state']} | {v['mesh_mm']} | {v['external_air_mesh_mm']} | {v['boundary_radius_m']} | {v['mesh']['elements']} | {v['losses_W_per_m']['total']:.4f} | {a[0]['max_mT']:.7f} | {a[1]['max_mT']:.7f} | {a[2]['max_mT']:.7f} |")
-    lines+=["","## Controlled changes","",
+    lines+=["","Reused and revalidated cases: "+str(sum("reused_from_workflow_run_id" in row for row in rows))+" of 24.","","## Controlled changes","",
             "Changes are old minus new, normalized by the new state. Field delta is worst point difference divided by the new global peak.",
             "PASS is a diagnostic for integrated region losses and external sample magnitudes only.","",
             "| Layout | Shells | Change | Total loss delta % | Worst region loss delta % | Field delta / peak % | Absolute max field delta uT | Screen |",

@@ -17,3 +17,6 @@ The 72 identical probe locations, current, material, geometry and thermal assump
 
 ## Interactive study view
 [External magnetic field](https://trashchenkov.github.io/ipb-studio/external-field.html) compares two actual study cases on the same angular and radial axes, showing direct probe values in microtesla. The data are distinct from the interpolated color map and the current design form. The complete report and source run metadata are published only after successful FEMM summary and actual-data Chromium verification. Numerical REVIEW states remain visible. The publication workflow can also backfill a successful run by ID.
+
+## Recovery of incomplete run 47115651386
+The row/isolated metal1 case reached the previous 600 s FEMM process timeout. The recovery workflow downloads each group's archived output, checks the exact job and raw CSVs, reuses only complete cases, and runs missing cases with an explicit 30-minute solver timeout. The final report preserves the previous run ID for every reused case and revalidates all 24. A manual dispatch with a blank resume ID starts a clean study.

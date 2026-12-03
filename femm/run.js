@@ -101,6 +101,8 @@ async function runCalculation(options,dependencies={}){
   throw Error('The output directory already contains iterations; choose a fresh output directory to preserve their provenance');
  fs.mkdirSync(directory,{recursive:true});cleanupPublishedResult(directory);
  const summaryPath=path.join(directory,'electrothermal.json');
+ const solverTimeout=options.solverTimeoutMinutes===undefined?SOLVER_TIMEOUT_MS:Number(options.solverTimeoutMinutes)*60000;
+ if(!Number.isFinite(solverTimeout)||solverTimeout<60000||solverTimeout>40*60000)throw Error('Solver timeout must be 1 to 40 minutes');
  const runner=processRunner(Date.now()+TOTAL_TIMEOUT_MS);
  const python=options.python||'python';
  const femmExecutable=options.femmExe&&path.resolve(options.femmExe);
@@ -128,7 +130,7 @@ async function runCalculation(options,dependencies={}){
    }
    if(dependencies.solveElectromagnetic)return dependencies.solveElectromagnetic(actualJob,iteration,runDirectory);
    await runner.command(python,[path.join(__dirname,'generate.py'),'--job',path.join(runDirectory,'job.json'),'--outdir',runDirectory],runDirectory,'generate',SCRIPT_TIMEOUT_MS);
-   await runner.command(femmExecutable,['-lua-script=case_'+mode+'.lua','-windowhide'],runDirectory,'femm',SOLVER_TIMEOUT_MS);
+   await runner.command(femmExecutable,['-lua-script=case_'+mode+'.lua','-windowhide'],runDirectory,'femm',solverTimeout);
    for(const name of ['results','circuits','forces','field']){
     if(!fs.existsSync(path.join(runDirectory,name+'_'+mode+'.csv')))throw Error('FEMM did not produce '+name+'_'+mode+'.csv');
    }
@@ -180,7 +182,7 @@ function validateFile(file){
  return value;
 }
 function parseArguments(argv){
- const allowed=new Set(['--job','--outdir','--femm-exe','--python','--validate-result']);
+ const allowed=new Set(['--job','--outdir','--femm-exe','--python','--validate-result','--solver-timeout-minutes']);
  const out={};
  for(let i=0;i<argv.length;i+=2){
   if(!allowed.has(argv[i])||!argv[i+1]||argv[i+1].startsWith('--'))throw Error('Unknown or incomplete argument: '+argv[i]);
@@ -192,8 +194,8 @@ function parseArguments(argv){
   return {validateResult:out['--validate-result']};
  }
  if(!out['--job']||!out['--outdir']||!out['--femm-exe'])
-  throw Error('Usage: node femm/run.js --job FILE --outdir DIR --femm-exe PATH [--python python], or --validate-result FILE');
- return {job:out['--job'],outdir:out['--outdir'],femmExe:out['--femm-exe'],python:out['--python']};
+  throw Error('Usage: node femm/run.js --job FILE --outdir DIR --femm-exe PATH [--python python] [--solver-timeout-minutes 1..40], or --validate-result FILE');
+ return {job:out['--job'],outdir:out['--outdir'],femmExe:out['--femm-exe'],python:out['--python'],...(out['--solver-timeout-minutes']?{solverTimeoutMinutes:Number(out['--solver-timeout-minutes'])}:{})};
 }
 if(require.main===module){
  Promise.resolve().then(()=>{

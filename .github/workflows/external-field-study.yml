@@ -1,6 +1,12 @@
 name: IPB external field sensitivity (24 FEMM solves)
 on:
   workflow_dispatch:
+    inputs:
+      resume_run_id:
+        description: "Optional previous run ID with reusable case artifacts (blank = clean run)"
+        required: false
+        type: string
+        default: ""
   push:
     branches: [main]
     paths:
@@ -20,8 +26,11 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_external_field_study.py' -v
   solve:
     needs: preflight
+    env:
+      RESUME_RUN_ID: ${{ github.event_name == 'push' && '47115651386' || inputs.resume_run_id || '' }}
+      GH_TOKEN: ${{ github.token }}
     runs-on: windows-latest
-    timeout-minutes: 100
+    timeout-minutes: 230
     strategy:
       fail-fast: false
       max-parallel: 4
@@ -36,6 +45,16 @@ jobs:
       - name: Prepare six controlled states
         shell: pwsh
         run: python femm/external_field_study.py prepare --root external_out --layout ${{ matrix.layout }} --mode ${{ matrix.mode }}
+      - name: Restore previous case artifacts, if requested
+        if: env.RESUME_RUN_ID != ''
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RESUME_RUN_ID -notmatch '^\d+$') { throw "Invalid resume run ID" }
+          gh run download "$env:RESUME_RUN_ID" --repo "$env:GITHUB_REPOSITORY" --name "external-${{ matrix.layout }}-${{ matrix.mode }}" --dir previous_cases
+          if ($LASTEXITCODE -ne 0) { throw "Cannot retrieve previous case artifacts" }
+          python femm/resume_external_field.py --previous previous_cases --target external_out --run-id "$env:RESUME_RUN_ID"
+          if ($LASTEXITCODE -ne 0) { throw "Previous artifact validation failed" }
       - name: Install official FEMM 4.2
         shell: pwsh
         run: |
@@ -59,14 +78,18 @@ jobs:
           Write-Host "Using FEMM: $femm"
       - name: Solve and revalidate every state
         shell: pwsh
-        timeout-minutes: 85
+        timeout-minutes: 205
         run: |
           $ErrorActionPreference = 'Stop'
           $cases = Get-ChildItem external_out -Directory | Sort-Object Name
           if ($cases.Count -ne 6) { throw "Expected six controlled states" }
           foreach ($case in $cases) {
+            if (Test-Path (Join-Path $case.FullName "resume_provenance.json")) {
+              Write-Host "Reusing verified actual FEMM solve: $($case.Name)"
+              continue
+            }
             Write-Host "Actual FEMM solve: $($case.Name)"
-            node femm/run.js --job "$($case.FullName)/job.json" --outdir "$($case.FullName)" --femm-exe "$env:FEMM_EXE"
+            node femm/run.js --job "$($case.FullName)/job.json" --outdir "$($case.FullName)" --femm-exe "$env:FEMM_EXE" --solver-timeout-minutes 30
             if ($LASTEXITCODE -ne 0) { throw "FEMM failed for $($case.Name)" }
             python femm/process.py --dir "$($case.FullName)" --check-only
             if ($LASTEXITCODE -ne 0) { throw "Raw-output validation failed for $($case.Name)" }
