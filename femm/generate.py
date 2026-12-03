@@ -229,6 +229,43 @@ if "external_probe_points_mm" in s:
     add('write(diag,"nodes,elements\\n")')
     add('write(diag,format("%d,%d\\n",mo_numnodes(),mo_numelements()))')
     add('closefile(diag)')
+# Optional element-wise force density export, after the existing field map.
+# FEMM's official element-by-element example:
+# https://www.femm.info/doku/doku.php?id=integralexample
+if "force_density_export" in s and not isinstance(s["force_density_export"],bool):
+    raise ValueError("force_density_export must be boolean")
+if s.get("force_density_export",False):
+    if "thermal" in job:
+        raise ValueError("Force-density export currently supports a single harmonic solve only")
+    add('mo_smooth("off")')
+    add(f'local fd=openfile("force_elements_{mode}.csv","w")')
+    add('write(fd,"element,group,x_mm,y_mm,area_mm2,x1_mm,y1_mm,x2_mm,y2_mm,x3_mm,y3_mm,J_re_MA_m2,J_im_MA_m2,Bx_re_T,Bx_im_T,By_re_T,By_im_T\\n")')
+    add('for el=1,mo_numelements() do')
+    add('  local p1,p2,p3,xc,yc,ar,grp=mo_getelement(el)')
+    add('  if (grp>=1 and grp<=3) or (grp>=11 and grp<=13) then')
+    add('    local x1,y1=mo_getnode(p1);local x2,y2=mo_getnode(p2);local x3,y3=mo_getnode(p3)')
+    add('    local A,Bx,By,Sig,E,Hx,Hy,Je,Js=mo_getpointvalues(xc,yc)')
+    add('    local J=Je+Js')
+    fmt="%d,%d,"+",".join(["%.12g"]*15)+"\\n"
+    add(f'    write(fd,format("{fmt}",el,grp,xc,yc,ar,x1,y1,x2,y2,x3,y3,re(J),im(J),re(Bx),im(Bx),re(By),im(By)))')
+    add('  end')
+    add('end')
+    add('closefile(fd)')
+    # Independent FEMM block integrals of individual disconnected profiles.
+    if shape=="four_angles":
+        add(f'local fp=openfile("profile_forces_{mode}.csv","w")')
+        add('write(fp,"phase,profile,area_m2,I_re_peak_A,I_im_peak_A,Fx_dc_N_per_m,Fy_dc_N_per_m,Fx_2f_re_N_per_m,Fx_2f_im_N_per_m,Fy_2f_re_N_per_m,Fy_2f_im_N_per_m\\n")')
+        for k,(cx,cy) in enumerate(centers,1):
+            for idx,(_,point) in enumerate(profiles,1):
+                add('do')
+                add(f'mo_clearblock();mo_selectblock({n(cx+point[0])},{n(cy+point[1])})')
+                add('local ar=mo_blockintegral(5);local cur=mo_blockintegral(7)')
+                add('local fx=mo_blockintegral(11);local fy=mo_blockintegral(12)')
+                add('local fx2=mo_blockintegral(13);local fy2=mo_blockintegral(14)')
+                add(f'write(fp,format("{k},{idx},%.12g,%.12g,%.12g,%.12g,%.12g,%.12g,%.12g,%.12g,%.12g\\n",re(ar),re(cur),im(cur),re(fx),re(fy),re(fx2),im(fx2),re(fy2),im(fy2)))')
+                add('end')
+        add('closefile(fp)')
+        add('mo_clearblock()')
 add('mo_close()')
 add('quit()')
 a.outdir.mkdir(parents=True,exist_ok=True)

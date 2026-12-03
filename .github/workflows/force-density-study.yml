@@ -1,0 +1,112 @@
+name: IPB element-wise Lorentz force pilot
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/force-density-study.yml'
+      - 'femm/force_study.py'
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m unittest discover -s tests -p 'test_force_study.py' -v
+  solve:
+    needs: preflight
+    runs-on: windows-latest
+    timeout-minutes: 48
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - {shape: circular, layout: row, mode: bonded, mesh: 4}
+          - {shape: four_angles, layout: row, mode: bonded, mesh: 4}
+          - {shape: four_angles, layout: row, mode: bonded, mesh: 2}
+          - {shape: four_angles, layout: triangle, mode: isolated, mesh: 4}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare force-density job
+        shell: pwsh
+        run: python femm/force_study.py prepare --root out --shape ${{ matrix.shape }} --layout ${{ matrix.layout }} --mode ${{ matrix.mode }} --mesh ${{ matrix.mesh }}
+      - name: Install official FEMM 4.2
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $url = "https://www.femm.info/doku/lib/exe/fetch.php?media=upload:files:femm42bin_x64_21apr2019.exe"
+          $installer = Join-Path $env:RUNNER_TEMP "femm42_setup.exe"
+          Invoke-WebRequest -Uri $url -OutFile $installer -MaximumRedirection 10
+          $expected = "17384E8990B6305EC8FFEF1F75B6EF091A266B6E49B30C151CD1DACA2E952043"
+          $actual = (Get-FileHash -Path $installer -Algorithm SHA256).Hash
+          if ($actual -ne $expected) { throw "FEMM installer SHA256 mismatch: $actual" }
+          $proc = Start-Process -FilePath $installer -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-' -Wait -PassThru
+          if ($proc.ExitCode -ne 0) { throw "FEMM installer exit $($proc.ExitCode)" }
+          $femm = @(
+            "C:\femm42\bin\femm.exe",
+            "C:\Program Files\femm42\bin\femm.exe",
+            "C:\Program Files (x86)\femm42\bin\femm.exe"
+          ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $femm) { throw "FEMM installed but femm.exe not found" }
+          "FEMM_EXE=$femm" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          Write-Host "Using FEMM: $femm"
+      - name: Actual FEMM solve with element export
+        shell: pwsh
+        run: |
+          node femm/run.js --job out/job.json --outdir out --femm-exe "$env:FEMM_EXE" --solver-timeout-minutes 30
+          if ($LASTEXITCODE -ne 0) { throw "FEMM force export failed" }
+      - name: Retain raw FEMM outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: force-raw-${{ matrix.shape }}-${{ matrix.layout }}-${{ matrix.mode }}-h${{ matrix.mesh }}
+          path: |
+            out/**
+            !out/**/*.ans
+            !out/**/*.node
+            !out/**/*.ele
+            !out/**/*.edge
+            !out/**/*.pbc
+            !out/**/*.poly
+          retention-days: 30
+  analyze:
+    needs: solve
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {shape: circular, layout: row, mode: bonded, mesh: 4}
+          - {shape: four_angles, layout: row, mode: bonded, mesh: 4}
+          - {shape: four_angles, layout: row, mode: bonded, mesh: 2}
+          - {shape: four_angles, layout: triangle, mode: isolated, mesh: 4}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: force-raw-${{ matrix.shape }}-${{ matrix.layout }}-${{ matrix.mode }}-h${{ matrix.mesh }}
+          path: raw
+      - name: Install plotting dependencies
+        run: python -m pip install 'matplotlib==3.10.7' 'numpy==2.2.6'
+      - name: Independently integrate element fields and compare FEMM block integrals
+        run: |
+          python femm/force_study.py process --root raw --out report
+          cat report/REPORT.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Retain actual field maps and sector results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: force-report-${{ matrix.shape }}-${{ matrix.layout }}-${{ matrix.mode }}-h${{ matrix.mesh }}
+          path: report/
+          if-no-files-found: ignore
+          retention-days: 30
