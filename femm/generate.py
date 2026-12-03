@@ -2,6 +2,7 @@
 """Generate the FEMM 4.2 harmonic three-phase IPB model from an IPB Studio job."""
 import argparse, json, math
 from pathlib import Path
+from geometry import phase_centers, four_angles, field_extents
 
 p=argparse.ArgumentParser()
 p.add_argument("--job",required=True,type=Path)
@@ -12,11 +13,22 @@ assert job["schema"]=="ipb-femm-job-v1", "Unexpected job schema"
 g,e,m,s=(job[k] for k in ("geometry","electrical","materials","solver"))
 mode=e["mode"]
 assert mode in ("bonded","isolated")
-D=float(g["conductor_outer_diameter_mm"]); tc=float(g["conductor_wall_mm"])
+shape=g.get("conductor_shape","circular")
+assert shape in ("circular","four_angles"), "Unsupported conductor shape"
 Do=float(g["shell_outer_diameter_mm"]); ts=float(g["shell_wall_mm"])
 pitch=float(g["phase_pitch_mm"])
-r=D/2; ri=r-tc; ro=Do/2; rsi=ro-ts
-assert 0<ri<r<rsi<ro and pitch>2*ro, "Invalid geometry"
+ro=Do/2; rsi=ro-ts
+assert 0<rsi<ro, "Invalid shell geometry"
+centers=phase_centers(g,ro)
+custom=shape!="circular" or "phase_centers_mm" in g
+if custom and "thermal" in job:
+    raise ValueError("Custom geometry requires an electromagnetic-only job")
+if shape=="circular":
+    D=float(g["conductor_outer_diameter_mm"]); tc=float(g["conductor_wall_mm"])
+    r=D/2; ri=r-tc
+    assert 0<ri<r<rsi, "Invalid circular conductor geometry"
+else:
+    profiles, profile_area=four_angles(g,rsi)
 def finite_number(value, name):
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
         raise ValueError(f"{name} must be a finite number")
@@ -60,6 +72,10 @@ else:
 mesh=float(s["mesh_mm"]); boundary=float(s["outer_radius_mm"])
 assert freq>0 and rms>0 and 0<mesh<=10
 assert boundary>max(4000,pitch+Do)
+half_x,half_y=field_extents(centers,ro)
+if custom:
+    assert boundary>max(math.hypot(half_x,half_y),
+                        max(math.hypot(x,y)+ro+500 for x,y in centers)), "Boundary too close to custom geometry or field grid"
 def n(x):return format(x,'.12g')
 L=[]
 def add(x):L.append(x)
@@ -74,7 +90,8 @@ for phase in "ABC":
 add('mi_addboundprop("A0",0,0,0,0,0,0,0,0,0)')
 for k,cur in enumerate(phase_currents,1):
     peak=cur*math.sqrt(2)
-    add(f'mi_addcircprop("phase_{k}",({n(peak.real)}+I*({n(peak.imag)})),1)')
+    circuit_type=0 if shape=="four_angles" else 1
+    add(f'mi_addcircprop("phase_{k}",({n(peak.real)}+I*({n(peak.imag)})),{circuit_type})')
 # FEMM parallel circuit (type=0) enforces equal longitudinal voltage drop
 # across all regions and conserved specified total current. This is an
 # ideal zero-resistance bonded-end approximation, not a physical 3-D
@@ -105,16 +122,28 @@ add('  mi_setblockprop(material,0,h,circuit,0,group,1)')
 add('  mi_clearselected()')
 add('end')
 add(f'circle(0,0,{n(boundary)},"A0")')
-air_y=min(3500,boundary-500)
+air_y=boundary-500 if custom else min(3500,boundary-500)
 add(f'label(0,{n(air_y)},"Air","<None>",0,250)')
-for k,x in enumerate((-pitch,0,pitch),1):
+for k,(x,y) in enumerate(centers,1):
     phase="ABC"[k-1]
-    for radius in (ri,r,rsi,ro):add(f'circle({n(x)},0,{n(radius)},"")')
-    add(f'label({n(x)},0,"Air","<None>",0,35)')
-    add(f'label({n(x+(ri+r)/2)},0,"Conductor_{phase}","phase_{k}",{k},{n(mesh)})')
-    add(f'label({n(x+(r+rsi)/2)},0,"Air","<None>",0,45)')
+    if shape=="circular":
+        for radius in (ri,r,rsi,ro):add(f'circle({n(x)},{n(y)},{n(radius)},"")')
+        add(f'label({n(x)},{n(y)},"Air","<None>",0,35)')
+        add(f'label({n(x+(ri+r)/2)},{n(y)},"Conductor_{phase}","phase_{k}",{k},{n(mesh)})')
+        add(f'label({n(x+(r+rsi)/2)},{n(y)},"Air","<None>",0,45)')
+    else:
+        for radius in (rsi,ro):add(f'circle({n(x)},{n(y)},{n(radius)},"")')
+        # Gaps connect the internal air to the shell gap: one air block.
+        add(f'label({n(x)},{n(y)},"Air","<None>",0,35)')
+        # Four solid blocks in a parallel circuit, common longitudinal voltage.
+        for polygon,point in profiles:
+            pts=[(x+px,y+py) for px,py in polygon]
+            for px,py in pts:add(f'mi_addnode({n(px)},{n(py)})')
+            for (ax,ay),(bx,by) in zip(pts,pts[1:]+pts[:1]):
+                add(f'mi_addsegment({n(ax)},{n(ay)},{n(bx)},{n(by)})')
+            add(f'label({n(x+point[0])},{n(y+point[1])},"Conductor_{phase}","phase_{k}",{k},{n(min(mesh,g["conductor_profile_thickness_mm"]/2))})')
     shell_circuit="bonded_shells" if mode=="bonded" else f"isolated_shell_{k}"
-    add(f'label({n(x+(rsi+ro)/2)},0,"Shell_{phase}","{shell_circuit}",{10+k},{n(min(mesh,2))})')
+    add(f'label({n(x+(rsi+ro)/2)},{n(y)},"Shell_{phase}","{shell_circuit}",{10+k},{n(min(mesh,2))})')
 add(f'mi_saveas("case_{mode}.fem")')
 add('mi_analyze(1)')
 add('mi_loadsolution()')
@@ -158,7 +187,6 @@ add('    write(force,format("%s,%d,%.10g,%.10g,%.10g,%.10g,%.10g,%.10g,%.10g,%.1
 add('  end')
 add('end')
 add('closefile(force)')
-half_x=max(3500,pitch+ro+250);half_y=max(1750,ro+800)
 add(f'local fld=openfile("field_{mode}.csv","w")')
 add('write(fld,"x_mm,y_mm,Bx_re_T,Bx_im_T,By_re_T,By_im_T\\n")')
 add('for iy=0,60 do')

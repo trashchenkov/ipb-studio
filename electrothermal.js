@@ -99,6 +99,7 @@ function validateJob(job){
  }
  const settings=normalizeSettings(job.thermal),temps=temperaturesFromJob(job);
  const m=job.materials,g=job.geometry;
+ invariant((g.conductor_shape===undefined||g.conductor_shape==='circular')&&!own(g,'phase_centers_mm'),'Custom geometry requires an electromagnetic-only job');
  finite(m.rho20_ohm_m,'rho20_ohm_m');finite(m.alpha_per_K,'alpha_per_K');
  for(const key of TEMPERATURE_KEYS){
   finite(m[key],'materials.'+key);
