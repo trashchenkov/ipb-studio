@@ -9,6 +9,8 @@ on:
       - 'external_field_ui.js'
       - 'geometry_ui.js'
       - 'view3d.js'
+      - 'forces.html'
+      - 'force_ui.js'
       - 'fault.js'
       - 'circuit.js'
       - 'thermal.js'
@@ -17,7 +19,7 @@ on:
       - 'studies/**'
       - '.github/workflows/pages.yml'
   workflow_run:
-    workflows: ["Publish validated FEMM results", "Publish Agrawal validation study", "Publish IPB field studies"]
+    workflows: ["Publish validated FEMM results", "Publish Agrawal validation study", "Publish IPB field studies", "Publish IPB force study"]
     types: [completed]
   workflow_dispatch:
 
@@ -51,6 +53,8 @@ jobs:
           cp external-field.html _site/external-field.html
           cp external_field_ui.js _site/external_field_ui.js
           cp geometry_ui.js _site/geometry_ui.js
+          cp forces.html _site/forces.html
+          cp force_ui.js _site/force_ui.js
           cp view3d.js _site/view3d.js
           cp fault.js _site/fault.js
           cp circuit.js _site/circuit.js
@@ -71,6 +75,8 @@ jobs:
           html = re.sub(r'(<script\b[^>]*\bsrc=")([.]/[^"?]+[.]js)(")', version_script, page.read_text(encoding='utf-8'))
           page.write_text(html, encoding='utf-8')
           extra = site / 'external-field.html'
+          extra.write_text(re.sub(r'(<script\b[^>]*\bsrc=")([.]/[^"?]+[.]js)(")', version_script, extra.read_text(encoding='utf-8')), encoding='utf-8')
+          extra = site / 'forces.html'
           extra.write_text(re.sub(r'(<script\b[^>]*\bsrc=")([.]/[^"?]+[.]js)(")', version_script, extra.read_text(encoding='utf-8')), encoding='utf-8')
           PY
           touch _site/.nojekyll

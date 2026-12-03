@@ -1,0 +1,67 @@
+name: Publish IPB force study
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-force-study.yml'
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Successful force-study run"
+        required: true
+        type: string
+        default: "47126331769"
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: publish-force-study
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_ID: ${{ inputs.run_id || '47126331769' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Archive verified real FEMM force reports
+        run: |
+          set -euo pipefail
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" > run-meta.json
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --pattern "force-report-*" --dir _force_report
+          python femm/publish_force_study.py --run run-meta.json --source _force_report --out studies/forces --repo "$GITHUB_REPOSITORY"
+      - name: Verify actual force diagrams in Chromium
+        run: |
+          npm install --no-save playwright@1.56.1
+          npx playwright install --with-deps chromium
+          node tests/browser-force-study.cjs force-browser
+      - name: Retain browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verified-force-diagrams
+          path: force-browser/
+          if-no-files-found: ignore
+      - name: Publish checked maps and coefficients
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add studies/forces
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Publish verified distributed force study $RUN_ID"
+          for attempt in 1 2 3 4; do
+            git fetch origin main
+            git rebase origin/main
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 2
+          done
+          exit 1
