@@ -1,6 +1,20 @@
 name: Calculate IPB using FEMM (Windows)
 
 on:
+  workflow_call:
+    inputs:
+      calculation:
+        type: string
+        default: electromagnetic
+      mode:
+        type: string
+        default: bonded
+      mesh_mm:
+        type: string
+        default: "4"
+      job_json:
+        type: string
+        default: ""
   workflow_dispatch:
     inputs:
       calculation:

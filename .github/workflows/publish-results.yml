@@ -60,6 +60,10 @@ jobs:
           subprocess.run(['python','femm/process.py','--dir',str(source),'--check-only'],check=True)
           subprocess.run(['node','femm/run.js','--validate-result',str(source/'ipb_result.json')],check=True)
           record=json.loads((source/'ipb_result.json').read_text(encoding='utf-8'))
+          geometry=record['job']['geometry']
+          if geometry.get('conductor_shape','circular')!='circular' or 'phase_centers_mm' in geometry:
+              print('Experimental geometry: validated artifact retained; skipping publication to circular-only UI')
+              raise SystemExit(0)
           record['provenance']={'workflow_run_id':int(os.environ['RUN_ID']),'workflow_run_attempt':int(os.environ['SOURCE_ATTEMPT']),'source_commit_sha':os.environ['SOURCE_SHA'],'source':'GitHub Actions Windows FEMM 4.2','status':'validated'}
           dest=pathlib.Path('results')
           dest.mkdir(exist_ok=True)

@@ -1,0 +1,32 @@
+name: Four-angle IPB electromagnetic pilot
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/four-angle-pilot.yml'
+      - 'femm/four_angles_job.json'
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      job_json: ${{ steps.job.outputs.job_json }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Load experimental job
+        id: job
+        run: |
+          python - <<'PY'
+          import json,os,pathlib
+          job=json.loads(pathlib.Path('femm/four_angles_job.json').read_text())
+          assert job['geometry']['conductor_shape']=='four_angles'
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+              f.write('job_json='+json.dumps(job,separators=(',',':'))+'\n')
+          PY
+  calculate:
+    needs: prepare
+    uses: ./.github/workflows/femm.yml
+    with:
+      job_json: ${{ needs.prepare.outputs.job_json }}

@@ -39,3 +39,9 @@ results as validated, check the four-angle phase total currents, shell
 current balance, metal areas, mesh convergence (including sharp corners),
 boundary convergence and symmetry. Compare both shell modes and the
 horizontal/triangular layouts; do not infer thermal ratings from equal area.
+
+The dedicated **Four-angle IPB electromagnetic pilot** workflow runs a single
+4 mm nominal case on Windows, on changes to the pilot job/workflow or manual
+dispatch. Its artifact is separate from the published circular results.
+The legacy results publisher also explicitly skips noncircular or custom
+phase-center jobs submitted through the original manual workflow.
