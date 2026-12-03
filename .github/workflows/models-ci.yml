@@ -8,6 +8,7 @@ on:
       - 'external-field.html'
       - 'external_field_ui.js'
       - 'geometry_ui.js'
+      - 'view3d.js'
       - 'circuit.js'
       - 'fault.js'
       - 'thermal.js'
@@ -37,6 +38,7 @@ jobs:
       - name: Syntax check
         run: |
           node --check geometry_ui.js
+          node --check view3d.js
           node --check external_field_ui.js
           node --check circuit.js
           node --check fault.js

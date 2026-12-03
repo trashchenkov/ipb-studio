@@ -1,0 +1,36 @@
+name: Verify IPB geometry rendering
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'view3d.js'
+      - 'geometry_ui.js'
+      - 'tests/browser-view3d.cjs'
+      - 'tests/view3d.test.js'
+      - '.github/workflows/verify-geometry-view.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test geometry and depth buffer
+        run: node --test tests/view3d.test.js
+      - name: Install Chromium
+        run: |
+          npm install --no-save playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Verify visualization using three published FEMM results
+        run: node tests/browser-view3d.cjs view-browser
+      - name: Retain screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verified-geometry-views
+          path: view-browser/
+          if-no-files-found: ignore

@@ -8,6 +8,7 @@ on:
       - 'external-field.html'
       - 'external_field_ui.js'
       - 'geometry_ui.js'
+      - 'view3d.js'
       - 'fault.js'
       - 'circuit.js'
       - 'thermal.js'
@@ -50,6 +51,7 @@ jobs:
           cp external-field.html _site/external-field.html
           cp external_field_ui.js _site/external_field_ui.js
           cp geometry_ui.js _site/geometry_ui.js
+          cp view3d.js _site/view3d.js
           cp fault.js _site/fault.js
           cp circuit.js _site/circuit.js
           cp thermal.js _site/thermal.js

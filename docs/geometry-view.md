@@ -1,0 +1,19 @@
+# Engineering geometry view
+
+The initial view is a true-proportion orthogonal cross section with a separate
+enlarged section for phase A, B or C. The 3D preview uses the same dimensions and
+centers as the FEMM job. It constructs triangulated annular ends and outer and
+inner walls for tubes, triangulated L-profile end faces and extrusion faces.
+Opaque geometry is rendered using a per-pixel depth buffer rather than
+sorting polygons by mean depth. The display-only cutaway removes the nearest
+180-degree half-shell (including its end rings); the conductor remains unchanged.
+Shell opacity is replaced by this explicit cutaway and independent visibility
+toggles. No physical modification of the job occurs. The circular geometry is
+approximated by 128 angular divisions in the 3D view, not in the FEMM job.
+
+Tests verify depth-order independence, annular end areas, exact angle profile
+end area, absence of triangles in the central cavity, and the half-shell cut.
+The browser workflow imports three previously validated, actual FEMM outputs
+(46935699434, 47110565550, 47110565527), checks whole, cutaway, section, individual
+phase detail, rotation, visibility, and exact job round trip, and saves images.
+No new FEMM solve is necessary for this rendering-only change.

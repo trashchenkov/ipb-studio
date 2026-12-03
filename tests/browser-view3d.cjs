@@ -1,0 +1,33 @@
+// Reuse actual FEMM result files, exercise the deployed design and inspect pixels.
+const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),geo=require('../geometry_ui.js');
+const root=path.resolve(__dirname,'..'),out=path.resolve(process.argv[2]||'view-browser');
+const ids=[46935699434,47110565550,47110565527],types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json'};
+const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://localhost'),p=path.resolve(root,'.'+(u.pathname==='/'?'/index.html':u.pathname));if(!p.startsWith(root+path.sep)||!fs.existsSync(p)||!fs.statSync(p).isFile()){res.writeHead(404);return res.end();}res.setHeader('Content-Type',types[path.extname(p)]||'application/octet-stream');fs.createReadStream(p).pipe(res);});
+(async()=>{let browser;try{
+ fs.mkdirSync(out,{recursive:true});await new Promise(r=>server.listen(0,'127.0.0.1',r));browser=await chromium.launch({headless:true});
+ const page=await browser.newPage({viewport:{width:1500,height:1100}}),errors=[],canvas=page.locator('#modelCanvas');
+ page.on('pageerror',e=>errors.push(e.message));await page.route('https://api.github.com/**',route=>route.fulfill({json:{workflow_runs:[]}}));
+ await page.goto('http://127.0.0.1:'+server.address().port+'/');await page.waitForFunction(()=>!document.getElementById('publishedStatus').textContent.includes('Загружаются'));
+ assert((await page.locator('#mSection').getAttribute('class')).includes('active'));
+ for(const id of ids){
+  const file=path.join(root,'results','run-'+id+'.json'),rec=JSON.parse(fs.readFileSync(file)),g=rec.job.geometry;
+  assert.equal(rec.provenance.workflow_run_id,id);assert.equal(rec.provenance.status,'validated');
+  await page.locator('[data-page="calculate"]').click();await page.locator('#importResult').setInputFiles(file);await page.waitForFunction(()=>document.getElementById('importStatus').textContent.includes('Результат принят'));
+  await page.locator('[data-page="results"]').click();await page.waitForFunction(expected=>JSON.stringify(IPBActiveResult.job.geometry)===JSON.stringify(expected),g);
+  await page.locator('#restoreSelectedJob').click();
+  assert.deepEqual(await page.evaluate(()=>IPBGeometry.read(document)),g);
+  const pixels=()=>canvas.evaluate(c=>c.toDataURL());
+  await page.locator('#mSection').click();await page.locator('#mFocus').selectOption('all');const section=await pixels();await canvas.screenshot({path:path.join(out,id+'-section.png')});
+  await page.locator('#mFocus').selectOption('1');assert.notEqual(await pixels(),section);await canvas.screenshot({path:path.join(out,id+'-phase-B.png')});
+  await page.locator('#mWhole').click();const whole=await pixels();assert.notEqual(whole,section);await canvas.screenshot({path:path.join(out,id+'-whole.png')});
+  await page.locator('#mWindow').click();const cut=await pixels();assert.notEqual(cut,whole);await canvas.screenshot({path:path.join(out,id+'-cutaway.png')});
+  const rect=await canvas.boundingBox();await page.mouse.move(rect.x+rect.width*.5,rect.y+rect.height*.5);await page.mouse.down();await page.mouse.move(rect.x+rect.width*.6,rect.y+rect.height*.53,{steps:5});await page.mouse.up();await page.waitForFunction(old=>document.getElementById('modelCanvas').toDataURL()!==old,cut);
+  await canvas.dblclick();assert.equal(await pixels(),cut);
+  await page.locator('#mShowShell').uncheck();assert.notEqual(await pixels(),cut);await canvas.screenshot({path:path.join(out,id+'-conductors.png')});
+  await page.locator('#mShowShell').check();await page.locator('#mSection').click();await page.locator('#mFocus').selectOption('all');
+  await page.locator('[data-page="calculate"]').click();const job=JSON.parse(await page.locator('#githubJobJson').inputValue());assert.deepEqual(job,rec.job,'Display operations must not change the FEMM job');
+  const area=geo.area(g);for(const r of rec.result.regions.filter(r=>r.region==='main'))assert(Math.abs(r.area_mm2/area-1)<.002);
+  console.log('Actual FEMM result '+id+' passed section, phase detail, 3D, cutaway, rotation, reset, geometry round trip');
+ }
+ assert.deepEqual(errors,[]);
+ }finally{await browser?.close();server.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
