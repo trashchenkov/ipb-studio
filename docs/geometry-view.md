@@ -24,3 +24,5 @@ phase detail, rotation, visibility, and exact job round trip, and saves images.
 No new FEMM solve is necessary for this rendering-only change.
 
 The design form uses the same section order for all conductor shapes: conductor (shape and dimensions), enclosure, phase arrangement, longitudinal section, viewing options. Only the shape-specific dimension fields change. Browser tests check actual visible control order, form switching and restored FEMM jobs.
+
+The fifth navigation tab, Studies, provides direct access to the archived external-field and force studies. Each study links back to the tab. The geometry-view Chromium workflow follows both links, waits for real charts and returns to the hub.

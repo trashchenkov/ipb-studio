@@ -1,7 +1,7 @@
 // Reuse actual FEMM result files, exercise the deployed design and inspect pixels.
 const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),geo=require('../geometry_ui.js');
 const root=path.resolve(__dirname,'..'),out=path.resolve(process.argv[2]||'view-browser');
-const ids=[46935699434,47110565550,47110565527],types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json'};
+const ids=[46935699434,47110565550,47110565527],types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.png':'image/png'};
 const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://localhost'),p=path.resolve(root,'.'+(u.pathname==='/'?'/index.html':u.pathname));if(!p.startsWith(root+path.sep)||!fs.existsSync(p)||!fs.statSync(p).isFile()){res.writeHead(404);return res.end();}res.setHeader('Content-Type',types[path.extname(p)]||'application/octet-stream');fs.createReadStream(p).pipe(res);});
 (async()=>{let browser;try{
  fs.mkdirSync(out,{recursive:true});await new Promise(r=>server.listen(0,'127.0.0.1',r));browser=await chromium.launch({headless:true});
@@ -9,6 +9,24 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
  page.on('pageerror',e=>errors.push(e.message));await page.route('https://api.github.com/**',route=>route.fulfill({json:{workflow_runs:[]}}));
  await page.goto('http://127.0.0.1:'+server.address().port+'/');await page.waitForFunction(()=>!document.getElementById('publishedStatus').textContent.includes('Загружаются'));
  assert((await page.locator('#mSection').getAttribute('class')).includes('active'));
+ const designBeforeStudies=await page.evaluate(()=>IPBGeometry.read(document));
+ await page.locator('[data-page="studies"]').click();
+ assert(await page.locator('#studiesPage').isVisible());
+ assert(!(await page.locator('#designPage').isVisible()));
+ await page.screenshot({path:path.join(out,'studies-tab.png'),fullPage:true});
+ // Navigate from the hub to actual published data and back, not merely link existence.
+ await page.locator('#studyFieldLink').click();
+ await page.locator('#studyContent').waitFor({state:'visible'});
+ assert(await page.locator('#anglePlot circle').count()>0);
+ await page.locator('#backToStudies').click();
+ await page.locator('#studiesPage').waitFor({state:'visible'});
+ await page.locator('#studyForceLink').click();
+ await page.locator('#forceContent').waitFor({state:'visible'});
+ assert.equal(await page.locator('#forceSectorPlot circle').count(),144);
+ await page.locator('#backToStudies').click();
+ await page.locator('#studiesPage').waitFor({state:'visible'});
+ await page.locator('[data-page="design"]').click();
+ assert.deepEqual(await page.evaluate(()=>IPBGeometry.read(document)),designBeforeStudies);
  const checkControlOrder=async(g)=>{
   const expected=['mShape',...(geo.angles(g)?['mWidth','mHeight','mProfileT','mGapX','mGapY']:['mCondD','mCondT']),'mShellD','mShellT','mLayout','mPitch',...(g.phase_centers_mm?['mCenters']:[]),'mLength','mFocus','mShowShell','mShowConductor'];
   const visible=await page.locator('.modelControls').evaluate(panel=>Array.from(panel.querySelectorAll('input,select')).filter(el=>el.getClientRects().length>0&&getComputedStyle(el).visibility!=='hidden').map(el=>({id:el.id,y:el.getBoundingClientRect().top})));
