@@ -10,3 +10,5 @@ The two current levels are an explicit synthetic scaling test. A linear fixed-te
 The 12 m domain and exterior air mesh are unchanged from the nominal pilot. The separate exterior-field study found residual sensitivity to domain radius and air mesh, so no general 1% physical accuracy is claimed. No aperiodic component, transient heating, mechanical stress, actual fault level or withstand is determined. Sharp-corner local maxima are not asserted to be converged.
 
 [Workflow](../.github/workflows/ab-force-study.yml). Successful raw results, individual maps and summary are retained as artifacts; this pilot does not yet add the fault cases to the interactive nominal-force archive.
+
+For engineering reference currents, see [Agrawal-based extension](agrawal-force-study.md): 122 kA short-time rating and a derived 113.46 kA two-conductor test setting. This original 20/100 kA study remains a separate scaling control.
