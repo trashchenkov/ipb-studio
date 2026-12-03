@@ -198,6 +198,31 @@ add('    write(fld,format("%.8g,%.8g,%.10g,%.10g,%.10g,%.10g\\n",xx,yy,re(Bx),im
 add('  end')
 add('end')
 add('closefile(fld)')
+# Optional exact external-field samples for a controlled comparison study.
+if "external_probe_points_mm" in s:
+    raw=s["external_probe_points_mm"]
+    if not isinstance(raw,list) or not 1<=len(raw)<=500:
+        raise ValueError("Expected 1 to 500 external field probe points")
+    points=[]
+    for point in raw:
+        if not isinstance(point,list) or len(point)!=2:
+            raise ValueError("Expected external probe [x,y]")
+        x,y=(finite_number(v,"external probe coordinate") for v in point)
+        if math.hypot(x,y)>=boundary or any(math.hypot(x-cx,y-cy)<=ro for cx,cy in centers):
+            raise ValueError("External probe must lie outside every shell and inside the domain")
+        if (x,y) in points:
+            raise ValueError("Duplicate external probe")
+        points.append((x,y))
+    add(f'local ext=openfile("external_{mode}.csv","w")')
+    add('write(ext,"index,x_mm,y_mm,Bx_re_T,Bx_im_T,By_re_T,By_im_T\\n")')
+    for i,(x,y) in enumerate(points):
+        add(f'local A,Bx,By=mo_getpointvalues({n(x)},{n(y)})')
+        add(f'write(ext,format("{i},{n(x)},{n(y)},%.12g,%.12g,%.12g,%.12g\\n",re(Bx),im(Bx),re(By),im(By)))')
+    add('closefile(ext)')
+    add(f'local diag=openfile("mesh_{mode}.csv","w")')
+    add('write(diag,"nodes,elements\\n")')
+    add('write(diag,format("%d,%d\\n",mo_numnodes(),mo_numelements()))')
+    add('closefile(diag)')
 add('mo_close()')
 add('quit()')
 a.outdir.mkdir(parents=True,exist_ok=True)
