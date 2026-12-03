@@ -4,13 +4,16 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/publish-force-study.yml'
+  workflow_run:
+    workflows: ["IPB AB harmonic distributed force study", "IPB Agrawal rated harmonic force study", "IPB element-wise Lorentz force pilot"]
+    types: [completed]
   workflow_dispatch:
     inputs:
       run_id:
         description: "Successful force-study run"
         required: true
         type: string
-        default: "47126331769"
+        default: "47132033679"
 permissions:
   contents: write
   actions: read
@@ -19,11 +22,12 @@ concurrency:
   cancel-in-progress: false
 jobs:
   publish:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
       GH_TOKEN: ${{ github.token }}
-      RUN_ID: ${{ inputs.run_id || '47126331769' }}
+      RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id || '' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -34,10 +38,22 @@ jobs:
       - name: Archive verified real FEMM force reports
         run: |
           set -euo pipefail
-          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" > run-meta.json
-          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --pattern "force-report-*" --dir _force_report
-          python femm/publish_force_study.py --run run-meta.json --source _force_report --out studies/forces --repo "$GITHUB_REPOSITORY"
+          # Backfill the two completed studies on the initial push.
+          ids="$RUN_ID"
+          if [ -z "$ids" ]; then ids="47130692409 47132033679"; fi
+          for id in $ids; do
+            [[ "$id" =~ ^[0-9]+$ ]]
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id" > "run-$id.json"
+            pattern=$(python - "$id" <<'PY'
+          import json,sys
+          r=json.load(open("run-"+sys.argv[1]+".json"))
+          assert r["status"]=="completed" and r["conclusion"]=="success"
+          print({"IPB element-wise Lorentz force pilot":"force-report-*","IPB AB harmonic distributed force study":"ab-report-*","IPB Agrawal rated harmonic force study":"agrawal-force-report-*"}[r["name"]])
+          PY
+          )
+            gh run download "$id" --repo "$GITHUB_REPOSITORY" --pattern "$pattern" --dir "_force_report/$id"
+            python femm/publish_force_study.py --run "run-$id.json" --source "_force_report/$id" --out studies/forces --repo "$GITHUB_REPOSITORY"
+          done
       - name: Verify actual force diagrams in Chromium
         run: |
           npm install --no-save playwright@1.56.1
@@ -57,7 +73,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add studies/forces
           if git diff --cached --quiet; then exit 0; fi
-          git commit -m "Publish verified distributed force study $RUN_ID"
+          git commit -m "Publish verified distributed force study archive ${RUN_ID:-backfill}"
           for attempt in 1 2 3 4; do
             git fetch origin main
             git rebase origin/main

@@ -1,36 +1,57 @@
-"""Preserve actual, successfully checked FEMM force-study artifacts."""
+"""Archive only completed verified real force-study runs, retaining all series."""
 import argparse
+import itertools
 import json
 from pathlib import Path
 import re
 import shutil
+import force_study as nominal
+import fault_force_study as scaling
+import agrawal_force_study as agrawal
 
-CASES=("circular-row-bonded-h4","four_angles-row-bonded-h4","four_angles-row-bonded-h2","four_angles-triangle-isolated-h4")
-def main():
-    p=argparse.ArgumentParser();p.add_argument("--run",type=Path,required=True);p.add_argument("--source",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--repo",required=True);a=p.parse_args()
-    r=json.loads(a.run.read_text(encoding="utf-8"))
-    assert r["name"]=="IPB element-wise Lorentz force pilot" and r["status"]=="completed" and r["conclusion"]=="success"
-    assert r["head_branch"]=="main" and r["head_repository"]["full_name"]==a.repo
-    assert re.fullmatch(r"[0-9a-f]{40}",r["head_sha"])
-    run=int(r["id"]);dest=a.out/f"run-{run}";dest.mkdir(parents=True,exist_ok=True)
-    provenance={"workflow_run_id":run,"source_commit_sha":r["head_sha"],"workflow_run_attempt":r["run_attempt"],"status":"FEMM element and block integral checks passed"}
-    def dump(path,value):
-        path.write_text(json.dumps(value,ensure_ascii=False,allow_nan=False,separators=(",",":"))+"\n",encoding="utf-8")
-    for case in CASES:
-        folder=a.source/("force-report-"+case)
+def specs(name):
+    if name=="IPB element-wise Lorentz force pilot":
+        return "nominal", "force-report-", {f"{s}-{l}-{m}-h{h}":nominal.job_for(s,l,m,h) for s,l,m,h in nominal.CASES}
+    if name=="IPB AB harmonic distributed force study":
+        return "scaling","ab-report-", {scaling.key(m,ka,h):scaling.job_for(m,ka,h) for m in scaling.MODES for ka,h in scaling.STATES}
+    if name=="IPB Agrawal rated harmonic force study":
+        return "agrawal","agrawal-force-report-", {agrawal.key(*k):agrawal.job_for(*k) for k in itertools.product(agrawal.SHAPES,agrawal.MODES,agrawal.REGIMES)}
+    raise ValueError("Unsupported workflow")
+
+def dump(path,value):
+    path.write_text(json.dumps(value,ensure_ascii=False,allow_nan=False,separators=(",",":"))+"\n",encoding="utf-8")
+
+def publish(run,source,out,repo):
+    assert run["status"]=="completed" and run["conclusion"]=="success"
+    assert run["head_branch"]=="main" and run["head_repository"]["full_name"]==repo
+    assert re.fullmatch(r"[0-9a-f]{40}",run["head_sha"])
+    kind,prefix,cases=specs(run["name"])
+    run_id=int(run["id"]);dest=out/f"run-{run_id}";dest.mkdir(parents=True,exist_ok=True)
+    provenance={"workflow_run_id":run_id,"source_commit_sha":run["head_sha"],"workflow_run_attempt":run["run_attempt"],"status":"FEMM element and block integral checks passed"}
+    for case,expected in cases.items():
+        suffix=case.removeprefix("ab-") if kind=="scaling" else case
+        folder=source/(prefix+suffix)
         s=json.loads((folder/"force-study.json").read_text(encoding="utf-8"))
-        job=s["job"];g=job["geometry"];solver=job["solver"]
-        assert s["schema"]=="ipb-force-density-v1" and solver["force_density_export"] is True
-        assert case==f"{g.get('conductor_shape','circular')}-{'triangle' if 'phase_centers_mm' in g else 'row'}-{job['electrical']['mode']}-h{solver['mesh_mm']}"
-        assert len(s["regions"])==6 and all(len(v["sectors"])==72 for v in s["regions"])
-        assert len(s["profiles"])==(12 if g.get("conductor_shape")=="four_angles" else 0)
+        assert s["schema"]=="ipb-force-density-v1" and s["job"]==expected, f"Unexpected job: {case}"
+        assert len(s["regions"])==6 and all(len(r["sectors"])==72 for r in s["regions"])
+        assert len(s["profiles"])==(12 if expected["geometry"].get("conductor_shape")=="four_angles" else 0)
         for item in s["regions"]+s["profiles"]:
-            assert len(item["validation"])==6 and all(0<=v["absolute_error_N_per_m"]<=v["tolerance_N_per_m"] for v in item["validation"].values())
+            assert set(item["validation"])==set(nominal.COMPONENTS)
+            assert all(0<=v["absolute_error_N_per_m"]<=v["tolerance_N_per_m"] for v in item["validation"].values())
         target=dest/case;target.mkdir(exist_ok=True)
         s["provenance"]=provenance;dump(target/"force-study.json",s)
         for name in ("mean.png","instant_y.png","REPORT.md"):
-            path=folder/name;assert path.is_file() and path.stat().st_size>0
-            if name.endswith(".png"):assert path.read_bytes()[:8]==bytes.fromhex("89504e470d0a1a0a")
-            shutil.copy2(path,target/name)
-    dump(a.out/"index.json",{"schema":"ipb-force-index-v1","run_id":run,"source_commit_sha":r["head_sha"],"cases":list(CASES)})
-if __name__=="__main__":main()
+            p=folder/name;assert p.is_file() and p.stat().st_size>0
+            if name.endswith(".png"):assert p.read_bytes()[:8]==bytes.fromhex("89504e470d0a1a0a")
+            shutil.copy2(p,target/name)
+    path=out/"index.json"
+    index=json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"schema":"ipb-force-index-v2","runs":[]}
+    runs=[{**{k:index[k] for k in ("run_id","source_commit_sha","cases")},"kind":"nominal"}] if index["schema"]=="ipb-force-index-v1" else index["runs"]
+    entry={"kind":kind,"run_id":run_id,"source_commit_sha":run["head_sha"],"cases":list(cases)}
+    runs=[r for r in runs if r["kind"]!=kind]+[entry]
+    runs.sort(key=lambda r:["nominal","scaling","agrawal"].index(r["kind"]))
+    dump(path,{"schema":"ipb-force-index-v2","runs":runs})
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser();p.add_argument("--run",type=Path,required=True);p.add_argument("--source",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--repo",required=True);a=p.parse_args()
+    publish(json.loads(a.run.read_text(encoding="utf-8")),a.source,a.out,a.repo)
