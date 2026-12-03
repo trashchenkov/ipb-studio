@@ -31,7 +31,7 @@
 <label class="mcheck"><input checked="" id="mShowConductor" type="checkbox"/> Фазные проводники</label>
 <p class="note">Для обзора проводников используйте продольный вырез или отключите оболочки.</p>
 <div class="note" id="mChecks"></div><button id="mReset" type="button">Сбросить геометрию</button>
-<p class="note">Опоры и торцевые подключения не показаны. Вырез удаляет обращённую к наблюдателю половину оболочки только при отображении. Расчётная геометрия не меняется.</p>
+<p class="note">Опоры и торцевые подключения не показаны. При вырезе удалена половина оболочки со стороны отрицательной оси X относительно центра каждой фазы. Плоскость выреза неподвижна в координатах модели. Расчётная геометрия не меняется.</p>
 </aside><div class="modelViz"><canvas aria-label="Поперечное сечение и объёмный просмотр токопровода" height="720" id="modelCanvas" width="1100"></canvas>
 <div class="modelHint" id="modelHint">Поперечное сечение в реальных пропорциях</div><div class="modelStatus" id="mStatus">Геометрическая модель · без численного пересчёта</div><div id="modelLiveDimensions" role="status" aria-live="polite" style="padding:10px 14px;color:#cde3f0;font-size:12px;line-height:1.7;background:#14293b;border-top:1px solid #38576e">Параметры модели появятся здесь.</div></div></div></div>
 <div class="card"><div class="row space"><h3>Результаты для текущей конструкции</h3><span id="designRunStatus" class="badge">—</span></div><p class="note" id="designRunInfo"></p><button id="viewApplicable">Открыть результаты</button> <button id="saveNewVariant">Сохранить конструкцию как вариант</button>
@@ -89,7 +89,7 @@ function renderParametric(){
  const W=mdl.width,H=mdl.height,g=IPBGeometry.read(document),errors=IPBGeometry.errors(g),state=IPBGeometry.clearances(g),angle=IPBGeometry.angles(g),out=mEl('mChecks');
  mEl('mAngleFields').hidden=!angle;mEl('mCircularD').hidden=angle;mEl('mCircularT').hidden=angle;mEl('mCenterField').hidden=mEl('mLayout').value!=='custom';
  mEl('mFocusField').hidden=mMode!=='section';mEl('modelHint').textContent=mMode==='section'?'Точное сечение • выберите отдельную фазу для увеличения':'Мышью — вращение · колесом — масштаб · двойной щелчок — исходный ракурс';
- mEl('mStatus').textContent=mMode==='section'?'Поперечное сечение · действительные размеры':mMode==='window'?'3D · условный продольный вырез · без изменения задачи FEMM':'3D · ортографическая проекция · без опор и соединений';
+ mEl('mStatus').textContent=mMode==='section'?'Поперечное сечение · действительные размеры':mMode==='window'?'3D · фиксированный продольный вырез · без изменения задачи FEMM':'3D · ортографическая проекция · без опор и соединений';
  mEl('modelLiveDimensions').textContent='Текущая геометрия: '+(errors.length?'некорректные параметры':IPBGeometry.describe(g,n=>Number(n).toFixed(1)))+'; длина '+g.display_length_m.toFixed(1)+' м. Просмотр без FEMM.';
  out.innerHTML=errors.length?'<span style="color:#ffb099">'+errors.join('; ')+'</span>':`Минимальный воздушный зазор: <b>${state.air.toFixed(1)} мм</b><br>Межоболочечный зазор: <b>${state.sep.toFixed(1)} мм</b><br>Площадь металла: <b>${IPBGeometry.area(g).toFixed(1)} мм²</b>`;
  mc.clearRect(0,0,W,H);const bg=mc.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#172a3d');bg.addColorStop(1,'#0e1a26');mc.fillStyle=bg;mc.fillRect(0,0,W,H);

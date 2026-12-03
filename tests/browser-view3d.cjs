@@ -21,8 +21,12 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
   await page.locator('#mFocus').selectOption('1');assert.notEqual(await pixels(),section);await canvas.screenshot({path:path.join(out,id+'-phase-B.png')});
   await page.locator('#mWhole').click();const whole=await pixels();assert.notEqual(whole,section);await canvas.screenshot({path:path.join(out,id+'-whole.png')});
   await page.locator('#mWindow').click();const cut=await pixels();assert.notEqual(cut,whole);await canvas.screenshot({path:path.join(out,id+'-cutaway.png')});
+  const cutGeometry=()=>page.evaluate(()=>JSON.stringify(IPBView3D.mesh(IPBGeometry.read(document),IPBGeometry,{mode:'window',yaw:mYaw,pitch:mPitchAngle})));
+  const fixedMesh=await cutGeometry();
   const rect=await canvas.boundingBox();await page.mouse.move(rect.x+rect.width*.5,rect.y+rect.height*.5);await page.mouse.down();await page.mouse.move(rect.x+rect.width*.6,rect.y+rect.height*.53,{steps:5});await page.mouse.up();await page.waitForFunction(old=>document.getElementById('modelCanvas').toDataURL()!==old,cut);
-  await canvas.dblclick();assert.equal(await pixels(),cut);
+  assert.equal(await cutGeometry(),fixedMesh,'Rotating the camera must not move the cut plane or any shell vertices');
+  await canvas.screenshot({path:path.join(out,id+'-cutaway-rotated.png')});
+  await canvas.dblclick();assert.equal(await pixels(),cut);assert.equal(await cutGeometry(),fixedMesh);
   await page.locator('#mShowShell').uncheck();assert.notEqual(await pixels(),cut);await canvas.screenshot({path:path.join(out,id+'-conductors.png')});
   await page.locator('#mShowShell').check();await page.locator('#mSection').click();await page.locator('#mFocus').selectOption('all');
   await page.locator('[data-page="calculate"]').click();const job=JSON.parse(await page.locator('#githubJobJson').inputValue());assert.deepEqual(job,rec.job,'Display operations must not change the FEMM job');

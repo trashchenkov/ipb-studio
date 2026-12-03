@@ -1,10 +1,15 @@
 /* Orthographic IPB solid preview. All geometry comes from the FEMM job.
  * Opaque triangles use a per-pixel depth buffer, not painter sorting.
- * Cutaway is a display-only half-shell removal, including its end rings.
+ * Cutaway is a display-only half-shell removal, fixed in model coordinates,
+ * including its end rings. Rotating the camera does not change the mesh.
  */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;root.IPBView3D=api;})(globalThis,function(){
 'use strict';
 const N=128,TAU=2*Math.PI,PHASES=[[228,181,95],[118,192,154],[141,181,216]],SHELL=[151,174,190];
+// Remove the negative-X half of each shell in phase-local coordinates.
+// The cut plane is parallel to YZ, through the longitudinal phase axis.
+// Camera yaw and pitch affect projection and illumination only.
+const CUT_ANGLE=Math.PI;
 const unit=a=>{const h=Math.hypot(...a);return h?a.map(v=>v/h):[0,0,0];};
 function rotate([x,y,z],yaw,pitch){const c=Math.cos(yaw),s=Math.sin(yaw),p=Math.cos(pitch),q=Math.sin(pitch),a=x*c-z*s,b=x*s+z*c;return [a,y*p+b*q,b*p-y*q];}
 function triangle(out,a,b,c,normal,color,part,phase){out.push({v:[a,b,c],normal,color,part,phase});}
@@ -26,11 +31,10 @@ function extrude(out,p,cx,cy,half,col,phase){
  // The six-vertex L consists of two adjoining quadrilaterals; no triangle spans the hollow interior.
  for(const z of [-half,half])for(const [a,b,c] of [[0,1,4],[0,4,5],[1,2,3],[1,3,4]])triangle(out,v(a,z),v(b,z),v(c,z),[0,0,Math.sign(z)],col,'conductor',phase);
 }
-function mesh(g,geometry,{mode='whole',yaw=-.62,pitch=.28,shell=true,conductor=true}={}){
+function mesh(g,geometry,{mode='whole',shell=true,conductor=true}={}){
  const out=[],half=g.display_length_m/2,ro=g.shell_outer_diameter_mm/2000,ri=ro-g.shell_wall_mm/1000;
- const near=[Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch)],cutAngle=Math.hypot(...near)>1e-8?Math.atan2(near[1],near[0]):-Math.PI/2;
  geometry.centers(g).forEach(([x,y],phase)=>{const cx=x/1000,cy=y/1000,col=PHASES[phase];
-  if(shell)tube(out,cx,cy,ro,ri,half,SHELL,'shell',phase,mode==='window'?cutAngle:null);
+  if(shell)tube(out,cx,cy,ro,ri,half,SHELL,'shell',phase,mode==='window'?CUT_ANGLE:null);
   if(conductor){if(geometry.angles(g))for(const p of geometry.profiles(g))extrude(out,p,cx,cy,half,col,phase);else{const r=g.conductor_outer_diameter_mm/2000;tube(out,cx,cy,r,r-g.conductor_wall_mm/1000,half,col,'conductor',phase);}}
  });return out;
 }
