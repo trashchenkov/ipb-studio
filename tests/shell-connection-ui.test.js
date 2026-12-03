@@ -1,0 +1,4 @@
+const test=require('node:test'),assert=require('node:assert/strict'),ui=require('../shell_connection_ui.js');
+test('sampled resultant magnitude reconstructs twice-frequency force',()=>{const f={Fx_dc_N_per_m:3,Fy_dc_N_per_m:4,Fx_2f_re_N_per_m:0,Fx_2f_im_N_per_m:0,Fy_2f_re_N_per_m:0,Fy_2f_im_N_per_m:0};assert.equal(ui.peak(f),5);f.Fx_dc_N_per_m=0;f.Fy_dc_N_per_m=0;f.Fx_2f_re_N_per_m=7;assert.equal(ui.peak(f),7);});
+test('isolated reference is distinct from largest finite resistance',()=>{const x={model:{length_m:100,basis_records:{isolated:{losses_W_per_m:{total:20}}}},cases:[{resistance_mohm_per_shell:1000,end_losses_W:50}]};const r=ui.rows(x);assert.equal(r.length,2);assert.equal(r[0].id,'r1000');assert.equal(r[1].id,'isolated');assert.equal(r[1].end_losses_W,0);assert.equal(r[1].system_total_losses_W,2000);});
+test('reject incomplete source data',()=>{assert.throws(()=>ui.validate({}));});

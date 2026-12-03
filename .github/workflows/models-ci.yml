@@ -11,6 +11,8 @@ on:
       - 'view3d.js'
       - 'force_ui.js'
       - 'forces.html'
+      - 'shell-connections.html'
+      - 'shell_connection_ui.js'
       - 'circuit.js'
       - 'fault.js'
       - 'thermal.js'
@@ -42,6 +44,7 @@ jobs:
           node --check geometry_ui.js
           node --check view3d.js
           node --check force_ui.js
+          node --check shell_connection_ui.js
           node --check external_field_ui.js
           node --check circuit.js
           node --check fault.js
