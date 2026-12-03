@@ -2,7 +2,7 @@ name: Publish validated FEMM results
 
 on:
   workflow_run:
-    workflows: ["Calculate IPB using FEMM (Windows)", "Calculate Agrawal outdoor heating (FEMM)"]
+    workflows: ["Calculate IPB using FEMM (Windows)", "Calculate Agrawal outdoor heating (FEMM)", "Four-angle IPB electromagnetic pilot", "Four-angle IPB triangle pilot"]
     types: [completed]
 
 permissions:
@@ -17,7 +17,10 @@ jobs:
   publish:
     if: >-
       github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'workflow_dispatch' &&
+      (github.event.workflow_run.event == 'workflow_dispatch' ||
+       (github.event.workflow_run.event == 'push' &&
+        (github.event.workflow_run.name == 'Four-angle IPB electromagnetic pilot' ||
+         github.event.workflow_run.name == 'Four-angle IPB triangle pilot'))) &&
       github.event.workflow_run.head_branch == 'main' &&
       github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
@@ -62,8 +65,10 @@ jobs:
           record=json.loads((source/'ipb_result.json').read_text(encoding='utf-8'))
           geometry=record['job']['geometry']
           if geometry.get('conductor_shape','circular')!='circular' or 'phase_centers_mm' in geometry:
-              print('Experimental geometry: validated artifact retained; skipping publication to circular-only UI')
-              raise SystemExit(0)
+              # Only these workflows include the mandatory real-result browser test.
+              if os.environ['SOURCE_WORKFLOW'] not in ('Four-angle IPB electromagnetic pilot','Four-angle IPB triangle pilot'):
+                  print('Experimental geometry: artifact retained; use the browser-tested pilot workflows for publication')
+                  raise SystemExit(0)
           record['provenance']={'workflow_run_id':int(os.environ['RUN_ID']),'workflow_run_attempt':int(os.environ['SOURCE_ATTEMPT']),'source_commit_sha':os.environ['SOURCE_SHA'],'source':'GitHub Actions Windows FEMM 4.2','status':'validated'}
           dest=pathlib.Path('results')
           dest.mkdir(exist_ok=True)

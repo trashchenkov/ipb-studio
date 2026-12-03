@@ -1,0 +1,61 @@
+name: Four-angle IPB triangle pilot
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/four-angle-triangle.yml'
+      - 'femm/four_angles_job.json'
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      job_json: ${{ steps.job.outputs.job_json }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Load experimental job
+        id: job
+        run: |
+          python - <<'PY'
+          import json,os,pathlib,math
+          job=json.loads(pathlib.Path('femm/four_angles_job.json').read_text())
+          assert job['geometry']['conductor_shape']=='four_angles'
+          p=job['geometry']['phase_pitch_mm']
+          job['geometry']['phase_centers_mm']=[[-p/2,-p*math.sqrt(3)/6],[p/2,-p*math.sqrt(3)/6],[0,p*math.sqrt(3)/3]]
+          job['electrical']['mode']='isolated'
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+              f.write('job_json='+json.dumps(job,separators=(',',':'))+'\n')
+          PY
+  calculate:
+    needs: prepare
+    uses: ./.github/workflows/femm.yml
+    with:
+      job_json: ${{ needs.prepare.outputs.job_json }}
+
+  verify-browser:
+    needs: calculate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ipb-femm-result-*
+          path: actual-femm
+          merge-multiple: true
+      - name: Install browser for end-to-end verification
+        run: |
+          npm install --no-save playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Verify actual FEMM result in Chromium
+        run: node tests/browser-femm-smoke.cjs actual-femm/ipb_result.json browser-smoke
+      - name: Save browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-smoke
+          path: browser-smoke/

@@ -30,3 +30,29 @@ jobs:
     uses: ./.github/workflows/femm.yml
     with:
       job_json: ${{ needs.prepare.outputs.job_json }}
+
+  verify-browser:
+    needs: calculate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ipb-femm-result-*
+          path: actual-femm
+          merge-multiple: true
+      - name: Install browser for end-to-end verification
+        run: |
+          npm install --no-save playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Verify actual FEMM result in Chromium
+        run: node tests/browser-femm-smoke.cjs actual-femm/ipb_result.json browser-smoke
+      - name: Save browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-smoke
+          path: browser-smoke/

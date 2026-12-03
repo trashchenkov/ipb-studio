@@ -45,3 +45,6 @@ The dedicated **Four-angle IPB electromagnetic pilot** workflow runs a single
 dispatch. Its artifact is separate from the published circular results.
 The legacy results publisher also explicitly skips noncircular or custom
 phase-center jobs submitted through the original manual workflow.
+
+## UI and end-to-end validation
+The design page supports circular and four-angle conductors, row/triangle/vertical/custom centers, real-scale sections, projected 3D and matching contours on FEMM maps. Geometry is serialized in the job and matching key. Unsupported thermal and approximate fault calculations are blocked. The two pilot workflows run actual FEMM (horizontal bonded, triangle isolated), then Chromium imports the resulting JSON, checks the area, phase currents, geometry round-trip and plots, and saves screenshots and metrics. Only successful browser-tested pilot runs are eligible for publication to the main results index. This does not constitute mesh convergence or experimental validation.
