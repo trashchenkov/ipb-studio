@@ -9,6 +9,17 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
  page.on('pageerror',e=>errors.push(e.message));await page.route('https://api.github.com/**',route=>route.fulfill({json:{workflow_runs:[]}}));
  await page.goto('http://127.0.0.1:'+server.address().port+'/');await page.waitForFunction(()=>!document.getElementById('publishedStatus').textContent.includes('Загружаются'));
  assert((await page.locator('#mSection').getAttribute('class')).includes('active'));
+ const checkControlOrder=async(g)=>{
+  const expected=['mShape',...(geo.angles(g)?['mWidth','mHeight','mProfileT','mGapX','mGapY']:['mCondD','mCondT']),'mShellD','mShellT','mLayout','mPitch',...(g.phase_centers_mm?['mCenters']:[]),'mLength','mFocus','mShowShell','mShowConductor'];
+  const visible=await page.locator('.modelControls').evaluate(panel=>Array.from(panel.querySelectorAll('input,select')).filter(el=>el.getClientRects().length>0&&getComputedStyle(el).visibility!=='hidden').map(el=>({id:el.id,y:el.getBoundingClientRect().top})));
+  assert.deepEqual(visible.map(x=>x.id),expected,'Both conductor shapes must use the same ordered form sections');
+  assert(visible.every((v,i)=>i===0||v.y>=visible[i-1].y),'Visual order must match form order');
+ };
+ const initial=await page.evaluate(()=>IPBGeometry.read(document));await checkControlOrder(initial);
+ await page.locator('#mShape').selectOption('four_angles');
+ const switched=await page.evaluate(()=>IPBGeometry.read(document));await checkControlOrder(switched);
+ for(const key of ['shell_outer_diameter_mm','shell_wall_mm','phase_pitch_mm','display_length_m'])assert.equal(switched[key],initial[key]);
+ await page.locator('#mShape').selectOption('circular');assert.deepEqual(await page.evaluate(()=>IPBGeometry.read(document)),initial);
  for(const id of ids){
   const file=path.join(root,'results','run-'+id+'.json'),rec=JSON.parse(fs.readFileSync(file)),g=rec.job.geometry;
   assert.equal(rec.provenance.workflow_run_id,id);assert.equal(rec.provenance.status,'validated');
@@ -16,6 +27,8 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
   await page.locator('[data-page="results"]').click();await page.waitForFunction(expected=>JSON.stringify(IPBActiveResult.job.geometry)===JSON.stringify(expected),g);
   await page.locator('#restoreSelectedJob').click();
   assert.deepEqual(await page.evaluate(()=>IPBGeometry.read(document)),g);
+  await checkControlOrder(g);
+  await page.locator('.modelControls').screenshot({path:path.join(out,id+'-form.png')});
   const pixels=()=>canvas.evaluate(c=>c.toDataURL());
   await page.locator('#mSection').click();await page.locator('#mFocus').selectOption('all');const section=await pixels();await canvas.screenshot({path:path.join(out,id+'-section.png')});
   await page.locator('#mFocus').selectOption('1');assert.notEqual(await pixels(),section);await canvas.screenshot({path:path.join(out,id+'-phase-B.png')});

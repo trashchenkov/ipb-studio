@@ -22,3 +22,5 @@ The browser workflow imports three previously validated, actual FEMM outputs
 (46935699434, 47110565550, 47110565527), checks whole, cutaway, section, individual
 phase detail, rotation, visibility, and exact job round trip, and saves images.
 No new FEMM solve is necessary for this rendering-only change.
+
+The design form uses the same section order for all conductor shapes: conductor (shape and dimensions), enclosure, phase arrangement, longitudinal section, viewing options. Only the shape-specific dimension fields change. Browser tests check actual visible control order, form switching and restored FEMM jobs.
