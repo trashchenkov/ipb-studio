@@ -70,6 +70,10 @@ if phasors is not None:
 else:
     phase_currents=[complex(rms*math.cos(math.radians(ang)),rms*math.sin(math.radians(ang))) for ang in (0,-120,120)]
 mesh=float(s["mesh_mm"]); boundary=float(s["outer_radius_mm"])
+# Optional exterior-air mesh refinement. Preserve all historical jobs.
+air_mesh=finite_number(s.get("external_air_mesh_mm",250),"external_air_mesh_mm")
+if not 10<=air_mesh<=1000:
+    raise ValueError("external_air_mesh_mm must be in [10,1000]")
 assert freq>0 and rms>0 and 0<mesh<=10
 assert boundary>max(4000,pitch+Do)
 half_x,half_y=field_extents(centers,ro)
@@ -123,7 +127,7 @@ add('  mi_clearselected()')
 add('end')
 add(f'circle(0,0,{n(boundary)},"A0")')
 air_y=boundary-500 if custom else min(3500,boundary-500)
-add(f'label(0,{n(air_y)},"Air","<None>",0,250)')
+add(f'label(0,{n(air_y)},"Air","<None>",0,{n(air_mesh)})')
 for k,(x,y) in enumerate(centers,1):
     phase="ABC"[k-1]
     if shape=="circular":

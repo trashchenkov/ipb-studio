@@ -21,3 +21,6 @@ experimental validation is claimed.
 Workflow: .github/workflows/geometry-study.yml. Full reports and raw
 results are retained as GitHub Actions artifacts. The result archive
 is not populated automatically with every refinement case.
+
+## Completed series (2026-12-03)
+[Actual 24-case report](experiments/geometry-study-47112762777.md) from [run 47112762777](https://github.com/trashchenkov/ipb-studio/actions/runs/47112762777). All solves and raw checks passed; all eight 2-to-1 mm comparisons failed the 1% external field screen (1.62–3.53%), despite integrated region loss changes below 0.081%. The next study therefore isolates external air and finite-boundary effects.

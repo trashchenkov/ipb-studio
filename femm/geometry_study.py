@@ -97,11 +97,11 @@ def raw_probes(folder,job):
     return samples,mesh
 
 
-def check_case(folder,shape,layout,mode,h):
+def check_case(folder,shape,layout,mode,h,expected_job=None,case_name=None):
     # Recompute core result from raw CSV files and compare with archived JSON.
     subprocess.run([sys.executable,str(HERE/"process.py"),"--dir",str(folder),"--check-only"],check=True)
     result=read(folder/"ipb_result.json")
-    job=make_job(shape,layout,mode,h)
+    job=make_job(shape,layout,mode,h) if expected_job is None else expected_job
     assert result["job"]==job, f"Unexpected job: {folder}"
     regions=result["result"]["regions"]
     forces=result["result"]["forces"]
@@ -153,7 +153,7 @@ def check_case(folder,shape,layout,mode,h):
                 b=f[f"{axis}_wst_{part}_N_per_m"]
                 assert math.isfinite(a) and math.isfinite(b)
                 force_delta.append(abs(a-b))
-    return {"case":case_id(shape,layout,mode,h),"shape":shape,"layout":layout,"mode":mode,"mesh_mm":h,
+    return {"case":case_name or case_id(shape,layout,mode,h),"shape":shape,"layout":layout,"mode":mode,"mesh_mm":h,
             "shell_mesh_max_mm":min(h,2),"mesh":mesh,"losses_W_per_m":losses,"regions":phase_rows,
             "shell_balance_residual_A":shell_error,"max_phase_current_error_A":max_phase_error,
             "max_relative_area_error":max_area_error,"external_rings":rings,"external_samples_mT":samples,
