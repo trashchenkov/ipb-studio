@@ -62,6 +62,7 @@ document.addEventListener('ipb-result-selected',selectResult);
 function number(id){const el=byId(id),v=Number(el.value);if(el.value.trim()===''||!Number.isFinite(v))throw Error('Введите число: '+(el.closest?.('label')?.textContent?.trim()||id));return v;}
 function fmt(x,n=2){return Number.isFinite(x)?x.toLocaleString('ru-RU',{minimumFractionDigits:n,maximumFractionDigits:n}):'—';}
 function copy(value){return JSON.parse(JSON.stringify(value));}
+function unsupportedGeometry(rec){const g=rec?.job?.geometry;return !!g&&((g.conductor_shape??'circular')!=='circular'||Object.hasOwn(g,'phase_centers_mm'));}
 function isFault(rec){return !!(rec?.job?.fault_case||rec?.job?.electrical?.fault_phasors_rms_A);}
 function cooling(){
  const natural=byId('thermalConvection').value==='agrawal_natural';
@@ -85,7 +86,7 @@ function invalidatePrepared(message){preparedJob=null;byId('thermalJobJson').val
 function selectResult(){const rec=window.IPBActiveResult;const criteria=(rec?.requested_job||rec?.job)?.thermal||{temperature_tolerance_C:.1,loss_relative_tolerance:.001,max_iterations:20};byId('thermalIterationNote').textContent='Остановка: изменение температуры ≤ '+fmt(criteria.temperature_tolerance_C,3)+' °C и относительное изменение потерь ≤ '+fmt(criteria.loss_relative_tolerance*100,3)+'%; до '+criteria.max_iterations+' итераций. При отсутствии сходимости или выходе температуры за область модели подтверждённый результат не публикуется.';if(rec?.id!==selectedId){selectedId=rec?.id||null;invalidatePrepared();if(rec?.thermal)loadSettings(rec.thermal.settings);byId('thermalCoupledStatus').textContent=rec?.thermal?'Загружен сохранённый самосогласованный расчёт. Условия охлаждения восстановлены; можно подготовить повторный запуск.':'Для нового самосогласованного расчёта задайте охлаждение и подготовьте задание.';}renderSaved(rec);recompute();}
 function prepareCoupled(){
  try{
-  const rec=window.IPBActiveResult;if(!rec)throw Error('Сначала выберите результат FEMM');if(isFault(rec))throw Error('Стационарный нагрев доступен только для номинального режима');
+  const rec=window.IPBActiveResult;if(!rec)throw Error('Сначала выберите результат FEMM');if(isFault(rec))throw Error('Стационарный нагрев доступен только для номинального режима');if(unsupportedGeometry(rec))throw Error('Тепловая модель для новой геометрии пока не реализована');
   if(!window.IPBElectrothermal)throw Error('Не загрузился electrothermal.js; обновите страницу');
   const j=copy(rec.requested_job||rec.job);
   j.thermal={...window.IPBElectrothermal.DEFAULT_SETTINGS,...(j.thermal||{}),mode:'steady_coupled',...cooling()};
@@ -114,7 +115,7 @@ function renderSaved(rec){
 }
 function recompute(){
  const stat=byId('thermalStatus'),out=byId('thermalTable'),rec=window.IPBActiveResult;
- byId('thermalPrepareCoupled').disabled=!rec||isFault(rec);byId('thermalCompute').disabled=!rec||isFault(rec);
+ byId('thermalPrepareCoupled').disabled=!rec||isFault(rec)||unsupportedGeometry(rec);byId('thermalCompute').disabled=!rec||isFault(rec)||unsupportedGeometry(rec);
  try{
    if(!rec){stat.textContent='Сначала выберите расчёт на вкладке «Результаты».';out.replaceChildren();return;}
    if(isFault(rec)){

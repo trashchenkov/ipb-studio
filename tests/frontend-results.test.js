@@ -2,13 +2,14 @@
 // records, local storage, project serialization and a repeated calculation.
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm');
+const IPBGeometry=require('../geometry_ui.js');
 const electrothermal=require('../electrothermal.js'),thermal=require('../thermal.js');
 const html=fs.readFileSync('index.html','utf8');
 const copy=value=>JSON.parse(JSON.stringify(value));
 function source(start,end){const a=html.indexOf(start),b=html.indexOf(end,a);assert(a>=0&&b>a,'Missing browser code boundary: '+start);return html.slice(a,b);}
 function browserRecords(){
  const storage=new Map();
- const context=vm.createContext({window:{IPBElectrothermal:electrothermal},copy,console,
+ const context=vm.createContext({window:{IPBElectrothermal:electrothermal},IPBGeometry,copy,console,
   GKEYS:['conductor_outer_diameter_mm','conductor_wall_mm','shell_outer_diameter_mm','shell_wall_mm','phase_pitch_mm','display_length_m'],
   records:[],selectedId:null,notice:'',refreshSelects(){},workflowUpdated(){},
   localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)}});
@@ -160,7 +161,7 @@ function fullBrowser(saved){
  const raw=html.match(/<script id="rawData" type="application\/json">([\s\S]*?)<\/script>/)[1];
  function element(id){return elements[id]??={id,_value:values[id]||'',get value(){return this._value},set value(v){this._value=String(v)},textContent:id==='rawData'?raw:'',innerHTML:'',style:{},dataset:{},children:[],classList:{toggle(){}},addEventListener(){},append(...children){this.children.push(...children)},replaceChildren(...children){this.children=children},add(){},click(){},remove(){}};}
  if(saved)storage.set('ipb_studio_records_v2',JSON.stringify(saved));
- const context={window:{IPBElectrothermal:electrothermal},document:{getElementById:element,querySelectorAll:()=>[],querySelector:s=>element(s),createElement:tag=>element(tag+'-'+Math.random()),body:element('body')},
+ const context={window:{IPBElectrothermal:electrothermal},IPBGeometry,document:{getElementById:element,querySelectorAll:()=>[],querySelector:s=>element(s),createElement:tag=>element(tag+'-'+Math.random()),body:element('body')},
   localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},
   Option:function(text,value){this.text=text;this.value=value},renderParametric(){},setTimeout(){},console,
   fetch:async()=>({ok:true,json:async()=>({schema:'ipb-results-index-v1',runs:[]})}),
@@ -208,4 +209,21 @@ test('restored fault keeps explicit phasors and locks the nominal scalar current
  assert.equal(nominal.electrical.phase_current_rms_A,30000);
  assert.equal(nominal.electrical.fault_phasors_rms_A,undefined);
  assert.equal(nominal.fault_case,undefined);
+});
+
+test('four angles and arbitrary phase centers survive project restore and job export',async()=>{
+ const job=JSON.parse(fs.readFileSync('femm/four_angles_job.json','utf8')),browser=fullBrowser();
+ job.geometry.phase_centers_mm=IPBGeometry.layout('triangle',job.geometry.phase_pitch_mm);
+ await browser.elements.importProject.onchange({target:{files:[{text:async()=>JSON.stringify({schema:'ipb-studio-project-v2',construction:job,results:[]})}],value:'angles.json'}});
+ assert.equal(browser.elements.mShape.value,'four_angles');
+ assert.equal(browser.elements.mLayout.value,'custom');
+ assert.equal(browser.elements.exportLua.disabled,true);
+ browser.elements.exportJob.onclick();
+ assert.deepEqual(JSON.parse(browser.downloads.at(-1)),job);
+ const ctx=browserRecords(),other=copy(job);other.geometry.conductor_gap_x_mm+=1;
+ assert.notEqual(ctx.cfgKey(job),ctx.cfgKey(other));
+ other.geometry=copy(job.geometry);other.geometry.phase_centers_mm[2][1]+=1;
+ assert.notEqual(ctx.cfgKey(job),ctx.cfgKey(other));
+ assert.deepEqual(IPBGeometry.errors(job.geometry),[]);
+ assert.equal(IPBGeometry.profiles(job.geometry).length,4);
 });

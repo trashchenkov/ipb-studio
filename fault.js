@@ -173,7 +173,9 @@ function calculate(I,type,params){
  }
  return {I,imax,fmax,temps,i2dt,samples,T0,dur,type,area,tau};
 }
+function assertLegacyGeometry(){if(globalThis.IPBGeometry?.custom(globalThis.IPBGeometry.read(document)))throw Error('Оценки сил и нагрева при КЗ пока реализованы только для круглых проводников в ряд');}
 function inputParams(){
+  assertLegacyGeometry();
  const d=number('mCondD')/2000,wall=number('mCondT')/1000,pitch=number('mPitch')/1000;
  const freq=number('freq'),rho=number('rho'),alpha=number('alphaT'),T0=number('tCond');
  const dur=number('scDuration'),xr=number('scXR'),angle=number('scAngle')*Math.PI/180;
@@ -203,6 +205,7 @@ function plot(s){
 }
 
 function buildFaultFemmJob(scenario,section,amps,phi,ctype){
+  assertLegacyGeometry();
  const get=id=>document.getElementById(id);
  const num=id=>Number(get(id).value);
  const geom={
@@ -305,7 +308,7 @@ function run(){
   choose.onchange=()=>plot(segments[Number(choose.value)]);
   plot(segments[0]);
   exportFaultJobs(femmJobs,which);
- }catch(e){$('scStatus').textContent='Ошибка: '+e.message;$('scMetrics').replaceChildren();$('scTable').replaceChildren();}
+ }catch(e){$('scStatus').textContent='Ошибка: '+e.message;$('scMetrics').replaceChildren();$('scTable').replaceChildren();$('scFemmExport').replaceChildren();}
 }
 $('scScenario').onchange=scenarios;
 $('scCalculate').onclick=run;

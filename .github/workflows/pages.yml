@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'index.html'
+      - 'geometry_ui.js'
       - 'fault.js'
       - 'circuit.js'
       - 'thermal.js'
@@ -44,6 +45,7 @@ jobs:
         run: |
           mkdir -p _site
           cp index.html _site/index.html
+          cp geometry_ui.js _site/geometry_ui.js
           cp fault.js _site/fault.js
           cp circuit.js _site/circuit.js
           cp thermal.js _site/thermal.js
