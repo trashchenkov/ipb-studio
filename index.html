@@ -33,8 +33,8 @@
 <label class="mfield">Расстояние между фазами, мм<input id="mPitch" max="3000" min="300" step="0.1" type="number" value="1727.2"/></label>
 <label class="mfield" id="mCenterField" hidden>Центры ABC, мм (JSON)<input id="mCenters" type="text" value="[[-1727.2,0],[0,0],[1727.2,0]]"></label>
 </div>
-<div class="modelControlGroup"><h3>Продольный участок</h3>
-<label class="mfield">Длина демонстрационного участка, м<input id="mLength" max="20" min="2" step="0.5" type="number" value="8"/></label>
+<div class="modelControlGroup"><h3>Длина отображения</h3>
+<label class="mfield">Длина отображаемого участка, м<input id="mLength" max="20" min="2" step="0.5" type="number" value="8"/></label><p class="note">Только 3D-отображение. Физическая длина между соединениями задаётся отдельно в <a id="designShellLengthLink" href="./shell-connections.html#length" style="color:#9adce9">исследовании соединений оболочек</a> для проверенной расчётной геометрии.</p>
 </div>
 <div class="modelControlGroup"><h3>Отображение</h3>
 <div class="modelModes"><button class="active" id="mSection" type="button">Сечение</button><button id="mWhole" type="button">3D целиком</button><button id="mWindow" type="button">3D с вырезом</button></div><label class="mfield" id="mFocusField">Детализация сечения<select id="mFocus"><option value="all">Все фазы</option><option value="0">Фаза A</option><option value="1">Фаза B</option><option value="2">Фаза C</option></select></label>

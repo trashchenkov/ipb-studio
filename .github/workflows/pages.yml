@@ -13,6 +13,7 @@ on:
       - 'force_ui.js'
       - 'shell-connections.html'
       - 'shell_connection_ui.js'
+      - 'shell_length_ui.js'
       - 'fault.js'
       - 'circuit.js'
       - 'thermal.js'
@@ -21,7 +22,7 @@ on:
       - 'studies/**'
       - '.github/workflows/pages.yml'
   workflow_run:
-    workflows: ["Publish validated FEMM results", "Publish Agrawal validation study", "Publish IPB field studies", "Publish IPB force study", "Publish IPB shell connection study"]
+    workflows: ["Publish validated FEMM results", "Publish Agrawal validation study", "Publish IPB field studies", "Publish IPB force study", "Publish IPB shell connection study", "Publish IPB shell length study"]
     types: [completed]
   workflow_dispatch:
 
@@ -59,6 +60,7 @@ jobs:
           cp force_ui.js _site/force_ui.js
           cp shell-connections.html _site/shell-connections.html
           cp shell_connection_ui.js _site/shell_connection_ui.js
+          cp shell_length_ui.js _site/shell_length_ui.js
           cp view3d.js _site/view3d.js
           cp fault.js _site/fault.js
           cp circuit.js _site/circuit.js
