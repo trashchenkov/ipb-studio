@@ -94,7 +94,9 @@ def thermal_solve(xy,tri,k,q,edges,ambient,h,eps,exchange=None):
         assert S.shape[1]==n and M.shape==(S.shape[0],S.shape[0])
         assert np.allclose(np.asarray(S.sum(axis=1)).ravel(),1,rtol=0,atol=1e-12)
         assert np.allclose(M,M.T,rtol=1e-9,atol=1e-10)
-        assert np.max(np.abs(M.sum(axis=1)))<1e-9
+        if exchange.get("open_radiation",False):
+            assert np.min(M.sum(axis=1))>-1e-9
+        else:assert np.max(np.abs(M.sum(axis=1)))<1e-9
     def internal(u):
         a=ambientK+S@u
         power=SB*(M@(a**4-ambientK**4))
@@ -138,12 +140,18 @@ def thermal_solve(xy,tri,k,q,edges,ambient,h,eps,exchange=None):
     else:raise RuntimeError("Thermal Newton did not converge")
     b,J,conv,rad=boundary(u);res=K@u+b-f
     assert np.min(u)>-1e-6,"Unphysical subambient temperature for positive sources"
-    assert abs(float(conv.sum()+rad.sum())-power)<max(1e-4,1e-6*power)
     extra={}
+    outgoing=0.
     if exchange is not None:
         p,_=internal(u)
-        assert abs(float(p.sum()))<1e-7*max(1,float(np.abs(p).sum()))
-        extra={"internal_radiation_W_per_m":p}
+        if exchange.get("open_radiation",False):
+            outgoing=float(p.sum())
+            assert outgoing>=-1e-7
+            extra={"group_radiation_W_per_m":p}
+        else:
+            assert abs(float(p.sum()))<1e-7*max(1,float(np.abs(p).sum()))
+            extra={"internal_radiation_W_per_m":p}
+    assert abs(float(conv.sum()+rad.sum())+outgoing-power)<max(1e-4,1e-6*power)
     return {**extra,"T_C":u+ambient,"area_m2":area,"source_W_per_m":area*q.mean(axis=1),
             "conv_W_per_m":conv,"rad_W_per_m":rad,"edge_length_m":edge_length,
             "iterations":iteration,"residual_W_per_m":float(np.linalg.norm(res,np.inf))}
