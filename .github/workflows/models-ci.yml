@@ -16,6 +16,8 @@ on:
       - 'shell_length_ui.js'
       - 'shell-unequal.html'
       - 'shell_unequal_ui.js'
+      - 'shell-intermediate.html'
+      - 'shell_intermediate_ui.js'
       - 'circuit.js'
       - 'fault.js'
       - 'thermal.js'
@@ -50,6 +52,7 @@ jobs:
           node --check shell_connection_ui.js
           node --check shell_length_ui.js
           node --check shell_unequal_ui.js
+          node --check shell_intermediate_ui.js
           node --check external_field_ui.js
           node --check circuit.js
           node --check fault.js
