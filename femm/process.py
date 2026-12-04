@@ -2,7 +2,7 @@
 """Validate FEMM output and create an importable IPB Studio result JSON."""
 import argparse,csv,json,math
 from pathlib import Path
-from shell_currents import prescribed_currents
+from shell_currents import prescribed_currents, return_config
 
 p=argparse.ArgumentParser()
 p.add_argument('--dir',type=Path,required=True)
@@ -12,16 +12,18 @@ base=args.dir
 job=json.loads((base/'job.json').read_text(encoding='utf-8'))
 mode=job['electrical']['mode']
 shell_targets=prescribed_currents(job)
+ret=return_config(job)
+expected_regions={(a,b) for a in ("main","shell") for b in "ABC"} | ({("return","G")} if ret else set())
 regions_file=base/f'results_{mode}.csv'
 field_file=base/f'field_{mode}.csv'
 if not regions_file.exists() or not field_file.exists():
     raise SystemExit('FEMM output missing: '+str([x.name for x in (regions_file,field_file) if not x.exists()]))
 with regions_file.open(newline='',encoding='utf-8-sig') as f:
     raw=list(csv.DictReader(f))
-assert len(raw)==6,'Expected six conductor/shell regions'
+assert len(raw)==len(expected_regions),'Unexpected number of metal regions'
 regions=[]
 for row in raw:
-    typ=row['region'];ph='ABC'[int(row['phase'])-1]
+    typ=row['region'];ph='ABCG'[int(row['phase'])-1]
     out={'region':typ,'phase':ph}
     for name in ('I_re_peak_A','I_im_peak_A','P_W_per_m','area_m2'):
         out[name]=float(row[name] if name in row else row['area_mm2'] if name=='area_m2' else row[name])
@@ -29,7 +31,7 @@ for row in raw:
     assert out['P_W_per_m']>=0 and out['area_m2']>0
     out['area_mm2']=out.pop('area_m2')*1000000  # Convert FEMM mo_blockintegral(5) m² to mm²
     regions.append(out)
-assert {(r['region'],r['phase']) for r in regions}=={(a,b) for a in ('main','shell') for b in 'ABC'}
+assert {(r['region'],r['phase']) for r in regions}==expected_regions
 expected=job['electrical']['phase_current_rms_A']
 fault_phasors=job['electrical'].get('fault_phasors_rms_A')
 if fault_phasors:
@@ -44,27 +46,35 @@ for r in regions:
         target=expected_by_phase[ph]
         assert abs(observed-target)<=max(10,abs(target)*.01), f'Phase {r["phase"]} current phasor mismatch'
 expected=max(abs(v) for v in expected_by_phase)
-# Sanity check for total shell current in ideal bonded/isolated modes
+# Check prescribed net currents and complete return closure.
 shells=[r for r in regions if r['region']=='shell']
-if mode=='bonded':
-    assert abs(sum(r['I_re_peak_A'] for r in shells))<expected*.02
-    assert abs(sum(r['I_im_peak_A'] for r in shells))<expected*.02
+def rms_current(r):return complex(r['I_re_peak_A'],r['I_im_peak_A'])/math.sqrt(2)
+if ret:
+    ret_row=next(r for r in regions if r['region']=='return')
+    G=rms_current(ret_row)
+    assert abs(ret_row['area_mm2']/(math.pi*ret['radius_mm']**2)-1)<.002
+    assert abs(sum(rms_current(r) for r in shells)+G)<.2,'Unbalanced shell and return currents'
+    if mode=='floating_return':
+        assert abs(G)<.05,'Open return circuit carries net current'
+    if mode=='prescribed_return':
+        assert abs(G+sum(shell_targets))<=max(.05,abs(sum(shell_targets))*1e-5)
+if mode in ('bonded','floating_return'):
+    assert abs(sum(rms_current(r) for r in shells))<expected*.02
 elif mode=='isolated':
-    for r in shells:
-        assert math.hypot(r['I_re_peak_A'],r['I_im_peak_A'])<expected*.02
-else:
+    for r in shells:assert abs(rms_current(r))<expected*.02
+elif mode in ('prescribed_shells','prescribed_return'):
     for r in shells:
         target=shell_targets['ABC'.index(r['phase'])]
-        actual=complex(r['I_re_peak_A'],r['I_im_peak_A'])/math.sqrt(2)
-        assert abs(actual-target)<=max(.05,abs(target)*1e-5), 'Prescribed shell current mismatch'
-    assert abs(sum(complex(r['I_re_peak_A'],r['I_im_peak_A']) for r in shells))/math.sqrt(2)<.15
+        assert abs(rms_current(r)-target)<=max(.05,abs(target)*1e-5),'Prescribed shell current mismatch'
+    if not ret:assert abs(sum(rms_current(r) for r in shells))<.15
 # Explicit diagnostics for parallel circuit connection; old jobs may lack file.
 circ_path=base/f'circuits_{mode}.csv'
 circuit_properties=[]
 if circ_path.exists():
     with circ_path.open(newline='',encoding='utf-8-sig') as f:
         circuit_properties=list(csv.DictReader(f))
-    expected_names=({'bonded_shells'} if mode=='bonded' else {f"{'prescribed' if mode=='prescribed_shells' else 'isolated'}_shell_{i}" for i in range(1,4)})
+    expected_names=({'bonded_return'} if mode=='bonded_return' else {'bonded_shells'} if mode in ('bonded','floating_return') else {f"{'prescribed' if mode in ('prescribed_shells','prescribed_return') else 'isolated'}_shell_{i}" for i in range(1,4)})
+    if ret and mode!='bonded_return':expected_names.add('return_wire')
     expected_names.update({f'phase_{i}' for i in range(1,4)})
     assert {r['circuit'] for r in circuit_properties}==expected_names,'Circuit properties missing'
     for r in circuit_properties:
@@ -72,14 +82,17 @@ if circ_path.exists():
             r[key]=float(r[key])
             assert math.isfinite(r[key]),'Bad FEMM circuit property: '+key
     for r in circuit_properties:
-        if r['circuit'].startswith(('bonded_shells','isolated_shell')):
+        if r['circuit'].startswith(('bonded_shells','bonded_return','isolated_shell')):
             shell_total=math.hypot(r['I_re_peak_A'],r['I_im_peak_A'])
             assert shell_total < max(1.0,expected)*0.02,'Unexpected nonzero imposed shell circuit current'
         elif r['circuit'].startswith('prescribed_shell_'):
             target=shell_targets[int(r['circuit'].rsplit('_',1)[1])-1]
             actual=complex(r['I_re_peak_A'],r['I_im_peak_A'])/math.sqrt(2)
             assert abs(actual-target)<=max(.05,abs(target)*1e-5),'Prescribed shell circuit current mismatch'
-elif mode=='prescribed_shells' or (job.get('fault_case',{}).get('type')=='harmonic_section' and job.get('require_circuit_diagnostics')):
+        elif r['circuit']=='return_wire':
+            target=-sum(shell_targets) if mode=='prescribed_return' else 0j
+            assert abs(rms_current(r)-target)<=max(.05,abs(target)*1e-5),'Return circuit mismatch'
+elif ret or mode=='prescribed_shells' or (job.get('fault_case',{}).get('type')=='harmonic_section' and job.get('require_circuit_diagnostics')):
     raise AssertionError('Shell circuit diagnostics missing')
 # FEMM force units N/m for 1 metre planar depth.
 forces_file=base/f'forces_{mode}.csv'
@@ -87,10 +100,10 @@ forces=[]
 if forces_file.exists():
     with forces_file.open(newline='',encoding='utf-8-sig') as f:
         ff=list(csv.DictReader(f))
-    assert len(ff)==6, 'Expected force rows for six regions'
+    assert len(ff)==len(expected_regions), 'Unexpected number of force regions'
     for row in ff:
-        item={'region':row['region'],'phase':'ABC'[int(row['phase'])-1]}
-        assert item['region'] in ('main','shell')
+        item={'region':row['region'],'phase':'ABCG'[int(row['phase'])-1]}
+        assert (item['region'],item['phase']) in expected_regions
         base_cols=('Fx_dc_N_per_m','Fy_dc_N_per_m','Fx_2f_re_N_per_m','Fx_2f_im_N_per_m','Fy_2f_re_N_per_m','Fy_2f_im_N_per_m')
         wst_cols=('Fx_wst_dc_N_per_m','Fy_wst_dc_N_per_m','Fx_wst_2f_re_N_per_m','Fx_wst_2f_im_N_per_m','Fy_wst_2f_re_N_per_m','Fy_wst_2f_im_N_per_m')
         if job.get('fault_case') and not all(col in row for col in wst_cols):
@@ -100,8 +113,8 @@ if forces_file.exists():
             item[col]=float(row[col])
             assert math.isfinite(item[col]),'Invalid force: '+col
         forces.append(item)
-    assert {(x['region'],x['phase']) for x in forces}=={(a,b) for a in ('main','shell') for b in 'ABC'}
-elif fault_phasors:
+    assert {(x['region'],x['phase']) for x in forces}==expected_regions
+elif fault_phasors or ret:
     raise AssertionError('Fault phasor case requires FEMM forces output')
 with field_file.open(newline='',encoding='utf-8-sig') as f:
     rows=list(csv.DictReader(f))
@@ -119,7 +132,7 @@ field={'schema':'ipb-field-grid-v1','nx':len(xs),'ny':len(ys),'unit':'T',
        'bounds_m':[xs[0]/1000,ys[0]/1000,xs[-1]/1000,ys[-1]/1000],
        'values':[values[(x,y)] for y in ys for x in xs],
        'metadata':{'quantity':'RMS vector magnitude of magnetic induction','source':'FEMM 4.2 Windows GitHub Actions'}}
-result={'schema':'ipb-femm-result-v2','job':job,
+result={'schema':'ipb-return-section-result-v1' if ret else 'ipb-femm-result-v2','job':job,
         'result':{'mode':mode,'regions':regions},'field':field}
 result['result']['shell_connection_assumption']=(
     'Ideal shared parallel zero-net-current circuit; same longitudinal voltage, perfect end bonding, no external ground return'
@@ -128,6 +141,8 @@ result['result']['shell_connection_assumption']=(
     if mode=='isolated' else
     'Three independently prescribed balanced shell currents; external circuit closure must be checked separately'
 )
+if ret:
+    result['result']['shell_connection_assumption']='Explicit metallic return conductor; independent external circuit closure or ideal shared circuit; no earth conduction'
 if circuit_properties:
     result['result']['circuits']=circuit_properties
 if forces:
@@ -176,7 +191,7 @@ Mesh: {job["solver"]["mesh_mm"]} mm
 Outer boundary radius: {job["solver"]["outer_radius_mm"]} mm
 Total Joule losses: {total:.4f} W/m
 
-Output JSON: ipb_result.json (can be imported into IPB Studio).\nFEMM Lorentz force regions: {len(forces)} (mean and complex 2f, N/m).
+Output JSON: ipb_result.json ({'dedicated return-path study format, not standard editor import' if ret else 'can be imported into IPB Studio'}).\nFEMM Lorentz force regions: {len(forces)} (mean and complex 2f, N/m).
 Note: Results are from an idealized 2D harmonic model; no validation of actual connectors or transient fault response.
 '''
 (base/'RESULTS.md').write_text(report,encoding='utf-8')

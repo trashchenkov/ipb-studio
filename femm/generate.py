@@ -3,7 +3,7 @@
 import argparse, json, math
 from pathlib import Path
 from geometry import phase_centers, four_angles, field_extents
-from shell_currents import prescribed_currents
+from shell_currents import prescribed_currents, return_config, RETURN_MODES
 
 p=argparse.ArgumentParser()
 p.add_argument("--job",required=True,type=Path)
@@ -13,8 +13,11 @@ job=json.loads(a.job.read_text(encoding="utf-8"))
 assert job["schema"]=="ipb-femm-job-v1", "Unexpected job schema"
 g,e,m,s=(job[k] for k in ("geometry","electrical","materials","solver"))
 mode=e["mode"]
-assert mode in ("bonded","isolated","prescribed_shells")
+assert mode in ("bonded","isolated","prescribed_shells")+RETURN_MODES
 shell_currents=prescribed_currents(job)
+ret=return_config(job)
+shared=mode in ("bonded","bonded_return","floating_return")
+shared_name="bonded_return" if mode=="bonded_return" else "bonded_shells"
 shape=g.get("conductor_shape","circular")
 assert shape in ("circular","four_angles"), "Unsupported conductor shape"
 Do=float(g["shell_outer_diameter_mm"]); ts=float(g["shell_wall_mm"])
@@ -82,6 +85,11 @@ half_x,half_y=field_extents(centers,ro)
 if custom:
     assert boundary>max(math.hypot(half_x,half_y),
                         max(math.hypot(x,y)+ro+500 for x,y in centers)), "Boundary too close to custom geometry or field grid"
+if ret:
+    rx,ry=ret["center_mm"];rr=ret["radius_mm"]
+    assert math.hypot(rx,ry)+rr<boundary-500,"Return outside field domain"
+    assert all(math.hypot(rx-cx,ry-cy)>rr+ro for cx,cy in centers),"Return overlaps shell"
+    sigma=1e-6/(ret["rho20_ohm_m"]*(1+ret["alpha_per_K"]*(ret["temperature_C"]-20)))
 def n(x):return format(x,'.12g')
 L=[]
 def add(x):L.append(x)
@@ -102,9 +110,9 @@ for k,cur in enumerate(phase_currents,1):
 # across all regions and conserved specified total current. This is an
 # ideal zero-resistance bonded-end approximation, not a physical 3-D
 # end-bond/ground-loop model. Isolated=three independent zero-current nets.
-if mode=="bonded":
-    add('-- Idealized shells cross-bonded at both ends: one parallel 0 A circuit; not ground impedance.')
-    add('mi_addcircprop("bonded_shells",0,0)')
+if shared:
+    add('-- Idealized shared parallel zero-total-current circuit.')
+    add(f'mi_addcircprop("{shared_name}",0,0)')
 elif mode=="isolated":
     add('-- Shell sections isolated in longitudinal direction: 3 independent zero-current parallel circuits.')
     for k in range(1,4):add(f'mi_addcircprop("isolated_shell_{k}",0,0)')
@@ -113,6 +121,11 @@ else:
     for k,cur in enumerate(shell_currents,1):
         peak=cur*math.sqrt(2)
         add(f'mi_addcircprop("prescribed_shell_{k}",({n(peak.real)}+I*({n(peak.imag)})),0)')
+if ret:
+    add(f'mi_addmaterial("Return_Cu",1,1,0,0,{n(sigma)})')
+    if mode!="bonded_return":
+        peak=(-sum(shell_currents) if mode=="prescribed_return" else 0j)*math.sqrt(2)
+        add(f'mi_addcircprop("return_wire",({n(peak.real)}+I*({n(peak.imag)})),0)')
 add('function circle(cx,cy,rad,bc)')
 add('  local px={cx+rad,cx,cx-rad,cx}; local py={cy,cy+rad,cy,cy-rad}')
 add('  for k=1,4 do mi_addnode(px[k],py[k]) end')
@@ -134,6 +147,7 @@ add('  mi_clearselected()')
 add('end')
 add(f'circle(0,0,{n(boundary)},"A0")')
 air_y=boundary-500 if custom else min(3500,boundary-500)
+if ret:assert math.hypot(rx,ry-air_y)>rr,"Return overlaps exterior air label"
 add(f'label(0,{n(air_y)},"Air","<None>",0,{n(air_mesh)})')
 for k,(x,y) in enumerate(centers,1):
     phase="ABC"[k-1]
@@ -153,8 +167,12 @@ for k,(x,y) in enumerate(centers,1):
             for (ax,ay),(bx,by) in zip(pts,pts[1:]+pts[:1]):
                 add(f'mi_addsegment({n(ax)},{n(ay)},{n(bx)},{n(by)})')
             add(f'label({n(x+point[0])},{n(y+point[1])},"Conductor_{phase}","phase_{k}",{k},{n(min(mesh,g["conductor_profile_thickness_mm"]/2))})')
-    shell_circuit="bonded_shells" if mode=="bonded" else f"{'prescribed' if mode=='prescribed_shells' else 'isolated'}_shell_{k}"
+    shell_circuit=shared_name if shared else f"{'prescribed' if mode in ('prescribed_shells','prescribed_return') else 'isolated'}_shell_{k}"
     add(f'label({n(x+(rsi+ro)/2)},{n(y)},"Shell_{phase}","{shell_circuit}",{10+k},{n(min(mesh,2))})')
+if ret:
+    return_circuit=shared_name if mode=="bonded_return" else "return_wire"
+    add(f'circle({n(rx)},{n(ry)},{n(rr)},"")')
+    add(f'label({n(rx)},{n(ry)},"Return_Cu","{return_circuit}",20,{n(min(mesh,2,rr/4))})')
 add(f'mi_saveas("case_{mode}.fem")')
 add('mi_analyze(1)')
 add('mi_loadsolution()')
@@ -168,15 +186,20 @@ add('  mo_clearblock();mo_groupselectblock(k+10)')
 add('  cur=mo_blockintegral(7);loss=mo_blockintegral(4);area=mo_blockintegral(5)')
 add('  write(out,format("shell,%d,%.10g,%.10g,%.10g,%.10g\\n",k,re(cur),im(cur),re(loss),re(area)))')
 add('end')
+if ret:
+    add('mo_clearblock();mo_groupselectblock(20)')
+    add('local cur=mo_blockintegral(7);local loss=mo_blockintegral(4);local area=mo_blockintegral(5)')
+    add('write(out,format("return,4,%.10g,%.10g,%.10g,%.10g\\n",re(cur),im(cur),re(loss),re(area)))')
 add('closefile(out)')
 # Record FEMM circuit properties for reproducible verification of the
 # aggregate zero-current, common-voltage shell approximation.
 add(f'local circ=openfile("circuits_{mode}.csv","w")')
 add('write(circ,"circuit,I_re_peak_A,I_im_peak_A,V_re_V,V_im_V,flux_re,flux_im\\n")')
-if mode=="bonded":
-    circuits=["bonded_shells"]
+if shared:
+    circuits=[shared_name]
 else:
-    circuits=[f"{'prescribed' if mode=='prescribed_shells' else 'isolated'}_shell_{k}" for k in range(1,4)]
+    circuits=[f"{'prescribed' if mode in ('prescribed_shells','prescribed_return') else 'isolated'}_shell_{k}" for k in range(1,4)]
+if ret and mode!="bonded_return":circuits.append("return_wire")
 for circuit in circuits+[f"phase_{k}" for k in range(1,4)]:
     add(f'local ci,cv,cf=mo_getcircuitproperties("{circuit}")')
     add(f'write(circ,format("{circuit},%.10g,%.10g,%.10g,%.10g,%.10g,%.10g\\n",re(ci),im(ci),re(cv),im(cv),re(cf),im(cf)))')
@@ -197,6 +220,13 @@ add('    local region="main";if typ==2 then region="shell" end')
 add('    write(force,format("%s,%d,%.10g,%.10g,%.10g,%.10g,%.10g,%.10g,%.10g,%.10g,%.10g,%.10g,%.10g,%.10g\\n",region,k,re(fx),re(fy),re(fx2),im(fx2),re(fy2),im(fy2),re(wfx),re(wfy),re(wfx2),im(wfx2),re(wfy2),im(wfy2)))')
 add('  end')
 add('end')
+if ret:
+    add('mo_clearblock();mo_groupselectblock(20)')
+    add('local fx=mo_blockintegral(11);local fy=mo_blockintegral(12)')
+    add('local fx2=mo_blockintegral(13);local fy2=mo_blockintegral(14)')
+    add('local wfx=mo_blockintegral(18);local wfy=mo_blockintegral(19)')
+    add('local wfx2=mo_blockintegral(20);local wfy2=mo_blockintegral(21)')
+    add('write(force,format("return,4,%.10g,%.10g,%.10g,%.10g,%.10g,%.10g,%.10g,%.10g,%.10g,%.10g,%.10g,%.10g\\n",re(fx),re(fy),re(fx2),im(fx2),re(fy2),im(fy2),re(wfx),re(wfy),re(wfx2),im(wfx2),re(wfy2),im(wfy2)))')
 add('closefile(force)')
 add(f'local fld=openfile("field_{mode}.csv","w")')
 add('write(fld,"x_mm,y_mm,Bx_re_T,Bx_im_T,By_re_T,By_im_T\\n")')
@@ -221,6 +251,8 @@ if "external_probe_points_mm" in s:
         x,y=(finite_number(v,"external probe coordinate") for v in point)
         if math.hypot(x,y)>=boundary or any(math.hypot(x-cx,y-cy)<=ro for cx,cy in centers):
             raise ValueError("External probe must lie outside every shell and inside the domain")
+        if ret and math.hypot(x-rx,y-ry)<=rr:
+            raise ValueError("External probe inside return conductor")
         if (x,y) in points:
             raise ValueError("Duplicate external probe")
         points.append((x,y))

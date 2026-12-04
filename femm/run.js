@@ -119,10 +119,10 @@ async function runCalculation(options,dependencies={}){
    fs.mkdirSync(runDirectory,{recursive:!coupled});lastDirectory=runDirectory;
    writeJson(path.join(runDirectory,'job.json'),actualJob);
    const mode=actualJob.electrical.mode;
-   if(!['bonded','isolated','prescribed_shells'].includes(mode))throw Error('Unknown shell connection mode');
+   if(!['bonded','isolated','prescribed_shells','prescribed_return','bonded_return','floating_return'].includes(mode))throw Error('Unknown shell connection mode');
    if(!coupled){
     // A solver exiting without producing output must not inherit old CSVs.
-    for(const oldMode of ['bonded','isolated','prescribed_shells'])for(const name of [
+    for(const oldMode of ['bonded','isolated','prescribed_shells','prescribed_return','bonded_return','floating_return'])for(const name of [
      ...['results','circuits','forces','field','external','mesh','force_elements','profile_forces'].map(x=>x+'_'+oldMode+'.csv'),
      'case_'+oldMode+'.lua','case_'+oldMode+'.fem','case_'+oldMode+'.ans']){
      const file=path.join(runDirectory,name);if(fs.existsSync(file))fs.unlinkSync(file);
