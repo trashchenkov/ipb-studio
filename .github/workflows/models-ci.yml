@@ -24,6 +24,8 @@ on:
       - 'segmented_return_ui.js'
       - 'thermal-field.html'
       - 'thermal_field_ui.js'
+      - 'coupled-thermal-field.html'
+      - 'coupled_thermal_field_ui.js'
       - 'circuit.js'
       - 'fault.js'
       - 'thermal.js'
@@ -62,6 +64,7 @@ jobs:
           node --check metallic_return_ui.js
           node --check segmented_return_ui.js
           node --check thermal_field_ui.js
+          node --check coupled_thermal_field_ui.js
           node --check external_field_ui.js
           node --check circuit.js
           node --check fault.js

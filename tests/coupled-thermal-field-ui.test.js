@@ -1,0 +1,3 @@
+const test=require('node:test'),assert=require('node:assert/strict'),u=require('../coupled_thermal_field_ui.js');
+test('reject missing or nonconverged history',()=>{assert.throws(()=>u.validate({}));assert.throws(()=>u.validate({schema:'ipb-coupled-thermal-field-study-v1',cases:u.CASES.map(c=>({case:c,converged:false}))}));});
+test('summarize last iteration not initial temperature',()=>{const s={history:[{total_loss_W_per_m:3000},{total_loss_W_per_m:2500,temperature_residual_K:.01,regions:[{region:'main',max_C:75},{region:'shell',max_C:45,span_K:3}]}]};assert.deepEqual(u.finalStats(s),{loss:2500,main:75,shell:45,span:3,residual:.01});});
