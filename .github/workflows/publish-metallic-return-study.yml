@@ -14,6 +14,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/publish-metallic-return-study.yml'
+      - 'femm/publish_metallic_return_study.py'
       - 'metallic-return.html'
       - 'metallic_return_ui.js'
       - 'tests/browser-metallic-return.cjs'

@@ -2,9 +2,20 @@
 import argparse
 from pathlib import Path
 import re
+import math
 import geometry_study as gs
 import shell_connection_study as sc
 import metallic_return_study as m
+
+def same_numeric(a,b):
+    """Re-identification crosses Python/platform versions; compare roundoff only."""
+    if isinstance(a,dict) and isinstance(b,dict):
+        return a.keys()==b.keys() and all(same_numeric(a[k],b[k]) for k in a)
+    if isinstance(a,list) and isinstance(b,list):
+        return len(a)==len(b) and all(same_numeric(x,y) for x,y in zip(a,b))
+    if type(a) in (int,float) and type(b) in (int,float):
+        return math.isclose(a,b,rel_tol=1e-12,abs_tol=1e-15)
+    return a==b
 
 def publish(run,source,out,repo):
     assert run["name"]=="IPB explicit metallic return study" and run["status"]=="completed" and run["conclusion"]=="success"
@@ -15,7 +26,8 @@ def publish(run,source,out,repo):
     assert list(model["basis_records"])==list(m.BASIS)
     for name in m.BASIS:assert model["basis_records"][name]["job"]==m.basis_job(name)
     recovered=m.identify(model["basis_records"])
-    for k in ("source_loop_voltage_V_per_m","loop_impedance_ohm_per_m","reciprocity_residual"):assert recovered[k]==model[k]
+    for k in ("source_loop_voltage_V_per_m","loop_impedance_ohm_per_m","reciprocity_residual"):
+        assert same_numeric(recovered[k],model[k]), f"Reidentified {k} differs beyond rounding tolerance"
     for n in ("ideal","floating"):assert 0<=model[n+"_current_relative_error"]<.005
     assert [a["case"] for a in s["cases"]]==list(m.CASES)
     for a in s["cases"]:

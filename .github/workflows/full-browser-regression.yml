@@ -1,0 +1,63 @@
+name: IPB full browser regression
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/full-browser-regression.yml'
+      - 'tests/browser-*.cjs'
+      - '*_ui.js'
+      - 'index.html'
+      - 'view3d.js'
+      - 'shell-*.html'
+      - 'metallic-return*.html'
+  workflow_run:
+    workflows: ["Publish IPB metallic return study"]
+    types: [completed]
+permissions:
+  contents: read
+concurrency:
+  group: ipb-full-browser-regression
+  cancel-in-progress: false
+jobs:
+  browser:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {label: geometry, script: "tests/browser-view3d.cjs browser/geometry"}
+          - {label: import-row, script: "tests/browser-femm-smoke.cjs results/run-47110565550.json browser/import-row"}
+          - {label: import-triangle, script: "tests/browser-femm-smoke.cjs results/run-47110565527.json browser/import-triangle"}
+          - {label: field-geometry, script: "tests/browser-external-field.cjs 47112762777 browser/field-geometry"}
+          - {label: field-sensitivity, script: "tests/browser-external-field.cjs 47125725228 browser/field-sensitivity"}
+          - {label: forces, script: "tests/browser-force-study.cjs browser/forces"}
+          - {label: end-links, script: "tests/browser-shell-connection.cjs browser/end-links"}
+          - {label: lengths, script: "tests/browser-shell-length.cjs browser/lengths"}
+          - {label: unequal, script: "tests/browser-shell-unequal.cjs browser/unequal"}
+          - {label: intermediate, script: "tests/browser-shell-intermediate.cjs browser/intermediate"}
+          - {label: metallic-return, script: "tests/browser-metallic-return.cjs browser/metallic-return"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium
+        run: |
+          npm install --no-save playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Require published legacy archives
+        run: |
+          for p in studies/external-field studies/forces studies/shell-connections studies/shell-length studies/shell-unequal studies/shell-intermediate; do test -s "$p/index.json"; done
+          # In the publication-triggered check, pending UI is not success.
+          if [ "${{ github.event_name }}" = workflow_run ]; then test -s studies/metallic-return/index.json; fi
+      - name: Verify the browser with actual archived FEMM data
+        run: node ${{ matrix.script }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regression-${{ matrix.label }}
+          path: browser/
+          if-no-files-found: ignore
