@@ -26,6 +26,14 @@ ro=Do/2; rsi=ro-ts
 assert 0<rsi<ro, "Invalid shell geometry"
 centers=phase_centers(g,ro)
 custom=shape!="circular" or "phase_centers_mm" in g
+heat_export=s.get("heat_field_export",False)
+if type(heat_export) is not bool:
+    raise ValueError("heat_field_export must be boolean")
+if heat_export and (ret or mode not in ("bonded","isolated") or "thermal" in job or "fault_case" in job or e.get("fault_phasors_rms_A")):
+    raise ValueError("Heat-field pilot requires nominal bonded or isolated shells with fixed material temperatures")
+if "heat_air_mesh_mm" in s and not heat_export:
+    raise ValueError("heat_air_mesh_mm requires heat_field_export")
+
 if custom and "thermal" in job:
     raise ValueError("Custom geometry requires an electromagnetic-only job")
 if shape=="circular":
@@ -80,6 +88,9 @@ air_mesh=finite_number(s.get("external_air_mesh_mm",250),"external_air_mesh_mm")
 if not 10<=air_mesh<=1000:
     raise ValueError("external_air_mesh_mm must be in [10,1000]")
 assert freq>0 and rms>0 and 0<mesh<=10
+heat_air=finite_number(s.get("heat_air_mesh_mm",35),"heat_air_mesh_mm")
+if heat_export and not 5<=heat_air<=100:
+    raise ValueError("heat_air_mesh_mm must be in [5,100]")
 assert boundary>max(4000,pitch+Do)
 half_x,half_y=field_extents(centers,ro)
 if custom:
@@ -153,13 +164,13 @@ for k,(x,y) in enumerate(centers,1):
     phase="ABC"[k-1]
     if shape=="circular":
         for radius in (ri,r,rsi,ro):add(f'circle({n(x)},{n(y)},{n(radius)},"")')
-        add(f'label({n(x)},{n(y)},"Air","<None>",0,35)')
+        add(f'label({n(x)},{n(y)},"Air","<None>",{30+k if heat_export else 0},{n(heat_air if heat_export else 35)})')
         add(f'label({n(x+(ri+r)/2)},{n(y)},"Conductor_{phase}","phase_{k}",{k},{n(mesh)})')
-        add(f'label({n(x+(r+rsi)/2)},{n(y)},"Air","<None>",0,45)')
+        add(f'label({n(x+(r+rsi)/2)},{n(y)},"Air","<None>",{40+k if heat_export else 0},{n(heat_air if heat_export else 45)})')
     else:
         for radius in (rsi,ro):add(f'circle({n(x)},{n(y)},{n(radius)},"")')
         # Gaps connect the internal air to the shell gap: one air block.
-        add(f'label({n(x)},{n(y)},"Air","<None>",0,35)')
+        add(f'label({n(x)},{n(y)},"Air","<None>",{40+k if heat_export else 0},{n(heat_air if heat_export else 35)})')
         # Four solid blocks in a parallel circuit, common longitudinal voltage.
         for polygon,point in profiles:
             pts=[(x+px,y+py) for px,py in polygon]
@@ -268,6 +279,43 @@ if "external_probe_points_mm" in s:
     add('write(diag,"nodes,elements\\n")')
     add('write(diag,format("%d,%d\\n",mo_numnodes(),mo_numelements()))')
     add('closefile(diag)')
+# Export the conforming interior mesh and mean Joule source from the actual
+# harmonic solve. Three interior degree-2 quadrature points integrate |J|².
+# Air groups 31–33 (closed hollow conductor), 41–43 (enclosure interior)
+# are explicit; exterior air is not part of the thermal domain.
+if heat_export:
+    add('mo_smooth("off")')
+    add(f'local hn=openfile("heat_nodes_{mode}.csv","w")')
+    add('write(hn,"node,x_mm,y_mm\\n")')
+    add('for k=1,mo_numnodes() do')
+    add('  local x,y=mo_getnode(k);write(hn,format("%d,%.15g,%.15g\\n",k,x,y))')
+    add('end')
+    add('closefile(hn)')
+    add('function heat_sample(x,y,sigma)')
+    add('  local A,Bx,By,Sig,E,Hx,Hy,Je,Js,Mu1,Mu2,Pe=mo_getpointvalues(x,y)')
+    add('  local J=Je+Js')
+    add('  return re(Pe),0.5*(re(J)*re(J)+im(J)*im(J))*1e6/sigma')
+    add('end')
+    add('local conductivity={'+','.join(n(conductivities[p]["Conductor"]) for p in "ABC")+'}')
+    add('local shellconductivity={'+','.join(n(conductivities[p]["Shell"]) for p in "ABC")+'}')
+    add(f'local he=openfile("heat_elements_{mode}.csv","w")')
+    add('write(he,"element,group,n1,n2,n3,area_mm2,q1_W_m3,q2_W_m3,q3_W_m3,jq1_W_m3,jq2_W_m3,jq3_W_m3\\n")')
+    add('for k=1,mo_numelements() do')
+    add('  local p1,p2,p3,xc,yc,ar,grp=mo_getelement(k)')
+    add('  if (grp>=1 and grp<=3) or (grp>=11 and grp<=13) or (grp>=31 and grp<=33) or (grp>=41 and grp<=43) then')
+    add('    local q1,q2,q3,jq1,jq2,jq3=0,0,0,0,0,0')
+    add('    if grp<20 then')
+    add('      local sigma;if grp<10 then sigma=conductivity[grp] else sigma=shellconductivity[grp-10] end')
+    add('      local x1,y1=mo_getnode(p1);local x2,y2=mo_getnode(p2);local x3,y3=mo_getnode(p3)')
+    add('      q1,jq1=heat_sample((4*x1+x2+x3)/6,(4*y1+y2+y3)/6,sigma)')
+    add('      q2,jq2=heat_sample((x1+4*x2+x3)/6,(y1+4*y2+y3)/6,sigma)')
+    add('      q3,jq3=heat_sample((x1+x2+4*x3)/6,(y1+y2+4*y3)/6,sigma)')
+    add('    end')
+    add('    write(he,format("%d,%d,%d,%d,%d,%.15g,%.12g,%.12g,%.12g,%.12g,%.12g,%.12g\\n",k,grp,p1,p2,p3,ar,q1,q2,q3,jq1,jq2,jq3))')
+    add('  end')
+    add('end')
+    add('closefile(he)')
+
 # Optional element-wise force density export, after the existing field map.
 # FEMM's official element-by-element example:
 # https://www.femm.info/doku/doku.php?id=integralexample

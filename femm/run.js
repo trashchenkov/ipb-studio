@@ -123,7 +123,7 @@ async function runCalculation(options,dependencies={}){
    if(!coupled){
     // A solver exiting without producing output must not inherit old CSVs.
     for(const oldMode of ['bonded','isolated','prescribed_shells','prescribed_return','bonded_return','floating_return'])for(const name of [
-     ...['results','circuits','forces','field','external','mesh','force_elements','profile_forces'].map(x=>x+'_'+oldMode+'.csv'),
+     ...['results','circuits','forces','field','external','mesh','force_elements','profile_forces','heat_nodes','heat_elements'].map(x=>x+'_'+oldMode+'.csv'),
      'case_'+oldMode+'.lua','case_'+oldMode+'.fem','case_'+oldMode+'.ans']){
      const file=path.join(runDirectory,name);if(fs.existsSync(file))fs.unlinkSync(file);
     }
@@ -137,6 +137,7 @@ async function runCalculation(options,dependencies={}){
     if(actualJob.geometry.conductor_shape==='four_angles')requiredOutputs.push('profile_forces');
    }
    if(actualJob.solver.external_probe_points_mm)requiredOutputs.push('external','mesh');
+   if(actualJob.solver.heat_field_export)requiredOutputs.push('heat_nodes','heat_elements');
    for(const name of requiredOutputs){
     if(!fs.existsSync(path.join(runDirectory,name+'_'+mode+'.csv')))throw Error('FEMM did not produce '+name+'_'+mode+'.csv');
    }
