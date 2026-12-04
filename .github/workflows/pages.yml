@@ -20,6 +20,8 @@ on:
       - 'shell_intermediate_ui.js'
       - 'metallic-return.html'
       - 'metallic_return_ui.js'
+      - 'segmented-return.html'
+      - 'segmented_return_ui.js'
       - 'fault.js'
       - 'circuit.js'
       - 'thermal.js'
@@ -28,7 +30,7 @@ on:
       - 'studies/**'
       - '.github/workflows/pages.yml'
   workflow_run:
-    workflows: ["Publish validated FEMM results", "Publish Agrawal validation study", "Publish IPB field studies", "Publish IPB force study", "Publish IPB shell connection study", "Publish IPB shell length study", "Publish IPB unequal shell study", "Publish IPB intermediate shell study", "Publish IPB metallic return study"]
+    workflows: ["Publish validated FEMM results", "Publish Agrawal validation study", "Publish IPB field studies", "Publish IPB force study", "Publish IPB shell connection study", "Publish IPB shell length study", "Publish IPB unequal shell study", "Publish IPB intermediate shell study", "Publish IPB metallic return study", "Publish IPB segmented return study"]
     types: [completed]
   workflow_dispatch:
 
@@ -73,6 +75,8 @@ jobs:
           cp shell_intermediate_ui.js _site/shell_intermediate_ui.js
           cp metallic-return.html _site/metallic-return.html
           cp metallic_return_ui.js _site/metallic_return_ui.js
+          cp segmented-return.html _site/segmented-return.html
+          cp segmented_return_ui.js _site/segmented_return_ui.js
           cp view3d.js _site/view3d.js
           cp fault.js _site/fault.js
           cp circuit.js _site/circuit.js
@@ -103,6 +107,8 @@ jobs:
           extra = site / 'shell-intermediate.html'
           extra.write_text(re.sub(r'(<script\b[^>]*\bsrc=")([.]/[^"?]+[.]js)(")', version_script, extra.read_text(encoding='utf-8')), encoding='utf-8')
           extra = site / 'metallic-return.html'
+          extra.write_text(re.sub(r'(<script\b[^>]*\bsrc=")([.]/[^"?]+[.]js)(")', version_script, extra.read_text(encoding='utf-8')), encoding='utf-8')
+          extra = site / 'segmented-return.html'
           extra.write_text(re.sub(r'(<script\b[^>]*\bsrc=")([.]/[^"?]+[.]js)(")', version_script, extra.read_text(encoding='utf-8')), encoding='utf-8')
           PY
           touch _site/.nojekyll
