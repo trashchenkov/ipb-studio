@@ -49,8 +49,11 @@ class RadiationTests(unittest.TestCase):
         tri=np.array([[0,1,2],[0,2,3]]);edges,_=t.exterior_edges(tri,np.ones(2,int))
         S=csr_matrix([[.5,.5,0,0],[0,0,.5,.5]])
         M=np.array([[.7,-.7],[-.7,.7]])
-        base=t.thermal_solve(xy,tri,np.full(2,1.),np.array([[120.,120.,120.],[0.,0.,0.]]),edges,25.,10.,.65)
-        sol=t.thermal_solve(xy,tri,np.full(2,1.),np.array([[120.,120.,120.],[0.,0.,0.]]),edges,25.,10.,.65,{"surface_weights":S,"radiation_matrix":M})
+        # The two-triangle mesh is only a radiation-coupling unit test.
+        # Use moderate Biot number to avoid an unrelated coarse-mesh
+        # violation of the discrete maximum principle by Robin terms.
+        base=t.thermal_solve(xy,tri,np.full(2,20.),np.array([[120.,120.,120.],[0.,0.,0.]]),edges,25.,10.,.65)
+        sol=t.thermal_solve(xy,tri,np.full(2,20.),np.array([[120.,120.,120.],[0.,0.,0.]]),edges,25.,10.,.65,{"surface_weights":S,"radiation_matrix":M})
         self.assertAlmostEqual(float(sol["internal_radiation_W_per_m"].sum()),0,places=8)
         self.assertAlmostEqual(float(sol["conv_W_per_m"].sum()+sol["rad_W_per_m"].sum()),60,places=5)
         self.assertLess(abs(float((S@sol["T_C"])[0]-(S@sol["T_C"])[1])),abs(float((S@base["T_C"])[0]-(S@base["T_C"])[1])))
