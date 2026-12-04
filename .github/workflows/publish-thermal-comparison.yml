@@ -1,0 +1,79 @@
+name: Publish IPB thermal comparison
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-thermal-comparison.yml'
+      - 'femm/publish_thermal_comparison.py'
+      - 'thermal-comparison.html'
+      - 'thermal_comparison_ui.js'
+      - 'tests/browser-thermal-comparison.cjs'
+  workflow_run:
+    workflows: ["IPB exterior mutual radiation study"]
+    types: [completed]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: publish-thermal-comparison
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.id == 47359931082 && github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Recover verified source series
+        run: |
+          python -m pip install numpy==2.2.6 scipy==1.15.3
+          mkdir -p _report
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/47356617230" > _report/triangle-meta.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/47356981307" > _report/cooling-meta.json
+          gh run download 47356617230 --pattern 'triangle-heat-final-*' --dir _report
+          gh run download 47356617230 --name triangle-thermal-summary --dir _report/triangle-thermal-summary
+          gh run download 47356981307 --pattern 'cooling-sensitivity-*-surface' --dir _report
+          gh run download 47356981307 --name cooling-sensitivity-summary --dir _report/cooling-sensitivity-summary
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/47359931082" > _report/exterior-status.json
+          if python -c 'import json,sys;r=json.load(open("_report/exterior-status.json"));sys.exit(0 if r["status"]=="completed" and r["conclusion"]=="success" else 1)'; then
+            cp _report/exterior-status.json _report/exterior-meta.json
+            gh run download 47359931082 --pattern 'exterior-radiation-*' --dir _report
+          fi
+          python femm/publish_thermal_comparison.py --source _report --out studies/thermal-comparison --repo "$GITHUB_REPOSITORY"
+      - name: Test actual archives and plots in Chromium
+        run: |
+          npm install --no-save playwright@1.56.1
+          npx playwright install --with-deps chromium
+          node tests/browser-thermal-comparison.cjs comparison-browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verified-thermal-comparison-browser
+          path: comparison-browser/
+          if-no-files-found: ignore
+      - name: Publish verified archives
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add studies/thermal-comparison/
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Publish verified thermal layout, cooling and exterior radiation comparison"
+          for attempt in 1 2 3 4; do
+            git fetch origin main
+            git rebase origin/main
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 2
+          done
+          exit 1

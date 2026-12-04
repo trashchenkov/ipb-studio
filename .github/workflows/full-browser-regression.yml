@@ -14,8 +14,9 @@ on:
       - 'segmented-return.html'
       - 'thermal-field.html'
       - 'coupled-thermal-field.html'
+      - 'thermal-comparison.html'
   workflow_run:
-    workflows: ["Publish IPB metallic return study", "Publish IPB segmented return study", "Publish IPB thermal field study", "Publish IPB coupled thermal field study"]
+    workflows: ["Publish IPB metallic return study", "Publish IPB segmented return study", "Publish IPB thermal field study", "Publish IPB coupled thermal field study", "Publish IPB thermal comparison"]
     types: [completed]
 permissions:
   contents: read
@@ -45,6 +46,7 @@ jobs:
           - {label: segmented-return, script: "tests/browser-segmented-return.cjs browser/segmented-return"}
           - {label: thermal-field, script: "tests/browser-thermal-field.cjs browser/thermal-field"}
           - {label: coupled-thermal, script: "tests/browser-coupled-thermal-field.cjs browser/coupled-thermal"}
+          - {label: thermal-comparison, script: "tests/browser-thermal-comparison.cjs browser/thermal-comparison"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -61,7 +63,8 @@ jobs:
           test -s studies/metallic-return/index.json
           test -s studies/segmented-return/index.json
           test -s studies/thermal-field/index.json
-          if [ "${{ github.event.workflow_run.name }}" = "Publish IPB coupled thermal field study" ]; then test -s studies/coupled-thermal-field/index.json; fi
+          test -s studies/coupled-thermal-field/index.json
+          if [ "${{ github.event.workflow_run.name }}" = "Publish IPB thermal comparison" ]; then test -s studies/thermal-comparison/index.json; fi
       - name: Verify the browser with actual archived FEMM data
         run: node ${{ matrix.script }}
       - uses: actions/upload-artifact@v4
