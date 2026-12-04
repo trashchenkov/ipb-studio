@@ -63,13 +63,13 @@ def exterior_edges(tri,groups):
     assert np.all((c==1)|(c==2)),"Non-manifold thermal mesh"
     return u[c==1],owner[first[c==1]]
 
-def thermal_solve(xy,tri,k,q,edges,ambient,h,eps):
+def thermal_solve(xy,tri,k,q,edges,ambient,h,eps,exchange=None):
     """P1 Galerkin FEM; q is sampled at 3 interior quadrature points.
     Outer Robin convection + nonlinear radiation, Newton iterations.
     Coordinates metres; k W/(m K); q W/m³; depth 1 m.
     """
     import numpy as np
-    from scipy.sparse import coo_matrix
+    from scipy.sparse import coo_matrix, bmat, eye
     from scipy.sparse.linalg import spsolve
     assert h>0 and 0<=eps<=1 and ambient>-K0
     area,gx,gy=mesh_geometry(xy,tri);n=len(xy)
@@ -86,6 +86,20 @@ def thermal_solve(xy,tri,k,q,edges,ambient,h,eps):
     N=np.stack((1-t,t),axis=1);w=np.array([5/18,8/18,5/18])
     we=edge_length[:,None]*w[None,:];ei=np.repeat(edges,2,axis=1).ravel();ej=np.tile(edges,(1,2)).ravel()
     ambientK=ambient+K0
+    # Optional conservative surface-group radiation. S maps nodal
+    # temperatures to surface-average temperatures. M maps blackbody
+    # emissive powers to net outgoing group powers.
+    if exchange is not None:
+        S=exchange["surface_weights"];M=exchange["radiation_matrix"]
+        assert S.shape[1]==n and M.shape==(S.shape[0],S.shape[0])
+        assert np.allclose(np.asarray(S.sum(axis=1)).ravel(),1,rtol=0,atol=1e-12)
+        assert np.allclose(M,M.T,rtol=1e-9,atol=1e-10)
+        assert np.max(np.abs(M.sum(axis=1)))<1e-9
+    def internal(u):
+        a=ambientK+S@u
+        power=SB*(M@(a**4-ambientK**4))
+        derivative=coo_matrix(M*(4*SB*a**3)[None,:]).tocsr()
+        return power,derivative
     def boundary(u):
         rise=u[edges]@N.T;absolute=ambientK+rise
         # Difference of fourth powers factored to avoid cancellation.
@@ -93,6 +107,8 @@ def thermal_solve(xy,tri,k,q,edges,ambient,h,eps):
         conv=h*rise;deriv=h+4*eps*SB*absolute**3
         v=((conv+rad)*we)@N
         load=np.zeros(n);np.add.at(load,edges.ravel(),v.ravel())
+        if exchange is not None:
+            r,_=internal(u);load+=S.T@r
         jac=np.einsum("eq,qi,qj->eij",deriv*we,N,N)
         B=coo_matrix((jac.ravel(),(ei,ej)),shape=(n,n)).tocsr()
         return load,B,(conv*we).sum(axis=1),(rad*we).sum(axis=1)
@@ -100,7 +116,14 @@ def thermal_solve(xy,tri,k,q,edges,ambient,h,eps):
     for iteration in range(1,31):
         b,J,conv,rad=boundary(u);res=K@u+b-f
         if float(np.linalg.norm(res,np.inf))<limit and (iteration==1 or step<1e-7):break
-        delta=spsolve(K+J,-res)
+        if exchange is None:
+            delta=spsolve(K+J,-res)
+        else:
+            _,D=internal(u)
+            # Low-rank Jacobian S^T D S without forming the dense
+            # coupling between all boundary nodes.
+            B=bmat([[K+J,S.T],[-D@S,eye(S.shape[0],format="csr")]],format="csr")
+            delta=spsolve(B,np.r_[-res,np.zeros(S.shape[0])])[:n]
         assert np.all(np.isfinite(delta))
         # Backtracking guards high-temperature extrapolations.
         factor=1.;rn=np.linalg.norm(res)
@@ -116,7 +139,12 @@ def thermal_solve(xy,tri,k,q,edges,ambient,h,eps):
     b,J,conv,rad=boundary(u);res=K@u+b-f
     assert np.min(u)>-1e-6,"Unphysical subambient temperature for positive sources"
     assert abs(float(conv.sum()+rad.sum())-power)<max(1e-4,1e-6*power)
-    return {"T_C":u+ambient,"area_m2":area,"source_W_per_m":area*q.mean(axis=1),
+    extra={}
+    if exchange is not None:
+        p,_=internal(u)
+        assert abs(float(p.sum()))<1e-7*max(1,float(np.abs(p).sum()))
+        extra={"internal_radiation_W_per_m":p}
+    return {**extra,"T_C":u+ambient,"area_m2":area,"source_W_per_m":area*q.mean(axis=1),
             "conv_W_per_m":conv,"rad_W_per_m":rad,"edge_length_m":edge_length,
             "iterations":iteration,"residual_W_per_m":float(np.linalg.norm(res,np.inf))}
 
