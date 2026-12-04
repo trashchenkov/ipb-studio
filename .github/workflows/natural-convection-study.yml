@@ -1,0 +1,72 @@
+name: IPB natural convection validation and geometry pilots
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/natural-convection-study.yml'
+      - 'femm/gap_flow.py'
+      - 'femm/natural_convection_study.py'
+      - 'tests/test_gap_flow.py'
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'numpy==2.2.6' 'scipy==1.15.3' 'triangle==20250106'
+      - run: python -m unittest discover -s tests -p 'test_gap_flow.py' -v
+  solve:
+    needs: preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        case: [cavity-1000, cavity-10000, cavity-100000, cavity-1000000, circular-coarse, circular-fine, four_angles-coarse, four_angles-fine]
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'numpy==2.2.6' 'scipy==1.15.3' 'triangle==20250106' 'matplotlib==3.10.7'
+      - run: python femm/natural_convection_study.py run --case ${{ matrix.case }} --out report
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flow-case-${{ matrix.case }}
+          path: report/
+          retention-days: 30
+  summarize:
+    needs: solve
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'numpy==2.2.6' 'scipy==1.15.3'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: flow-case-*
+          path: downloads
+      - run: |
+          mkdir -p cases
+          for d in downloads/flow-case-*; do mv "$d" "cases/${d##*flow-case-}"; done
+          python femm/natural_convection_study.py summarize --root cases --out summary
+          cat summary/REPORT.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: natural-convection-summary
+          path: summary/
+          retention-days: 30
