@@ -94,9 +94,12 @@ def mesh(root,xy,tri,walls):
     """
     xy=np.asarray(xy,float);tri=np.asarray(tri,int).copy()
     p=xy[tri]
-    twice=(p[:,1,0]-p[:,0,0])*(p[:,2,1]-p[:,0,1])-(p[:,2,0]-p[:,0,0])*(p[:,1,1]-p[:,0,1])
+    # Both triangles and the orthogonal quadrilaterals of the
+    # diagnostic cavity are convex, with exact centroid from vertices.
+    assert tri.shape[1] in (3,4)
+    twice=np.sum(p[:,:,0]*np.roll(p[:,:,1],-1,axis=1)-p[:,:,1]*np.roll(p[:,:,0],-1,axis=1),axis=1)
     assert np.all(abs(twice)>1e-13)
-    rev=twice<0;tri[rev]=tri[rev][:,[0,2,1]]
+    rev=twice<0;tri[rev]=tri[rev][:,::-1]
     area=np.abs(twice)/2
     marks={}
     for k,edges in walls.items():
@@ -105,9 +108,9 @@ def mesh(root,xy,tri,walls):
     n=len(xy);N=len(tri)
     pt=np.vstack([np.column_stack([xy,np.zeros(n)]),np.column_stack([xy,np.full(n,DEPTH)])])
     sides={};internal=[];boundary={k:[] for k in (*walls,"frontAndBack")}
-    for i,(a,b,c) in enumerate(tri):
-        boundary["frontAndBack"].extend([([c,b,a],i),([a+n,b+n,c+n],i)])
-        for u,v in ((a,b),(b,c),(c,a)):
+    for i,cell in enumerate(tri):
+        boundary["frontAndBack"].extend([(cell[::-1].tolist(),i),((cell+n).tolist(),i)])
+        for u,v in zip(cell,np.roll(cell,-1)):
             key=tuple(sorted((int(u),int(v))));f=[u,v,v+n,u+n]
             if key in sides:
                 of,j=sides.pop(key)
@@ -170,9 +173,9 @@ startFrom latestTime;
 startTime 0;
 stopAt endTime;
 endTime {end};
-deltaT {min(.005,dt)};
+deltaT {min(.001,dt)};
 adjustTimeStep yes;
-maxCo 0.5;
+maxCo 0.25;
 maxDeltaT {dt};
 writeControl adjustableRunTime;
 writeInterval 10;
@@ -219,13 +222,13 @@ gradSchemes { default Gauss linear; }
 divSchemes
 {
     default none;
-    div(phi,U) Gauss limitedLinearV 1;
-    div(phi,T) Gauss limitedLinear 1;
+    div(phi,U) bounded Gauss upwind;
+    div(phi,T) bounded Gauss upwind;
     div((nuEff*dev2(T(grad(U))))) Gauss linear;
 }
-laplacianSchemes { default Gauss linear limited 0.5; }
+laplacianSchemes { default Gauss linear limited 0.3333333333; }
 interpolationSchemes { default linear; }
-snGradSchemes { default limited 0.5; }
+snGradSchemes { default limited 0.3333333333; }
 fluxRequired { default no; p_rgh; }
 """)
     put(root/"system/fvSolution",header("dictionary","fvSolution","system")+"""solvers
@@ -237,9 +240,9 @@ fluxRequired { default no; p_rgh; }
 }
 PIMPLE
 {
-    momentumPredictor yes;
-    nOuterCorrectors 2;
-    nCorrectors 2;
+    momentumPredictor no;
+    nOuterCorrectors 1;
+    nCorrectors 3;
     nNonOrthogonalCorrectors 2;
     pRefCell 0;
     pRefValue 0;
@@ -254,6 +257,7 @@ def command(root,args,log):
     with (root/log).open("w",encoding="utf-8") as f:
         p=subprocess.run([*args,"-case",str(root.resolve())],stdout=f,stderr=subprocess.STDOUT)
     s=(root/log).read_text(errors="replace")
+    if p.returncode!=0:print("First solver steps:",s[:6500],flush=True)
     print(s[-3500:],flush=True)
     assert p.returncode==0 and "FOAM FATAL" not in s,(args,p.returncode)
     return s
@@ -356,6 +360,33 @@ def render(root,out,T,U):
     axs[1].quiver(mid[i,0],mid[i,1],U[i,0],U[i,1],color="white",alpha=.8,scale_units="width",scale=12)
     fig.savefig(out/"flow.png",dpi=150);plt.close(fig)
 
+def quad_cavity(n):
+    xy=np.array([(i/n,j/n) for j in range(n+1) for i in range(n+1)])
+    cells=[]
+    for j in range(n):
+        for i in range(n):
+            a=j*(n+1)+i;cells.append([a,a+1,a+n+2,a+n+1])
+    walls={"hot":np.array([(j*(n+1),(j+1)*(n+1)) for j in range(n)]),
+           "cold":np.array([(j*(n+1)+n,(j+1)*(n+1)+n) for j in range(n)]),
+           "insulated":np.array([(i,i+1) for i in range(n)]+[(n*(n+1)+i,n*(n+1)+i+1) for i in range(n)])}
+    return xy,np.array(cells),walls
+
+def smoke_suite(root):
+    """Independent orthogonal baseline, then the triangular mesh adapter.
+    Keep both logs, even if the second case fails.
+    """
+    root.mkdir(parents=True,exist_ok=False)
+    xy,cells,walls=quad_cavity(12)
+    p=root/"orthogonal"
+    j=setup(p,xy,cells,walls,1000.,{"kind":"orthogonal-smoke"},.02)
+    assert "Mesh OK." in command(p,["checkMesh"],"checkMesh.log")
+    control(p,10,.02);command(p,[SOLVER],"smoke.log")
+    ts=time_dirs(p);assert ts and abs(ts[-1][0]-10)<1e-8
+    a,_,_=snapshot(p,j,*ts[-1]);assert -.005<=a["temperature_min"]<=a["temperature_max"]<=1.005
+    print("Orthogonal smoke",a,flush=True)
+    gs.dump(p/"snapshot.json",a)
+    run("cavity-1000",root/"triangular",None,.02,True)
+
 def run(name,root,out,dt=.05,smoke=False):
     xy,tri,walls,ra,meta=planar_case(name)
     if smoke:
@@ -431,4 +462,5 @@ def summary(root,out):
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("task",choices=("smoke","run","summarize"));p.add_argument("--case",choices=CASES,default="cavity-1000");p.add_argument("--root",type=Path,required=True);p.add_argument("--out",type=Path);p.add_argument("--dt",type=float,default=.05);a=p.parse_args()
     if a.task=="summarize":summary(a.root,a.out)
-    else:run(a.case,a.root,a.out,a.dt,a.task=="smoke")
+    elif a.task=="smoke":smoke_suite(a.root)
+    else:run(a.case,a.root,a.out,a.dt)

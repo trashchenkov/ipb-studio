@@ -25,6 +25,13 @@ class OpenFoamTests(unittest.TestCase):
                 neigh=raw["neighbours"];own=raw["owners"][:len(neigh)]
             self.assertEqual(list(zip(own,neigh)),sorted(zip(own,neigh)))
             self.assertTrue(np.all(own<neigh))
+    def test_orthogonal_cavity_mesh(self):
+        import openfoam_gap_study as m
+        xy,tri,walls=m.quad_cavity(4)
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/"case";j=m.setup(p,xy,tri,walls,1000.,{"kind":"test"})
+            self.assertEqual(j["cells"],16)
+            self.assertAlmostEqual(j["area_normalized"],1.)
     def test_linear_wall_flux(self):
         import numpy as np
         import openfoam_gap_study as m
