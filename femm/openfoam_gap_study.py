@@ -198,7 +198,7 @@ runTimeModifiable false;
 def setup(root,xy,tri,walls,ra,meta,dt=.05,split_axial=False):
     root.mkdir(parents=True,exist_ok=False)
     m=mesh(root,xy,tri,walls,split_axial=split_axial);nu=math.sqrt(PR/ra);alpha=nu/PR
-    j={"schema":"ipb-openfoam-gap-job-v1","solver":SOLVER,"Ra":ra,"Pr":PR,
+    j={"schema":"ipb-openfoam-gap-job-v1","solver":SOLVER,"openfoam_version":os.environ.get("IPB_OPENFOAM_VERSION","1912"),"Ra":ra,"Pr":PR,
        "nu_virtual_m2_s":nu,"alpha_virtual_m2_s":alpha,"g_virtual_m_s2":GRAVITY,"beta_virtual_per_K":BETA,
        "cold_virtual_K":TC,"hot_virtual_K":TH,"reference_length_virtual_m":1.,
        "max_delta_t":dt,**m,**meta}
@@ -448,8 +448,9 @@ def summary(root,out):
                          "cell-centred FV; discrete wall heat flux reconstructed from actual T and mesh; 3 last snapshots screen, not a proof of stability",
                          "non-converged/bounds-failed results retained as diagnostics, not accepted coefficients"]}
     out.mkdir(parents=True,exist_ok=True);gs.dump(out/"study.json",data)
+    versions={r["job"].get("openfoam_version","1912") for r in rows};assert len(versions)==1
     lines=["# OpenFOAM independent gap-convection pilot","",
-        "OpenFOAM v1912, buoyantBoussinesqPimpleFoam, laminar, same nominal polygons as P2 study. Artificial Ra=10000 for gaps.","",
+        f"OpenFOAM v{next(iter(versions))}, buoyantBoussinesqPimpleFoam, laminar, same nominal polygons as P2 study. Artificial Ra=10000 for gaps.","",
         "| Case | Cells | Final time | Hot Q/(k dT) | Cold Q/(k dT) | Accepted screen | Nu reference error % |",
         "|---|---:|---:|---:|---:|---|---:|"]
     for r in rows:

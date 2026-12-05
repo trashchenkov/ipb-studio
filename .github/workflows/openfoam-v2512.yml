@@ -1,0 +1,111 @@
+name: IPB OpenFOAM v2512 comparison and gated pilot
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/openfoam-v2512.yml'
+      - '.github/scripts/openfoam-v2512.sh'
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    outputs:
+      passed: ${{ steps.gate.outputs.passed }}
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      IPB_OPENFOAM_VERSION: '2512'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: bash .github/scripts/openfoam-v2512.sh
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 triangle==20250106
+      - run: python -m unittest discover -s tests -p 'test_openfoam_gap_study.py' -v
+      - name: Repeat the previously failed prism cases unchanged
+        run: |
+          python femm/openfoam_gap_diagnostics.py --root diagnostics --out report --case tri_diffusion --case tri_vortex --case tri_baseline --case quad_baseline --case tri_native_empty
+          cat report/REPORT.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Gate full pilot on the diagnostic results
+        id: gate
+        run: |
+          python - <<'PY'
+          import json,os
+          d=json.load(open("report/diagnostics.json"))
+          expected={"tri_diffusion","tri_vortex","tri_baseline","quad_baseline","tri_native_empty"}
+          assert {a["case"] for a in d["cases"]}==expected
+          passed=all(a["accepted"] is True for a in d["cases"])
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f:f.write("passed="+str(passed).lower()+"\n")
+          print("v2512 diagnostic gate:",passed)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: openfoam-v2512-diagnostics
+          path: |
+            diagnostics/
+            report/
+          if-no-files-found: ignore
+          retention-days: 30
+  solve:
+    needs: diagnose
+    if: needs.diagnose.outputs.passed == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 85
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        case: [cavity-1000, cavity-10000, circular-coarse, circular-fine, four_angles-coarse, four_angles-fine]
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      MPLBACKEND: Agg
+      IPB_OPENFOAM_VERSION: '2512'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: bash .github/scripts/openfoam-v2512.sh
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 triangle==20250106 matplotlib==3.10.7
+      - name: Run independent transient CFD pilot
+        run: python femm/openfoam_gap_study.py run --case ${{ matrix.case }} --root case --out report
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: openfoam-v2512-raw-${{ matrix.case }}
+          path: case/
+          if-no-files-found: ignore
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openfoam-v2512-result-${{ matrix.case }}
+          path: report/
+          retention-days: 30
+  summarize:
+    needs: solve
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: openfoam-v2512-result-*
+          path: downloads
+      - name: Check all cases and report benchmark and mesh screens
+        run: |
+          mkdir -p cases
+          for d in downloads/openfoam-v2512-result-*; do mv "$d" "cases/${d##*openfoam-v2512-result-}"; done
+          python femm/openfoam_gap_study.py summarize --root cases --out summary
+          cat summary/REPORT.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openfoam-v2512-summary
+          path: summary/
+          retention-days: 30
