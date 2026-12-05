@@ -1,0 +1,27 @@
+{
+  "schema": "ipb-femm-job-v1",
+  "geometry": {
+    "conductor_outer_diameter_mm": 1189.375,
+    "conductor_wall_mm": 13.625,
+    "shell_outer_diameter_mm": 1873.25,
+    "shell_wall_mm": 8.575000000000001,
+    "phase_pitch_mm": 2159,
+    "display_length_m": 100
+  },
+  "electrical": {
+    "frequency_hz": 60,
+    "phase_current_rms_A": 18000,
+    "mode": "isolated"
+  },
+  "materials": {
+    "rho20_ohm_m": 2.826e-8,
+    "alpha_per_K": 0.00403,
+    "conductor_C": 80,
+    "shell_C": 60
+  },
+  "solver": {
+    "mesh_mm": 4,
+    "outer_radius_mm": 12000,
+    "software": "FEMM 4.2"
+  }
+}

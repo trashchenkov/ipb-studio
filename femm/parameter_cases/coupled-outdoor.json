@@ -1,0 +1,45 @@
+{
+  "schema": "ipb-femm-job-v1",
+  "geometry": {
+    "conductor_outer_diameter_mm": 570.9,
+    "conductor_wall_mm": 6.54,
+    "shell_outer_diameter_mm": 899.16,
+    "shell_wall_mm": 4.116,
+    "phase_pitch_mm": 1036.32,
+    "display_length_m": 8
+  },
+  "electrical": {
+    "frequency_hz": 60,
+    "phase_current_rms_A": 6000,
+    "mode": "isolated"
+  },
+  "materials": {
+    "rho20_ohm_m": 2.826e-8,
+    "alpha_per_K": 0.00403,
+    "conductor_C": 60,
+    "shell_C": 45
+  },
+  "solver": {
+    "mesh_mm": 4,
+    "outer_radius_mm": 12000,
+    "software": "FEMM 4.2"
+  },
+  "thermal": {
+    "mode": "steady_coupled",
+    "ambient_C": 35,
+    "h_gap_W_m2K": 5,
+    "h_out_W_m2K": 10,
+    "eps_conductor": 0.3,
+    "eps_shell_inner": 0.3,
+    "eps_shell": 0.65,
+    "temperature_tolerance_C": 0.1,
+    "loss_relative_tolerance": 0.001,
+    "relaxation": 0.7,
+    "max_iterations": 20,
+    "convection_model": "agrawal_natural",
+    "pressure_factor": 1,
+    "solar_irradiance_W_m2": 800,
+    "solar_absorptivity": 0.65,
+    "solar_area_model": "projected"
+  }
+}

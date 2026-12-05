@@ -1,0 +1,95 @@
+name: IPB real FEMM parameter regression
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/parameter-sweep.yml'
+      - 'femm/parameter_cases/**'
+      - 'femm/check_parameter_case.py'
+permissions:
+  contents: read
+jobs:
+  solve:
+    runs-on: windows-latest
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        case: [small-bonded-5ka, small-bonded-10ka, large-isolated-60hz, angles-vertical-copper, angles-triangle-isolated, wide-row-small-shell, custom-centers, coupled-indoor, coupled-outdoor]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install official FEMM 4.2
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $url = "https://www.femm.info/doku/lib/exe/fetch.php?media=upload:files:femm42bin_x64_21apr2019.exe"
+          $installer = Join-Path $env:RUNNER_TEMP "femm42_setup.exe"
+          Invoke-WebRequest -Uri $url -OutFile $installer -MaximumRedirection 10
+          $expected = "17384E8990B6305EC8FFEF1F75B6EF091A266B6E49B30C151CD1DACA2E952043"
+          $actual = (Get-FileHash -Path $installer -Algorithm SHA256).Hash
+          if ($actual -ne $expected) { throw "FEMM installer SHA256 mismatch: $actual" }
+          $proc = Start-Process -FilePath $installer -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-' -Wait -PassThru
+          if ($proc.ExitCode -ne 0) { throw "FEMM installer exit $($proc.ExitCode)" }
+          $femm = @(
+            "C:\femm42\bin\femm.exe",
+            "C:\Program Files\femm42\bin\femm.exe",
+            "C:\Program Files (x86)\femm42\bin\femm.exe"
+          ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $femm) { throw "FEMM installed but femm.exe not found" }
+          "FEMM_EXE=$femm" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          Write-Host "Using FEMM: $femm"
+      - name: Run real FEMM and verify results
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          node femm/run.js --job "femm/parameter_cases/${{ matrix.case }}.json" --outdir case --femm-exe "$env:FEMM_EXE"
+          if ($LASTEXITCODE -ne 0) { throw 'FEMM calculation failed' }
+          python femm/process.py --dir case --check-only
+          if ($LASTEXITCODE -ne 0) { throw 'Raw FEMM validation failed' }
+          node femm/run.js --validate-result case/ipb_result.json
+          if ($LASTEXITCODE -ne 0) { throw 'Result validation failed' }
+          python femm/check_parameter_case.py check --root case --case ${{ matrix.case }}
+          if ($LASTEXITCODE -ne 0) { throw 'Parameter checks failed' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: parameter-${{ matrix.case }}
+          path: |
+            case/**
+            !case/**/*.ans
+            !case/**/*.node
+            !case/**/*.ele
+            !case/**/*.edge
+            !case/**/*.pbc
+            !case/**/*.poly
+          if-no-files-found: warn
+          retention-days: 30
+  summarize:
+    needs: solve
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: parameter-*
+          path: cases
+      - name: Recheck and verify current scaling
+        run: |
+          set -o pipefail
+          python femm/check_parameter_case.py summarize --root cases | tee REPORT.md
+          cat REPORT.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: parameter-summary
+          path: REPORT.md
+          retention-days: 30
