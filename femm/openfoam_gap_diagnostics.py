@@ -17,7 +17,8 @@ import gap_flow as gf
 import openfoam_gap_study as of
 
 CASES=("tri_diffusion","tri_vortex","tri_baseline","tri_split","tri_limited",
-       "tri_simple","quad_from_tri","quad_baseline")
+       "tri_simple","quad_from_tri","quad_baseline",
+       "tri_symmetry","tri_vortex_symmetry","quad_from_tri_symmetry","tri_native_empty")
 
 def cavity(n=10):
     xy,tri=gf.cavity_mesh(n);e=gf.boundary_edges(tri)
@@ -114,18 +115,120 @@ def run_command(root,args,log,timeout=120):
     print(s[-1800:],flush=True)
     return rc,s
 
+def symmetry(root):
+    # Each patch is one planar face of the slab, with zero normal U
+    # and zero normal scalar gradient. Unlike empty, face contributions
+    # enter the 3D reconstruction tensor.
+    for p in (root/"constant/polyMesh/boundary",*(root/"0").iterdir()):
+        s=p.read_text()
+        for k in ("front","back"):
+            pattern=r"(\b"+k+r"\s*\{\s*type\s+)empty(\s*;)"
+            s,n=re.subn(pattern,r"\g<1>symmetryPlane\2",s)
+            assert n==1,(p,k)
+        of.put(p,s)
+
+def native_mesh(root,xy,tri,walls):
+    """Independent converter diagnostic; compare actual cell ownership.
+
+    Gmsh v2 ASCII elements: prism volume, triangular front/back and
+    quadrilateral side surfaces. The physical names define the patches.
+    After import, verify a one-to-one cell identity by reconstructing the
+    unordered vertices of every imported cell. Use the imported geometry
+    for all wall flux postprocessing, not the assumed original face order.
+    """
+    xy=np.asarray(xy,float);tri=np.asarray(tri,int).copy()
+    p=xy[tri];twice=np.cross(p[:,1]-p[:,0],p[:,2]-p[:,0])
+    tri[twice<0]=tri[twice<0][:,[0,2,1]]
+    n=len(xy);N=len(tri);points=np.vstack([np.column_stack([xy,np.zeros(n)]),np.column_stack([xy,np.full(n,of.DEPTH)])])
+    patches=list(walls)+["frontAndBack"]
+    tags={k:i+1 for i,k in enumerate(patches)}
+    rows=[]
+    def elem(kind,tag,v):
+        rows.append(f"{len(rows)+1} {kind} 2 {tag} {tag} "+" ".join(str(int(x)+1) for x in v))
+    for k,edges in walls.items():
+        for a,b in edges:elem(3,tags[k],[a,b,b+n,a+n])
+    for a,b,c in tri:
+        elem(2,tags["frontAndBack"],[c,b,a]);elem(2,tags["frontAndBack"],[a+n,b+n,c+n])
+    volume=len(tags)+1
+    for cell in tri:elem(6,volume,np.r_[cell,cell+n])
+    names=[f'2 {v} "{k}"' for k,v in tags.items()]+[f'3 {volume} "fluid"']
+    text="$MeshFormat\n2.2 0 8\n$EndMeshFormat\n$PhysicalNames\n"+str(len(names))+"\n"+"\n".join(names)+"\n$EndPhysicalNames\n$Nodes\n"+str(len(points))+"\n"+"\n".join(f"{i+1} "+" ".join(of.number(x) for x in a) for i,a in enumerate(points))+"\n$EndNodes\n$Elements\n"+str(len(rows))+"\n"+"\n".join(rows)+"\n$EndElements\n"
+    of.put(root/"mesh.msh",text)
+    rc,log=run_command(root,["gmshToFoam",str((root/"mesh.msh").resolve())],"gmshToFoam.log",30)
+    assert rc==0 and "FOAM FATAL" not in log
+    b=root/"constant/polyMesh/boundary"
+    s=b.read_text()
+    for k in patches:
+        pat=r"(\b"+k+r"\s*\{[^{}]*?\btype\s+)\w+(\s*;)"
+        s,num=re.subn(pat,r"\g<1>"+("empty" if k=="frontAndBack" else "wall")+r"\2",s)
+        assert num==1,k
+    # Gmsh converter may add a zero-sized defaultFaces patch. Remove it
+    # only if it is actually empty; otherwise fail (unclassified faces).
+    pattern=r"(?m)^\s*defaultFaces\s*\{([^{}]*)\}"
+    m=re.search(pattern,s)
+    if m:
+        assert re.search(r"\bnFaces\s+0\s*;",m.group(1))
+        # Keep the zero-face patch and define corresponding fields.
+        for f in (root/"0").iterdir():
+            v=f.read_text();idx=v.rfind("}")
+            of.put(f,v[:idx]+"    defaultFaces { type empty; }\n"+v[idx:])
+        s=s[:m.start()]+re.sub(r"(\btype\s+)\w+;",r"\g<1>empty;",m.group(0))+s[m.end():]
+    of.put(b,s)
+    # The independent import is used only to check stability and scalar
+    # bounds unless we can recover its exact addressing. Native post-
+    # processing below uses imported points and owner labels.
+    def body(name):
+        text=of.strip((root/"constant/polyMesh"/name).read_text())
+        a=text.index("}");m=re.search(r"(\d+)\s*\((.*)\)\s*$",text[a+1:],flags=re.S)
+        assert m,name
+        return int(m.group(1)),m.group(2)
+    np_,raw=body("points");P=np.array([float(v) for v in re.findall(of.FLOAT,raw)]).reshape(-1,3);assert len(P)==np_
+    nf,raw=body("faces");faces=[list(map(int,v.split())) for _,v in re.findall(r"(\d+)\s*\(([^()]*)\)",raw)];assert len(faces)==nf
+    no,raw=body("owner");owners=np.array(list(map(int,re.findall(r"\d+",raw))));assert no==nf==len(owners)
+    nn,raw=body("neighbour");neighbours=np.array(list(map(int,re.findall(r"\d+",raw))));assert nn==len(neighbours)
+    # Invert point mapping geometrically, allowing importer renumbering.
+    from scipy.spatial import cKDTree
+    distance,index=cKDTree(points).query(P)
+    assert len(P)==len(points) and np.max(distance)<1e-10 and len(set(index))==len(points)
+    cells=[set() for _ in range(N)]
+    for i,f in enumerate(faces):
+        cells[owners[i]].update(index[f])
+        if i<nn:cells[neighbours[i]].update(index[f])
+    expected={tuple(sorted(np.r_[cell,cell+n])):i for i,cell in enumerate(tri)}
+    order=[expected[tuple(sorted(v))] for v in cells]
+    assert len(set(order))==N
+    tri=tri[order];p=xy[tri];centers=np.column_stack([p.mean(axis=1),np.full(N,of.DEPTH/2)])
+    areas=abs(np.cross(p[:,1]-p[:,0],p[:,2]-p[:,0]))/2
+    normals=[];facearea=[];dist=[]
+    for i,f in enumerate(faces):
+        p=P[f];fc=p.mean(axis=0);normal=np.cross(p,np.roll(p,-1,axis=0)).sum(axis=0)/2
+        A=float(np.linalg.norm(normal));normal/=A
+        normals.append(normal);facearea.append(A);dist.append(float(np.dot(normal,fc-centers[owners[i]])))
+    assert min(dist)>0
+    ps={}
+    for k in patches:
+        m=re.search(r"\b"+k+r"\s*\{([^{}]*)\}",s,flags=re.S);assert m,k
+        a=int(re.search(r"\bstartFace\s+(\d+);",m.group(1)).group(1))
+        count=int(re.search(r"\bnFaces\s+(\d+);",m.group(1)).group(1))
+        ps[k]={"start":a,"count":count}
+    j=gs.read(root/"job.json");j["patches"]=ps;j["internal_faces"]=nn;j["native_gmsh_import"]=True;gs.dump(root/"job.json",j)
+    np.savez_compressed(root/"mesh.npz",xy=xy,tri=tri,cell_area=areas,face_normals=np.array(normals),face_areas=np.array(facearea),owners=owners,neighbours=neighbours,face_owner_normal_distance=np.array(dist),cell_centers=centers)
+    return j
+
 def diagnostic(root,name):
     xy,tri,walls=cavity()
     if name=="quad_baseline":xy,tri,walls=of.quad_cavity(12)
-    if name=="quad_from_tri":xy,tri,walls=quadrangulate(xy,tri,walls)
-    j=of.setup(root,xy,tri,walls,1000.,{"kind":"diagnostic","profile":name},.02,split_axial=name=="tri_split")
+    if name.startswith("quad_from_tri"):xy,tri,walls=quadrangulate(xy,tri,walls)
+    j=of.setup(root,xy,tri,walls,1000.,{"kind":"diagnostic","profile":name},.02,split_axial=name=="tri_split" or name.endswith("_symmetry"))
+    if name.endswith("_symmetry"):symmetry(root)
+    if name=="tri_native_empty":j=native_mesh(root,xy,tri,walls)
     with np.load(root/"mesh.npz") as d:c=d["cell_centers"]
     x,y=c[:,0],c[:,1]
-    if name in ("tri_diffusion","tri_vortex"):
+    if name in ("tri_diffusion","tri_vortex","tri_vortex_symmetry"):
         no_gravity(root)
         set_field(root,"T",of.TC+1-x,1)
     initial_vortex=None
-    if name=="tri_vortex":
+    if name in ("tri_vortex","tri_vortex_symmetry"):
         # Analytic streamfunction psi=0.01 sin²(pi x) sin²(pi y).
         # Its curl vanishes at every wall. With zero gravity no external
         # mechanical work enters; kinetic energy should decay.
@@ -163,7 +266,7 @@ def diagnostic(root,name):
             error=float(np.max(abs(T-(1-x))))
             result["linear_temperature_max_error"]=error
             accepted=bounded and error<.01 and a["velocity_max_freefall"]<1e-9 and abs(a["hot_flux"]-1)<.02 and abs(a["cold_flux"]-1)<.02
-        elif name=="tri_vortex":
+        elif name in ("tri_vortex","tri_vortex_symmetry"):
             with np.load(root/"mesh.npz") as d:A=d["cell_area"]
             ratio=float(np.dot(A,np.sum(U*U,axis=1))/np.dot(A,np.sum(initial_vortex**2,axis=1)))
             result["kinetic_energy_ratio"]=ratio
