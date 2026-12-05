@@ -1,0 +1,105 @@
+name: IPB OpenFOAM independent convection pilot
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/openfoam-gap-study.yml'
+      - 'femm/openfoam_gap_study.py'
+      - 'tests/test_openfoam_gap_study.py'
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      FOAM_ETC: /usr/share/openfoam/etc
+      WM_PROJECT_DIR: /usr/share/openfoam
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install distribution OpenFOAM and record version
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends openfoam
+          dpkg-query -W openfoam libopenfoam
+          test "$(dpkg-query -W -f='${Version}' openfoam | cut -d. -f1)" = 1912
+          command -v buoyantBoussinesqPimpleFoam
+          python -m pip install numpy==2.2.6 scipy==1.15.3 triangle==20250106
+      - run: python -m unittest discover -s tests -p 'test_openfoam_gap_study.py' -v
+      - name: Real solver and mesh smoke test
+        run: python femm/openfoam_gap_study.py smoke --root smoke
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: openfoam-smoke
+          path: smoke/
+          if-no-files-found: ignore
+  solve:
+    needs: preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 85
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        case: [cavity-1000, cavity-10000, circular-coarse, circular-fine, four_angles-coarse, four_angles-fine]
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      MPLBACKEND: Agg
+      FOAM_ETC: /usr/share/openfoam/etc
+      WM_PROJECT_DIR: /usr/share/openfoam
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install OpenFOAM 1912 and scientific libraries
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends openfoam
+          dpkg-query -W openfoam libopenfoam
+          test "$(dpkg-query -W -f='${Version}' openfoam | cut -d. -f1)" = 1912
+          python -m pip install numpy==2.2.6 scipy==1.15.3 triangle==20250106 matplotlib==3.10.7
+      - name: Run independent transient CFD case
+        run: python femm/openfoam_gap_study.py run --case ${{ matrix.case }} --root case --out report
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: openfoam-raw-${{ matrix.case }}
+          path: case/
+          if-no-files-found: ignore
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openfoam-result-${{ matrix.case }}
+          path: report/
+          retention-days: 30
+  summarize:
+    needs: solve
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: openfoam-result-*
+          path: downloads
+      - name: Compare benchmarks, mesh sensitivity and P2 result
+        run: |
+          mkdir -p cases
+          for d in downloads/openfoam-result-*; do mv "$d" "cases/${d##*openfoam-result-}"; done
+          python femm/openfoam_gap_study.py summarize --root cases --out summary
+          cat summary/REPORT.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openfoam-gap-summary
+          path: summary/
+          retention-days: 30

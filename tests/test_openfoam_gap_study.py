@@ -1,0 +1,30 @@
+import importlib.util
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"femm"))
+
+@unittest.skipUnless(importlib.util.find_spec("numpy") and importlib.util.find_spec("scipy"),"Dedicated CFD workflow")
+class OpenFoamTests(unittest.TestCase):
+    def test_prism_mesh_and_refinement(self):
+        import numpy as np
+        import openfoam_gap_study as m
+        xy=np.array([[0.,0.],[1.,0.],[1.,1.],[0.,1.]])
+        tri=np.array([[0,1,2],[0,3,2]])  # intentionally reversed second cell
+        walls={"hot":np.array([[0,3]]),"cold":np.array([[1,2]]),"insulated":np.array([[0,1],[2,3]])}
+        a,b,c=m.refine(xy,tri,walls)
+        self.assertEqual(len(b),8)
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/"case";j=m.setup(p,a,b,c,1000.,{"kind":"test"})
+            self.assertEqual(j["cells"],8)
+            self.assertEqual(j["patches"]["frontAndBack"]["count"],16)
+            self.assertAlmostEqual(j["area_normalized"],1.)
+            self.assertTrue((p/"constant/polyMesh/neighbour").is_file())
+    def test_ascii_field_parser(self):
+        import numpy as np
+        import openfoam_gap_study as m
+        a=m.parse_value("internalField nonuniform List<vector> 2\n((1 2 3) (4 -5e-2 6));","internalField",2,3)
+        np.testing.assert_allclose(a,[[1,2,3],[4,-.05,6]])
+        np.testing.assert_allclose(m.boundary_values("hot\n{type calculated;value uniform (1 2 3);}","hot",2),[[1,2,3]]*2)
+        with self.assertRaises(AssertionError):m.parse_value("internalField nonuniform List<scalar> 1 (1);","internalField",2,1)
