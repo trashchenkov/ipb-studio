@@ -195,10 +195,11 @@ runTimeModifiable false;
 // Wall-normal gradients are reconstructed from the actual written T field.
 """)
 
-def setup(root,xy,tri,walls,ra,meta,dt=.05,split_axial=False):
+def setup(root,xy,tri,walls,ra,meta,dt=.05,split_axial=False,*,pr=PR):
+    assert math.isfinite(pr) and pr>0 and math.isfinite(ra) and ra>0
     root.mkdir(parents=True,exist_ok=False)
-    m=mesh(root,xy,tri,walls,split_axial=split_axial);nu=math.sqrt(PR/ra);alpha=nu/PR
-    j={"schema":"ipb-openfoam-gap-job-v1","solver":SOLVER,"openfoam_version":os.environ.get("IPB_OPENFOAM_VERSION","1912"),"Ra":ra,"Pr":PR,
+    m=mesh(root,xy,tri,walls,split_axial=split_axial);nu=math.sqrt(pr/ra);alpha=nu/pr
+    j={"schema":"ipb-openfoam-gap-job-v1","solver":SOLVER,"openfoam_version":os.environ.get("IPB_OPENFOAM_VERSION","1912"),"Ra":ra,"Pr":pr,
        "nu_virtual_m2_s":nu,"alpha_virtual_m2_s":alpha,"g_virtual_m_s2":GRAVITY,"beta_virtual_per_K":BETA,
        "cold_virtual_K":TC,"hot_virtual_K":TH,"reference_length_virtual_m":1.,
        "max_delta_t":dt,**m,**meta}
@@ -217,7 +218,7 @@ def setup(root,xy,tri,walls,ra,meta,dt=.05,split_axial=False):
 nu [0 2 -1 0 0 0 0] {number(nu)};
 beta [0 0 0 -1 0 0 0] {BETA};
 TRef [0 0 0 1 0 0 0] 300.5;
-Pr [0 0 0 0 0 0 0] {PR};
+Pr [0 0 0 0 0 0 0] {pr};
 Prt [0 0 0 0 0 0 0] 0.85;
 """)
     put(const/"turbulenceProperties",header("dictionary","turbulenceProperties","constant")+"simulationType laminar;\n")

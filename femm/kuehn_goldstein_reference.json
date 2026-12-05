@@ -1,0 +1,81 @@
+{
+  "schema": "ipb-annulus-reference-v1",
+  "citation": "T. H. Kuehn and R. J. Goldstein, Journal of Fluid Mechanics 74(4), 695–719 (1976).",
+  "doi": "10.1017/S0022112076002012",
+  "source_url": "https://doi.org/10.1017/S0022112076002012",
+  "gap_to_inner_diameter": 0.8,
+  "inner_diameter_m": 0.0356,
+  "outer_diameter_m": 0.0925,
+  "heated_length_m": 0.203,
+  "reference_geometry": "Reported nominal L/Di=0.8 (rounded from the dimensions); use the nominal ratio in all cases.",
+  "quantity": "mean equivalent conductivity ratio k_eq/k = Q / Q_conduction, radiation and end-loss corrections in air experiments",
+  "cases": [
+    {
+      "id": "numerical-10000",
+      "kind": "numerical",
+      "Ra": 10000,
+      "Pr": 0.7,
+      "keq_inner": 2.01,
+      "keq_outer": 2.005,
+      "source": "Table 2, p.715",
+      "angle_deg": [
+        0,
+        30,
+        60,
+        90,
+        120,
+        150,
+        180
+      ],
+      "local_inner": [
+        0.37,
+        0.9,
+        1.64,
+        2.33,
+        2.7,
+        2.85,
+        2.9
+      ],
+      "local_outer": [
+        5.35,
+        4.1,
+        2.72,
+        1.54,
+        0.68,
+        0.26,
+        0.14
+      ]
+    },
+    {
+      "id": "air-21100",
+      "kind": "experiment",
+      "Ra": 21100,
+      "Pr": 0.706,
+      "keq": 2.34,
+      "delta_T_K": 11.14,
+      "mean_T_C": 33.46,
+      "source": "Table 1, p.702"
+    },
+    {
+      "id": "air-47000",
+      "kind": "experiment",
+      "Ra": 47000,
+      "Pr": 0.706,
+      "keq": 3,
+      "delta_T_K": 26.3,
+      "mean_T_C": 35.23,
+      "source": "Table 1, p.702"
+    },
+    {
+      "id": "air-95600",
+      "kind": "experiment",
+      "Ra": 95600,
+      "Pr": 0.702,
+      "keq": 3.62,
+      "delta_T_K": 69.27,
+      "mean_T_C": 55.13,
+      "source": "Table 1, p.702"
+    }
+  ],
+  "transcription_note": "Mean experimental values cross-checked against Table 2 of https://chinarxiv.org/items/chinaxiv-202402.00117. Source PDF text accessible; rendered page not available to review. Printed nominal geometry and values retained; numerical references are not measurements. Local Table 2 values are diagnostic only, transcribed from PDF text."
+}
