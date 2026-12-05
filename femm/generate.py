@@ -2,7 +2,7 @@
 """Generate the FEMM 4.2 harmonic three-phase IPB model from an IPB Studio job."""
 import argparse, json, math
 from pathlib import Path
-from geometry import phase_centers, four_angles, field_extents
+from geometry import phase_centers, four_angles, field_extents, required_outer_radius, exterior_air_label_y
 from shell_currents import prescribed_currents, return_config, RETURN_MODES
 
 p=argparse.ArgumentParser()
@@ -82,7 +82,7 @@ if phasors is not None:
     assert abs(sum(phase_currents)) < 1e-5*max(abs(i) for i in phase_currents), "Three-wire three-phase current balance required"
 else:
     phase_currents=[complex(rms*math.cos(math.radians(ang)),rms*math.sin(math.radians(ang))) for ang in (0,-120,120)]
-mesh=float(s["mesh_mm"]); boundary=float(s["outer_radius_mm"])
+mesh=finite_number(s["mesh_mm"],"mesh_mm"); boundary=finite_number(s["outer_radius_mm"],"outer_radius_mm")
 # Optional exterior-air mesh refinement. Preserve all historical jobs.
 air_mesh=finite_number(s.get("external_air_mesh_mm",250),"external_air_mesh_mm")
 if not 10<=air_mesh<=1000:
@@ -91,11 +91,8 @@ assert freq>0 and rms>0 and 0<mesh<=10
 heat_air=finite_number(s.get("heat_air_mesh_mm",35),"heat_air_mesh_mm")
 if heat_export and not 5<=heat_air<=100:
     raise ValueError("heat_air_mesh_mm must be in [5,100]")
-assert boundary>max(4000,pitch+Do)
+assert boundary>required_outer_radius(centers,ro,pitch), "Outer boundary too close to geometry or field grid"
 half_x,half_y=field_extents(centers,ro)
-if custom:
-    assert boundary>max(math.hypot(half_x,half_y),
-                        max(math.hypot(x,y)+ro+500 for x,y in centers)), "Boundary too close to custom geometry or field grid"
 if ret:
     rx,ry=ret["center_mm"];rr=ret["radius_mm"]
     assert math.hypot(rx,ry)+rr<boundary-500,"Return outside field domain"
@@ -157,7 +154,7 @@ add('  mi_setblockprop(material,0,h,circuit,0,group,1)')
 add('  mi_clearselected()')
 add('end')
 add(f'circle(0,0,{n(boundary)},"A0")')
-air_y=boundary-500 if custom else min(3500,boundary-500)
+air_y=exterior_air_label_y(centers,ro,boundary,custom)
 if ret:assert math.hypot(rx,ry-air_y)>rr,"Return overlaps exterior air label"
 add(f'label(0,{n(air_y)},"Air","<None>",0,{n(air_mesh)})')
 for k,(x,y) in enumerate(centers,1):

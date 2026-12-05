@@ -162,7 +162,7 @@ test('saved-result validation rejects substituted temperatures, altered loss his
 
 test('browser UMD exports the same validator without Node dependencies',async()=>{
  const r=await et.solve(job(),oracle),context=vm.createContext({});
- for(const name of ['thermal.js','electrothermal.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'..',name),'utf8'),context);
+ for(const name of ['geometry_ui.js','thermal.js','electrothermal.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'..',name),'utf8'),context);
  const meta=context.IPBElectrothermal.validateResult(r);
  assert.equal(meta.iterations,r.result.thermal.iterations);
 });

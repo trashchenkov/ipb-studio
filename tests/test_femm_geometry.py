@@ -63,3 +63,27 @@ class GeometryTests(unittest.TestCase):
             run,_=self.generate(job);self.assertNotEqual(run.returncode,0)
         job=copy.deepcopy(ANGLES);job["thermal"]={}
         run,_=self.generate(job);self.assertNotEqual(run.returncode,0)
+
+    def test_row_boundary_contains_field_grid(self):
+        job=copy.deepcopy(BASE)
+        job["geometry"].update(conductor_outer_diameter_mm=180,conductor_wall_mm=5,
+            shell_outer_diameter_mm=300,shell_wall_mm=4,phase_pitch_mm=5000)
+        for radius in (5301, math.hypot(5400,1750)+0.01):
+            job["solver"]["outer_radius_mm"]=radius
+            run,_=self.generate(job)
+            self.assertNotEqual(run.returncode,0)
+            self.assertIn("Outer boundary",run.stderr)
+        job["solver"]["outer_radius_mm"]=6500
+        run,lua=self.generate(job)
+        self.assertEqual(run.returncode,0,run.stderr)
+        self.assertIn("label(0,3500,",lua)
+
+    def test_large_row_exterior_air_label_is_outside_shell(self):
+        job=copy.deepcopy(BASE)
+        job["geometry"].update(conductor_outer_diameter_mm=6500,
+            shell_outer_diameter_mm=8000,phase_pitch_mm=9000)
+        job["solver"]["outer_radius_mm"]=18000
+        run,lua=self.generate(job)
+        self.assertEqual(run.returncode,0,run.stderr)
+        self.assertIn('label(0,17500,"Air","<None>",0,250)',lua)
+        self.assertNotIn('label(0,3500,"Air","<None>",0,250)',lua)

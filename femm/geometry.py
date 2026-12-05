@@ -49,3 +49,19 @@ def four_angles(g, inner_shell_radius):
 def field_extents(centers, shell_radius):
     return (max(3500, max(abs(x)+shell_radius+250 for x,y in centers)),
             max(1750, max(abs(y)+shell_radius+800 for x,y in centers)))
+
+def required_outer_radius(centers, shell_radius, pitch):
+    """Minimum radius covering shells with margin and the entire field grid."""
+    # FEMM discretizes the outer circle with arc segments of at most 3 degrees.
+    # Use the inscribed polygon radius, not just the nominal circle radius.
+    return max(4000, pitch+2*shell_radius,
+               math.hypot(*field_extents(centers, shell_radius))/math.cos(math.pi/120),
+               max(math.hypot(x,y)+shell_radius+500 for x,y in centers))
+
+
+def exterior_air_label_y(centers, shell_radius, boundary, custom):
+    """Preserve the historical label if it is actually in exterior air."""
+    y=min(3500,boundary-500)
+    if not custom and all(math.hypot(x,cy-y)>shell_radius for x,cy in centers):
+        return y
+    return boundary-500

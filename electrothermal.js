@@ -1,10 +1,11 @@
 /* Nominal steady electrothermal iteration. FEMM is injected; thermal.js is
  * the single implementation of the two-node heat balance in Node/browser. */
 (function(root,factory){
- const api=factory(typeof module==='object'&&module.exports?require('./thermal.js'):root.IPBThermal);
+ const node=typeof module==='object'&&module.exports;
+ const api=factory(node?require('./thermal.js'):root.IPBThermal,node?require('./geometry_ui.js'):root.IPBGeometry);
  if(typeof module==='object'&&module.exports)module.exports=api;
  if(root)root.IPBElectrothermal=api;
-})(typeof globalThis==='object'?globalThis:this,function(thermal){
+})(typeof globalThis==='object'?globalThis:this,function(thermal,geometry){
 'use strict';
 const PHASES=['A','B','C'];
 const TEMPERATURE_KEYS=['conductor_C','shell_C'];
@@ -113,7 +114,8 @@ function validateJob(job){
  invariant(g.phase_pitch_mm>g.shell_outer_diameter_mm,'Overlapping shells');
  finite(job.solver.mesh_mm,'mesh_mm');finite(job.solver.outer_radius_mm,'outer_radius_mm');
  invariant(job.solver.mesh_mm>0&&job.solver.mesh_mm<=10,'mesh_mm must be in (0,10]');
- invariant(job.solver.outer_radius_mm>Math.max(4000,g.phase_pitch_mm+g.shell_outer_diameter_mm),'Outer boundary is too close');
+ invariant(geometry&&typeof geometry.requiredOuterRadius==='function','geometry_ui.js must be loaded before electrothermal.js');
+ invariant(job.solver.outer_radius_mm>geometry.requiredOuterRadius(g),'Outer boundary is too close to geometry or field grid');
  // Validate the exact geometry/thermal domain through the shared heat solver.
  thermal.solve({...heatInput(job,settings),P_conductor_W_per_m:0,P_shell_W_per_m:0});
  const out=copy(job);out.thermal=settings;out.materials.phase_temperatures_C=temps;
