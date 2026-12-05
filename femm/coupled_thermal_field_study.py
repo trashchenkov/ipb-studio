@@ -81,7 +81,7 @@ def checked_fields(folder,job):
         for group,region in ((i,"main"),(10+i,"shell")):
             mask=grp==group;a=area[mask];ref=refs[(region,ph)]
             power=float(np.dot(a,q[mask].mean(axis=1)));jp=float(np.dot(a,jq[mask].mean(axis=1)))
-            err=abs(power-ref["P_W_per_m"])/ref["P_W_per_m"];independent=abs(power-jp)/max(1,power)
+            err=abs(power-ref["P_W_per_m"])/max(1e-9,ref["P_W_per_m"]);independent=abs(power-jp)/max(1,power)
             assert abs(float(a.sum())*1e6/ref["area_mm2"]-1)<1e-4 and err<.001 and independent<.001
             rows.append({"phase":ph,"region":region,"group":group,"FEMM_loss_W_per_m":ref["P_W_per_m"],
                          "mapped_loss_W_per_m":power,"J_formula_loss_W_per_m":jp,
@@ -89,17 +89,23 @@ def checked_fields(folder,job):
     assert np.all(node_phase>0)
     return xy,tri,grp,area,q,edges,eg,rows
 
-def heat_step(folder,job,used,cooling,ray=None):
+def heat_step(folder,job,used,cooling,ray=None,*,settings=None,gap_override=None):
     import numpy as np
     xy,tri,grp,area,q,edges,eg,rows=checked_fields(folder,job)
     g=job["geometry"];exchange=None
-    if cooling=="fixed":ks={p:tf.gap_k(g) for p in PHASES}
+    s=tf.SETTINGS if settings is None else settings
+    if cooling=="fixed":
+        assert gap_override is None
+        ks={p:tf.gap_k(g,s) for p in PHASES}
     else:
-        ks={p:conv_k(g,used[p]) for p in PHASES}
-        exchange=rad.build(xy,tri,grp,g,tf.SETTINGS,ray)
-    k=np.where(grp<20,tf.SETTINGS["metal_k_W_mK"],tf.SETTINGS["cavity_k_W_mK"])
+        ks={p:conv_k(g,used[p]) for p in PHASES} if gap_override is None else dict(gap_override)
+        assert set(ks)==set(PHASES) and all(math.isfinite(v) and v>0 for v in ks.values())
+        exchange=rad.build(xy,tri,grp,g,s,ray)
+    k=np.where(grp<20,s["metal_k_W_mK"],s["cavity_k_W_mK"])
+    k[grp<10]=s.get("conductor_k_W_mK",s["metal_k_W_mK"])
+    k[(grp>=10)&(grp<20)]=s.get("shell_k_W_mK",s["metal_k_W_mK"])
     for ph in range(1,4):k[grp==40+ph]=ks[PHASES[ph-1]]
-    sol=tf.thermal_solve(xy,tri,k,q,edges,tf.SETTINGS["ambient_C"],tf.SETTINGS["h_out_W_m2K"],tf.SETTINGS["eps_shell_outer"],exchange)
+    sol=tf.thermal_solve(xy,tri,k,q,edges,s["ambient_C"],s["h_out_W_m2K"],s["eps_shell_outer"],exchange)
     T=sol["T_C"];balances=[]
     for r in rows:r.update(tf.group_stats(T,tri,area,grp==r["group"]))
     for i,p in enumerate(PHASES,1):

@@ -1,0 +1,58 @@
+{
+  "schema": "ipb-distributed-thermal-job-v1",
+  "electromagnetic_job": {
+    "schema": "ipb-femm-job-v1",
+    "geometry": {
+      "conductor_outer_diameter_mm": 808.775,
+      "conductor_wall_mm": 9.265,
+      "shell_outer_diameter_mm": 1273.81,
+      "shell_wall_mm": 5.831,
+      "phase_pitch_mm": 1468.12,
+      "display_length_m": 300,
+      "conductor_shape": "four_angles",
+      "conductor_width_mm": 722.5,
+      "conductor_height_mm": 722.5,
+      "conductor_profile_thickness_mm": 8.666037957546203,
+      "conductor_gap_x_mm": 42.5,
+      "conductor_gap_y_mm": 42.5,
+      "phase_centers_mm": [
+        [
+          -734.06,
+          -423.8097386013366
+        ],
+        [
+          734.06,
+          -423.8097386013366
+        ],
+        [
+          0,
+          847.6194772026732
+        ]
+      ]
+    },
+    "electrical": {
+      "frequency_hz": 50,
+      "phase_current_rms_A": 9000,
+      "mode": "isolated"
+    },
+    "materials": {
+      "rho20_ohm_m": 2.826e-8,
+      "alpha_per_K": 0.00403,
+      "conductor_C": 60,
+      "shell_C": 45
+    },
+    "solver": {
+      "mesh_mm": 4,
+      "outer_radius_mm": 12000,
+      "software": "FEMM 4.2"
+    }
+  },
+  "thermal": {
+    "ambient_C": 30,
+    "gap_model": "effective_k",
+    "gap_k_W_mK": 0.6,
+    "h_out_W_m2K": 12,
+    "eps_conductor": 0.4,
+    "eps_shell_inner": 0.5
+  }
+}

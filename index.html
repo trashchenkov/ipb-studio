@@ -71,6 +71,26 @@
 <div class="twoCol"><label class="field">Температура проводника, °C<input id="tCond" type="number" value="105"></label><label class="field">Температура оболочки, °C<input id="tShell" type="number" value="95"></label></div>
 <div class="twoCol"><label class="field">Сетка металла, мм<input id="meshMM" type="number" min="0.1" max="20" step="0.1" value="1"></label><label class="field">Радиус внешней границы, мм<input id="boundMM" type="number" min="4000" step="1000" value="12000"></label></div>
 </div><div><div class="card"><h3>Проверка постановки</h3><div id="jobCheck" class="note"></div><p class="insight">На этом сайте формируется задание. Сам FEMM запускается в GitHub Actions после вашего подтверждения в GitHub.</p><div class="controls"><button class="primary" id="exportJob">Скачать задание JSON</button><button id="exportLua">Скачать Lua</button><button id="singlePassJob" hidden type="button">Вернуться к обычному FEMM</button></div><p class="note">Ток в Lua задаётся амплитудой √2 × RMS. Изменение геометрии создаёт новый расчёт, а не перезаписывает старый.</p></div><div class="card"><h3>Добавить полученный результат</h3><label class="field">Результат JSON (после выполнения FEMM)<input type="file" id="importResult" accept=".json,application/json"></label><div id="importStatus" class="statusline">Ни один пользовательский результат ещё не загружен.</div><div id="publishedStatus" class="statusline" aria-live="polite">Загружаются расчёты FEMM из GitHub Actions…</div><p class="note">После успешного расчёта результаты загружаются автоматически; ручной импорт JSON нужен только для локальных расчётов или восстановления архива. Каждый результат содержит исходное задание и связан с его параметрами.</p></div></div></div>
+<details class="card" id="distributedPanel"><summary style="cursor:pointer;font-weight:bold;color:#b5e7ff">Распределённый связанный нагрев — пользовательская геометрия</summary>
+<p class="note">Номинальный режим для круглого проводника и четырёх уголков, любой допустимой компоновки. FEMM передаёт распределённые потери в тепловую задачу; электропроводность уточняется по средним температурам шести областей. Здесь нет расчёта течения воздуха, солнечного нагрева или взаимного наружного теплообмена оболочек. Эффективная теплопроводность зазора задаётся <strong>без лучистого переноса</strong>: внутреннее излучение рассчитывается отдельно по геометрии.</p>
+<div class="grid2"><div>
+<label class="field">Воздух снаружи, °C<input id="distAmbient" type="number" value="25" min="-100" max="150"></label>
+<label class="field">Наружная теплоотдача, Вт/(м²·К)<input id="distH" type="number" value="10" min="0.1" step="0.1"></label>
+<label class="field">Модель зазора<select id="distGapModel"><option value="effective_k">Заданный эффективный k (обе формы)</option><option value="agrawal_circular">Агравал (только круглый проводник)</option></select></label>
+<label class="field">Эффективная теплопроводность зазора, Вт/(м·К)<input id="distGapK" type="number" value="0.5" min="0.026" step="0.01"></label>
+<label class="field">Относительное давление для корреляции Агравала<input id="distPressure" type="number" value="1" min="0.01" step="0.01"></label>
+<p class="note">Начальное значение k = 0,5 — условный параметр, не измеренное свойство. При выборе корреляции Агравала k пересчитывается по температуре, заданный k не используется.</p>
+</div><div>
+<div class="twoCol"><label class="field">Теплопроводность проводника, Вт/(м·К)<input id="distMetalK" type="number" value="200" min="0.1"></label><label class="field">Теплопроводность оболочки, Вт/(м·К)<input id="distShellK" type="number" value="200" min="0.1"></label></div>
+<label class="field">Излучательная способность проводника<input id="distEc" type="number" value="0.3" min="0.01" max="1" step="0.01"></label>
+<label class="field">Излучательная способность оболочки изнутри<input id="distEi" type="number" value="0.3" min="0.01" max="1" step="0.01"></label>
+<label class="field">Излучательная способность оболочки снаружи<input id="distEo" type="number" value="0.65" min="0.01" max="1" step="0.01"></label>
+<label class="field">Сетка внутреннего воздуха, мм<input id="distAirMesh" type="number" value="35" min="5" max="100" step="1"></label>
+</div></div>
+<div class="controls"><button class="primary" id="exportDistributedJob" type="button">Подготовить и скачать JSON</button><a href="https://github.com/trashchenkov/ipb-studio/actions/workflows/distributed-thermal.yml" target="_blank" rel="noopener noreferrer" style="color:#b5e7ff">Открыть отдельный запуск GitHub ↗</a></div>
+<p id="distributedStatus" class="statusline" role="status">Используются текущие геометрия и электрические параметры выше.</p>
+<label class="field">Скопируйте JSON в job_json через Run workflow<textarea id="distributedJson" readonly spellcheck="false" style="width:100%;min-height:140px;background:#1c3248;color:#edf8ff"></textarea></label>
+<p class="note">После завершения скачайте артефакт distributed-final-user: карты температур, JSON, отчёт и поле NPZ. Новые результаты пока не добавляются автоматически в основной список. Параметры расчёта общедоступны в репозитории.</p></details>
 <div class="card" id="faultModule"><h3>Оценка КЗ</h3><p class="note">Загружается расчётный модуль…</p></div>
 </div>
 <div class="page" id="resultsPage"><div class="row space"><div><h2>Результаты</h2><p class="muted">Выбери сохранённый расчёт. Поле и потери будут показаны только для него.</p></div><button id="toCompare">Сравнить с другим</button></div><div class="card"><h3>Выбрать расчёт</h3><p class="note">Сначала показаны расчёты, соответствующие текущему заданию: геометрии, схеме оболочек, токам, материалам и настройкам FEMM. Остальные доступны ниже. Названия сохраняются только в этом браузере.</p><div id="resultCards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(265px,1fr));gap:10px;margin:12px 0"></div><div class="controls"><button id="restoreSelectedJob">Восстановить конструкцию из расчёта</button></div><details style="margin-top:10px"><summary style="cursor:pointer;color:#abc9dc">Технический список расчётов</summary><label class="field">Расчёт<select id="resultSelect"></select></label></details><div id="resultInfo" class="note" style="margin-top:12px"></div></div>
@@ -189,7 +209,7 @@ function workflowUpdated(){const j=job(),problems=validate(j),geomMatch=resultsM
  if(currentList) selectedId=geomMatch[0].id;
  renderJobCheck();
 }
-function renderJobCheck(){const j=job(),errs=validate(j),d=j.geometry;const {air,sep}=IPBGeometry.clearances(d);
+function renderJobCheck(){if($('distributedJson').value)invalidateDistributedJob();const j=job(),errs=validate(j),d=j.geometry;const {air,sep}=IPBGeometry.clearances(d);
  $('jobCheck').innerHTML=`<div class="${errs.length?'error':'success'}"><strong>${errs.length?'Исправьте параметры':'Геометрия и базовые ограничения проходят проверку'}</strong></div><p>Минимальный воздушный зазор: <strong>${fmt(air,2)} мм</strong><br>Зазор между оболочками: <strong>${fmt(sep,2)} мм</strong><br>Частота: ${fmt(j.electrical.frequency_hz,0)} Гц · ток: ${fmt(j.electrical.phase_current_rms_A,0)} А RMS</p>${errs.map(x=>'<p class="error">'+x+'</p>').join('')}<p class="note">Это только геометрическая и формальная проверка, не расчёт электропрочности и нагрева.</p>`;
  if(j.thermal){const p=document.createElement('p');p.className='insight';p.textContent='Самосогласованный номинальный нагрев: FEMM пересчитывает потери при температурах каждой фазы до сходимости. Охлаждение: воздух '+fmt(j.thermal.ambient_C,1)+' °C; теплоотдача в зазоре / снаружи '+fmt(j.thermal.h_gap_W_m2K,1)+' / '+fmt(j.thermal.h_out_W_m2K,1)+' Вт/(м²·К). JSON содержит исходные температуры и условия охлаждения. Выполняется через GitHub Actions.';$('jobCheck').append(p);}
  if(j.materials.phase_temperatures_C){const p=document.createElement('p');p.className='note';p.textContent='Индивидуальные температуры из восстановленного задания: '+Object.entries(j.materials.phase_temperatures_C).map(([ph,t])=>ph+': проводник '+fmt(t.conductor_C,1)+' °C, оболочка '+fmt(t.shell_C,1)+' °C').join('; ')+'. Изменение поля температуры выше задаст одинаковые начальные температуры для всех фаз.';$('jobCheck').append(p);}
@@ -353,6 +373,32 @@ $('saveNewVariant').onclick=()=>{const j=job();if(validate(j).length)return;draf
 $('exportProject').onclick=exportProject;
 $('importProject').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const obj=JSON.parse(await f.text());if(obj.schema!=='ipb-studio-project-v2'||!obj.construction||validate(obj.construction).length)throw Error('Файл проекта неизвестного формата');const list=[];for(const r of obj.results||[]){const normalized=normalizeResult(recordAsResult(r));list.push(applyNormalized({...r,id:'restored-'+Date.now()+'-'+list.length,source:'Пользовательский FEMM'},normalized))}records=records.filter(r=>r.source==='Архив FEMM').concat(list);drafts=(obj.drafts||[]).filter(j=>j&&validate(j).length===0);updateDrafts();restoreJob(obj.construction);persist();refreshSelects();$('designRunInfo').textContent+=' Проект загружен из файла.';}catch(err){alert('Не удалось загрузить проект: '+err.message);}e.target.value='';};
 $('exportJob').onclick=()=>{const j=job();if(validate(j).length)return;download('ipb_femm_job.json',JSON.stringify(j,null,2));};
+
+function distributedJob(j,t){
+ if(validate(j).length||j.thermal||j.fault_case||j.electrical.fault_phasors_rms_A||j.return_path)throw Error('Требуется корректное обычное номинальное задание FEMM; вернитесь к обычному расчёту.');
+ const allowed=['schema','geometry','electrical','materials','solver'];
+ if(Object.keys(j).some(k=>!allowed.includes(k)))throw Error('Дополнительные параметры восстановленного задания не поддерживаются в распределённом нагреве.');
+ if(Object.keys(j.solver).some(k=>!['mesh_mm','outer_radius_mm','software','external_air_mesh_mm'].includes(k)))throw Error('Дополнительные параметры решателя не поддерживаются.');
+ if(!['effective_k','agrawal_circular'].includes(t.gap_model)||t.gap_model==='agrawal_circular'&&IPBGeometry.angles(j.geometry))throw Error('Корреляция Агравала доступна только для круглого проводника.');
+ for(const [k,a,b] of [['ambient_C',-100,150],['h_out_W_m2K',.000001,1000],['gap_k_W_mK',.026,1000],['pressure_atm',.000001,10],['conductor_k_W_mK',.000001,1000],['shell_k_W_mK',.000001,1000],['eps_conductor',.000001,1],['eps_shell_inner',.000001,1],['eps_shell_outer',.000001,1],['heat_air_mesh_mm',5,100]]){
+  if(!Number.isFinite(t[k])||t[k]<a||t[k]>b)throw Error('Проверьте тепловой параметр '+k);
+ }
+ return {schema:'ipb-distributed-thermal-job-v1',electromagnetic_job:copy(j),thermal:copy(t)};
+}
+$('exportDistributedJob').onclick=()=>{
+ const box=$('distributedJson');box.value='';
+ try{
+  const fields={ambient_C:'distAmbient',h_out_W_m2K:'distH',gap_k_W_mK:'distGapK',pressure_atm:'distPressure',conductor_k_W_mK:'distMetalK',shell_k_W_mK:'distShellK',eps_conductor:'distEc',eps_shell_inner:'distEi',eps_shell_outer:'distEo',heat_air_mesh_mm:'distAirMesh'};
+  const t=Object.fromEntries(Object.entries(fields).map(([k,id])=>[k,$(id).value.trim()===''?NaN:Number($(id).value)]));
+  t.gap_model=$('distGapModel').value;
+  const request=distributedJob(job(),t);
+  box.value=JSON.stringify(request,null,2);
+  download('ipb_distributed_thermal_job.json',box.value);
+  $('distributedStatus').textContent='Задание подготовлено. Скопируйте JSON ниже в отдельный запуск GitHub. Перед вычислением будет выполнена полная проверка.';
+ }catch(e){$('distributedStatus').textContent='Ошибка: '+e.message;}
+};
+function invalidateDistributedJob(){ $('distributedJson').value='';$('distributedStatus').textContent='Исходные данные изменились. Подготовьте новое задание.'; }
+for(const id of ['distAmbient','distH','distGapModel','distGapK','distPressure','distMetalK','distShellK','distEc','distEi','distEo','distAirMesh'])$(id).addEventListener('input',invalidateDistributedJob);
 
 $('copyJobGitHub').onclick=async()=>{
   trackedRunId=null;lastRuns=[];lastPublished=[];

@@ -227,3 +227,21 @@ test('four angles and arbitrary phase centers survive project restore and job ex
  assert.deepEqual(IPBGeometry.errors(job.geometry),[]);
  assert.equal(IPBGeometry.profiles(job.geometry).length,4);
 });
+
+test('distributed job export preserves arbitrary geometry and rejects old coupled/fault inputs',()=>{
+ const b=fullBrowser([]),e=b.elements;
+ // Browser fixture has no select default processing.
+ e.distGapModel.value='effective_k';
+ e.mShape.value='four_angles';e.mLayout.value='triangle';
+ e.exportDistributedJob.onclick();
+ const request=JSON.parse(b.downloads.at(-1));
+ assert.equal(request.schema,'ipb-distributed-thermal-job-v1');
+ assert.equal(request.electromagnetic_job.geometry.conductor_shape,'four_angles');
+ assert.equal(request.electromagnetic_job.geometry.phase_centers_mm.length,3);
+ assert.equal(request.thermal.gap_k_W_mK,.5);
+ const before=b.downloads.length;
+ e.distGapModel.value='agrawal_circular';e.exportDistributedJob.onclick();
+ assert.equal(b.downloads.length,before);
+ assert.match(e.distributedStatus.textContent,/только для круглого/);
+ assert.equal(e.distributedJson.value,'');
+});
