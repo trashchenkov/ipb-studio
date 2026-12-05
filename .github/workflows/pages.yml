@@ -26,6 +26,8 @@ on:
       - 'thermal_field_ui.js'
       - 'coupled-thermal-field.html'
       - 'coupled_thermal_field_ui.js'
+      - 'distributed-thermal.html'
+      - 'distributed_thermal_ui.js'
       - 'thermal-comparison.html'
       - 'thermal_comparison_ui.js'
       - 'fault.js'
@@ -36,7 +38,7 @@ on:
       - 'studies/**'
       - '.github/workflows/pages.yml'
   workflow_run:
-    workflows: ["Publish validated FEMM results", "Publish Agrawal validation study", "Publish IPB field studies", "Publish IPB force study", "Publish IPB shell connection study", "Publish IPB shell length study", "Publish IPB unequal shell study", "Publish IPB intermediate shell study", "Publish IPB metallic return study", "Publish IPB segmented return study", "Publish IPB thermal field study", "Publish IPB coupled thermal field study", "Publish IPB thermal comparison"]
+    workflows: ["Publish validated FEMM results", "Publish Agrawal validation study", "Publish IPB field studies", "Publish IPB force study", "Publish IPB shell connection study", "Publish IPB shell length study", "Publish IPB unequal shell study", "Publish IPB intermediate shell study", "Publish IPB metallic return study", "Publish IPB segmented return study", "Publish IPB thermal field study", "Publish IPB coupled thermal field study", "Publish IPB thermal comparison", "Publish IPB user-defined thermal fields"]
     types: [completed]
   workflow_dispatch:
 
@@ -87,6 +89,8 @@ jobs:
           cp thermal_field_ui.js _site/thermal_field_ui.js
           cp coupled-thermal-field.html _site/coupled-thermal-field.html
           cp coupled_thermal_field_ui.js _site/coupled_thermal_field_ui.js
+          cp distributed-thermal.html _site/distributed-thermal.html
+          cp distributed_thermal_ui.js _site/distributed_thermal_ui.js
           cp thermal-comparison.html _site/thermal-comparison.html
           cp thermal_comparison_ui.js _site/thermal_comparison_ui.js
           cp view3d.js _site/view3d.js
@@ -125,6 +129,8 @@ jobs:
           extra = site / 'thermal-field.html'
           extra.write_text(re.sub(r'(<script\b[^>]*\bsrc=")([.]/[^"?]+[.]js)(")', version_script, extra.read_text(encoding='utf-8')), encoding='utf-8')
           extra = site / 'coupled-thermal-field.html'
+          extra.write_text(re.sub(r'(<script\b[^>]*\bsrc=")([.]/[^"?]+[.]js)(")', version_script, extra.read_text(encoding='utf-8')), encoding='utf-8')
+          extra = site / 'distributed-thermal.html'
           extra.write_text(re.sub(r'(<script\b[^>]*\bsrc=")([.]/[^"?]+[.]js)(")', version_script, extra.read_text(encoding='utf-8')), encoding='utf-8')
           extra = site / 'thermal-comparison.html'
           extra.write_text(re.sub(r'(<script\b[^>]*\bsrc=")([.]/[^"?]+[.]js)(")', version_script, extra.read_text(encoding='utf-8')), encoding='utf-8')

@@ -14,9 +14,10 @@ on:
       - 'segmented-return.html'
       - 'thermal-field.html'
       - 'coupled-thermal-field.html'
+      - 'distributed-thermal.html'
       - 'thermal-comparison.html'
   workflow_run:
-    workflows: ["Publish IPB metallic return study", "Publish IPB segmented return study", "Publish IPB thermal field study", "Publish IPB coupled thermal field study", "Publish IPB thermal comparison"]
+    workflows: ["Publish IPB metallic return study", "Publish IPB segmented return study", "Publish IPB thermal field study", "Publish IPB coupled thermal field study", "Publish IPB thermal comparison", "Publish IPB user-defined thermal fields"]
     types: [completed]
 permissions:
   contents: read
@@ -47,6 +48,7 @@ jobs:
           - {label: thermal-field, script: "tests/browser-thermal-field.cjs browser/thermal-field"}
           - {label: coupled-thermal, script: "tests/browser-coupled-thermal-field.cjs browser/coupled-thermal"}
           - {label: thermal-comparison, script: "tests/browser-thermal-comparison.cjs browser/thermal-comparison"}
+          - {label: distributed-thermal, script: "tests/browser-distributed-thermal.cjs browser/distributed-thermal"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
