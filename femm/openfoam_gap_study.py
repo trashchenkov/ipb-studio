@@ -129,7 +129,7 @@ def mesh(root,xy,tri,walls):
     assert len(faces)==len(owners) and len(owners)-len(neighbours)==sum(p["count"] for p in patches.values())
     # Verify closed cells, correct face orientation and positive signed volume.
     centers=pt[np.column_stack([tri,tri+n])].mean(axis=1)
-    closure=np.zeros((N,3));volume=np.zeros(N);normals=[];lengths=[]
+    closure=np.zeros((N,3));volume=np.zeros(N);normals=[];lengths=[];distances=[]
     for k,f in enumerate(faces):
         p=pt[f];normal=np.cross(p,np.roll(p,-1,axis=0)).sum(axis=0)/2
         fc=p.mean(axis=0);i=owners[k]
@@ -139,6 +139,7 @@ def mesh(root,xy,tri,walls):
             j=neighbours[k];assert np.dot(normal,centers[j]-fc)>0
             closure[j]-=normal;volume[j]-=np.dot(normal,fc)/3
         size=np.linalg.norm(normal);normals.append(normal/size);lengths.append(size)
+        distances.append(float(np.dot(normal/size,fc-centers[i])))
     assert np.max(np.linalg.norm(closure,axis=1))<1e-10
     assert np.allclose(volume,area*DEPTH,rtol=1e-8,atol=1e-12)
     m=root/"constant/polyMesh"
@@ -151,7 +152,8 @@ def mesh(root,xy,tri,walls):
         put(m/name,header(cls,name,"constant/polyMesh")+foam_list(items))
     # Store exactly the written face order and geometry for postprocessing.
     np.savez_compressed(root/"mesh.npz",xy=xy,tri=tri,cell_area=area,
-                       face_normals=np.array(normals),face_areas=np.array(lengths),owners=np.array(owners),neighbours=np.array(neighbours))
+                       face_normals=np.array(normals),face_areas=np.array(lengths),owners=np.array(owners),neighbours=np.array(neighbours),
+                       face_owner_normal_distance=np.array(distances))
     return {"cells":N,"points_2d":n,"internal_faces":len(internal),"patches":patches,
             "area_normalized":float(area.sum()),"depth_virtual_m":DEPTH}
 
@@ -181,18 +183,8 @@ writeCompression off;
 timeFormat general;
 timePrecision 10;
 runTimeModifiable false;
-functions
-{{
-    gradTemperature
-    {{
-        type grad;
-        libs ("libfieldFunctionObjects.so");
-        field T;
-        result gradT;
-        executeControl writeTime;
-        writeControl writeTime;
-    }}
-}}
+// No function objects: distro v1912 can fail dictionary SHA1 hashing.
+// Wall-normal gradients are reconstructed from the actual written T field.
 """)
 
 def setup(root,xy,tri,walls,ra,meta,dt=.05):
@@ -285,10 +277,10 @@ def parse_value(s,key,n,components):
     assert values.size==n*components and np.all(np.isfinite(values))
     return values.reshape(n,components)
 
-def boundary_values(s,patch,n):
+def boundary_values(s,patch,n,components=3):
     m=re.search(r"(?m)^\s*"+re.escape(patch)+r"\s*\{([^{}]*)\}",s,flags=re.S)
     assert m,("Missing gradient patch",patch)
-    return parse_value(m.group(1),"value",n,3)
+    return parse_value(m.group(1),"value",n,components)
 
 def time_dirs(root):
     times=[]
@@ -299,24 +291,32 @@ def time_dirs(root):
             if t>0:times.append((t,p))
     return sorted(times)
 
+def wall_flux(root,j,T,field_text,patch):
+    """Discrete fixedValue boundary flux for an uncoupled planar wall.
+
+    The patch delta is the normal projection of face centre minus cell
+    centre. Uncoupled walls have no nonorthogonal correction. With
+    constant alpha, no wall velocity and prescribed wall temperature,
+    the discrete diffusive heat flow is proportional to (Tw-Tcell)/d_n.
+    Integrate per unit virtual depth and divide by deltaT=1 K.
+    """
+    with np.load(root/"mesh.npz",allow_pickle=False) as data:
+        fa,owners,dist=[data[k] for k in ("face_areas","owners","face_owner_normal_distance")]
+    v=j["patches"][patch];a,b=v["start"],v["start"]+v["count"]
+    wall=boundary_values(field_text,patch,v["count"],1)[:,0]-TC
+    expected=TH-TC if patch=="hot" else 0.
+    assert np.allclose(wall,expected,rtol=0,atol=1e-8)
+    assert np.all(dist[a:b]>0)
+    return float(np.dot((wall-T[owners[a:b]])/dist[a:b],fa[a:b])/DEPTH)
+
 def snapshot(root,j,t,p):
     n=j["cells"]
-    with np.load(root/"mesh.npz",allow_pickle=False) as data:
-        area,normal,fa=[data[k] for k in ("cell_area","face_normals","face_areas")]
-    T=parse_value(strip((p/"T").read_text()),"internalField",n,1)[:,0]-TC
+    with np.load(root/"mesh.npz",allow_pickle=False) as data:area=data["cell_area"]
+    field_text=strip((p/"T").read_text())
+    T=parse_value(field_text,"internalField",n,1)[:,0]-TC
     U=parse_value(strip((p/"U").read_text()),"internalField",n,3)
     assert np.max(np.abs(U[:,2]))<1e-8 and np.all(np.isfinite(T)) and np.all(np.isfinite(U))
-    gp=p/"gradT"
-    if not gp.is_file():gp=p/"grad(T)"
-    assert gp.is_file(),f"OpenFOAM did not write grad(T) in {p.name}"
-    gradient=strip(gp.read_text())
-    def flux(k):
-        v=j["patches"][k];a,b=v["start"],v["start"]+v["count"]
-        g=boundary_values(gradient,k,v["count"])
-        # Integral of OpenFOAM wall gradient along outward fluid normal.
-        # Virtual depth divides out, deltaT=1; hot positive, cold negative.
-        return float(np.sum(np.einsum("ij,ij->i",g,normal[a:b])*fa[a:b])/DEPTH)
-    hot,cold=flux("hot"),-flux("cold")
+    hot,cold=wall_flux(root,j,T,field_text,"hot"),-wall_flux(root,j,T,field_text,"cold")
     assert hot>0 and cold>0 and math.isfinite(hot+cold)
     return {"time_freefall":t,"hot_flux":hot,"cold_flux":cold,
             "balance_relative":abs(hot-cold)/max(hot,cold),
@@ -365,8 +365,7 @@ def run(name,root,out,dt=.05,smoke=False):
     s=command(root,["checkMesh"],"checkMesh.log")
     assert "Mesh OK." in s and "Failed" not in s
     if smoke:
-        # A real short transient also checks that the gradient function
-        # object produces readable patch data, not only dictionary parsing.
+        # A real short transient checks field output and boundary fluxes.
         control(root,10,dt);command(root,[SOLVER],"smoke.log")
         times=time_dirs(root);assert times and abs(times[-1][0]-10)<1e-8
         a,_,_=snapshot(root,j,*times[-1]);print("Smoke snapshot",a,flush=True)
@@ -410,7 +409,7 @@ def summary(root,out):
           "all_benchmarks_passed":all(r.get("benchmark_passed",False) for r in rows[:2]),
           "limitations":["virtual dimensional parameters reproduce Ra and Pr only",
                          "laminar 2D unsteady Boussinesq, isothermal walls; no CHT, no radiation, no full-scale or FEMM feedback",
-                         "cell-centred FV; wall heat flux from solver gradient field; 3 last snapshots screen, not a proof of stability",
+                         "cell-centred FV; discrete wall heat flux reconstructed from actual T and mesh; 3 last snapshots screen, not a proof of stability",
                          "non-converged/bounds-failed results retained as diagnostics, not accepted coefficients"]}
     out.mkdir(parents=True,exist_ok=True);gs.dump(out/"study.json",data)
     lines=["# OpenFOAM independent gap-convection pilot","",

@@ -25,6 +25,19 @@ class OpenFoamTests(unittest.TestCase):
                 neigh=raw["neighbours"];own=raw["owners"][:len(neigh)]
             self.assertEqual(list(zip(own,neigh)),sorted(zip(own,neigh)))
             self.assertTrue(np.all(own<neigh))
+    def test_linear_wall_flux(self):
+        import numpy as np
+        import openfoam_gap_study as m
+        import gap_flow as gf
+        xy,tri=gf.cavity_mesh(4);e=gf.boundary_edges(tri)
+        hot=np.all(xy[e,0]==0,axis=1);cold=np.all(xy[e,0]==1,axis=1)
+        walls={"hot":e[hot],"cold":e[cold],"insulated":e[~(hot|cold)]}
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/"case";j=m.setup(p,xy,tri,walls,1000.,{"kind":"test"})
+            T=1-xy[tri,0].mean(axis=1)
+            text="hot\n{type fixedValue; value uniform 301;}\ncold\n{type fixedValue; value uniform 300;}"
+            self.assertAlmostEqual(m.wall_flux(p,j,T,text,"hot"),1.,places=10)
+            self.assertAlmostEqual(m.wall_flux(p,j,T,text,"cold"),-1.,places=10)
     def test_ascii_field_parser(self):
         import numpy as np
         import openfoam_gap_study as m
