@@ -1,0 +1,78 @@
+name: IPB OpenFOAM topology and independent flux checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'femm/openfoam_topology_study.py'
+      - 'tests/test_openfoam_topology_study.py'
+      - '.github/workflows/openfoam-topology.yml'
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 triangle==20250106
+      - run: python -m unittest discover -s tests -p 'test_openfoam_topology_study.py' -v
+  solve:
+    needs: preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        case: [cavity-tri40-repeat, cavity-tri40-corrected, cavity-tri40-ls-corrected, cavity-quad40, ring-conduction, ring-coarse, ring-fine, angles-quad-coarse, angles-quad-fine]
+    env:
+      IPB_OPENFOAM_VERSION: '2512'
+      OPENBLAS_NUM_THREADS: '1'
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: bash .github/scripts/openfoam-v2512.sh
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 triangle==20250106 matplotlib==3.10.7
+      - name: Independent topology control
+        run: python femm/openfoam_topology_study.py run --case ${{ matrix.case }} --root case --out report
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: topology-raw-${{ matrix.case }}
+          path: case/
+          if-no-files-found: warn
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: topology-${{ matrix.case }}
+          path: report/
+          if-no-files-found: warn
+          retention-days: 30
+  summarize:
+    needs: solve
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: topology-*
+          path: cases
+      - run: |
+          python femm/openfoam_topology_study.py summarize --root cases --out summary
+          cat summary/REPORT.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: topology-summary
+          path: summary/
+          retention-days: 30
