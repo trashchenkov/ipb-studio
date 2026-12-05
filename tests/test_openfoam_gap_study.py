@@ -21,6 +21,10 @@ class OpenFoamTests(unittest.TestCase):
             self.assertEqual(j["patches"]["frontAndBack"]["count"],16)
             self.assertAlmostEqual(j["area_normalized"],1.)
             self.assertTrue((p/"constant/polyMesh/neighbour").is_file())
+            with np.load(p/"mesh.npz",allow_pickle=False) as raw:
+                neigh=raw["neighbours"];own=raw["owners"][:len(neigh)]
+            self.assertEqual(list(zip(own,neigh)),sorted(zip(own,neigh)))
+            self.assertTrue(np.all(own<neigh))
     def test_ascii_field_parser(self):
         import numpy as np
         import openfoam_gap_study as m

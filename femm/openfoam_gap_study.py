@@ -117,6 +117,8 @@ def mesh(root,xy,tri,walls):
             else:sides[key]=(f,i)
     assert set(sides)==set(marks),"Lost boundary, non-manifold or spurious edge"
     for key,(f,i) in sides.items():boundary[marks[key]].append((f,i))
+    # OpenFOAM LDU addressing requires upper-triangular face ordering.
+    internal.sort(key=lambda entry:(entry[1],entry[2]))
     faces=[f for f,_,_ in internal];owners=[i for _,i,_ in internal];neighbours=[j for _,_,j in internal]
     patches={};entries=[]
     for k,items in boundary.items():
@@ -149,7 +151,7 @@ def mesh(root,xy,tri,walls):
         put(m/name,header(cls,name,"constant/polyMesh")+foam_list(items))
     # Store exactly the written face order and geometry for postprocessing.
     np.savez_compressed(root/"mesh.npz",xy=xy,tri=tri,cell_area=area,
-                       face_normals=np.array(normals),face_areas=np.array(lengths),owners=np.array(owners))
+                       face_normals=np.array(normals),face_areas=np.array(lengths),owners=np.array(owners),neighbours=np.array(neighbours))
     return {"cells":N,"points_2d":n,"internal_faces":len(internal),"patches":patches,
             "area_normalized":float(area.sum()),"depth_virtual_m":DEPTH}
 
@@ -363,7 +365,11 @@ def run(name,root,out,dt=.05,smoke=False):
     s=command(root,["checkMesh"],"checkMesh.log")
     assert "Mesh OK." in s and "Failed" not in s
     if smoke:
-        control(root,1,dt);command(root,[SOLVER,"-dry-run"],"smoke.log")
+        # A real short transient also checks that the gradient function
+        # object produces readable patch data, not only dictionary parsing.
+        control(root,10,dt);command(root,[SOLVER],"smoke.log")
+        times=time_dirs(root);assert times and abs(times[-1][0]-10)<1e-8
+        a,_,_=snapshot(root,j,*times[-1]);print("Smoke snapshot",a,flush=True)
         return
     for end in (120,240,360):
         control(root,end,dt)
