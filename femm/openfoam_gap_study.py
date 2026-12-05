@@ -85,7 +85,7 @@ def planar_case(name):
         if shape=="circular":meta["analytic_conduction_flux"]=2*math.pi/math.log(ro/ri)
     return xy,tri,walls,ra,meta
 
-def mesh(root,xy,tri,walls):
+def mesh(root,xy,tri,walls,split_axial=False):
     """Write OpenFOAM polyMesh directly, one prism per planar triangle.
 
     Face ordering: all internal faces first, then contiguous patches.
@@ -107,9 +107,11 @@ def mesh(root,xy,tri,walls):
             key=tuple(sorted(map(int,e)));assert key not in marks;marks[key]=k
     n=len(xy);N=len(tri)
     pt=np.vstack([np.column_stack([xy,np.zeros(n)]),np.column_stack([xy,np.full(n,DEPTH)])])
-    sides={};internal=[];boundary={k:[] for k in (*walls,"frontAndBack")}
+    axial=("front","back") if split_axial else ("frontAndBack",)
+    sides={};internal=[];boundary={k:[] for k in (*walls,*axial)}
     for i,cell in enumerate(tri):
-        boundary["frontAndBack"].extend([(cell[::-1].tolist(),i),((cell+n).tolist(),i)])
+        boundary[axial[0]].append((cell[::-1].tolist(),i))
+        boundary[axial[-1]].append(((cell+n).tolist(),i))
         for u,v in zip(cell,np.roll(cell,-1)):
             key=tuple(sorted((int(u),int(v))));f=[u,v,v+n,u+n]
             if key in sides:
@@ -126,12 +128,15 @@ def mesh(root,xy,tri,walls):
     patches={};entries=[]
     for k,items in boundary.items():
         start=len(faces);faces.extend(f for f,_ in items);owners.extend(i for _,i in items)
-        typ="empty" if k=="frontAndBack" else "wall"
+        typ="empty" if k in axial else "wall"
         entries.append(f"{k}\n{{\n    type {typ};\n    nFaces {len(items)};\n    startFace {start};\n}}")
         patches[k]={"start":start,"count":len(items)}
     assert len(faces)==len(owners) and len(owners)-len(neighbours)==sum(p["count"] for p in patches.values())
     # Verify closed cells, correct face orientation and positive signed volume.
-    centers=pt[np.column_stack([tri,tri+n])].mean(axis=1)
+    p=xy[tri];nxt=np.roll(p,-1,axis=1)
+    cross=p[:,:,0]*nxt[:,:,1]-p[:,:,1]*nxt[:,:,0]
+    centroid=np.sum((p+nxt)*cross[:,:,None],axis=1)/(3*cross.sum(axis=1)[:,None])
+    centers=np.column_stack([centroid,np.full(N,DEPTH/2)])
     closure=np.zeros((N,3));volume=np.zeros(N);normals=[];lengths=[];distances=[]
     for k,f in enumerate(faces):
         p=pt[f];normal=np.cross(p,np.roll(p,-1,axis=0)).sum(axis=0)/2
@@ -156,14 +161,14 @@ def mesh(root,xy,tri,walls):
     # Store exactly the written face order and geometry for postprocessing.
     np.savez_compressed(root/"mesh.npz",xy=xy,tri=tri,cell_area=area,
                        face_normals=np.array(normals),face_areas=np.array(lengths),owners=np.array(owners),neighbours=np.array(neighbours),
-                       face_owner_normal_distance=np.array(distances))
+                       face_owner_normal_distance=np.array(distances),cell_centers=centers)
     return {"cells":N,"points_2d":n,"internal_faces":len(internal),"patches":patches,
             "area_normalized":float(area.sum()),"depth_virtual_m":DEPTH}
 
 def field(root,name,cls,dim,initial,patches,conditions):
     b=[]
     for k in patches:
-        v="type empty;" if k=="frontAndBack" else conditions(k)
+        v="type empty;" if k in ("frontAndBack","front","back") else conditions(k)
         b.append(k+"\n{\n"+v+"\n}\n")
     put(root/"0"/name,header(cls,name,"0")+f"dimensions {dim};\ninternalField uniform {initial};\nboundaryField\n{{\n"+"".join(b)+"}\n")
 
@@ -190,9 +195,9 @@ runTimeModifiable false;
 // Wall-normal gradients are reconstructed from the actual written T field.
 """)
 
-def setup(root,xy,tri,walls,ra,meta,dt=.05):
+def setup(root,xy,tri,walls,ra,meta,dt=.05,split_axial=False):
     root.mkdir(parents=True,exist_ok=False)
-    m=mesh(root,xy,tri,walls);nu=math.sqrt(PR/ra);alpha=nu/PR
+    m=mesh(root,xy,tri,walls,split_axial=split_axial);nu=math.sqrt(PR/ra);alpha=nu/PR
     j={"schema":"ipb-openfoam-gap-job-v1","solver":SOLVER,"Ra":ra,"Pr":PR,
        "nu_virtual_m2_s":nu,"alpha_virtual_m2_s":alpha,"g_virtual_m_s2":GRAVITY,"beta_virtual_per_K":BETA,
        "cold_virtual_K":TC,"hot_virtual_K":TH,"reference_length_virtual_m":1.,

@@ -1,0 +1,46 @@
+name: IPB OpenFOAM mesh and algorithm diagnostics
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'femm/openfoam_gap_diagnostics.py'
+      - '.github/workflows/openfoam-diagnostics.yml'
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      FOAM_ETC: /usr/share/openfoam/etc
+      WM_PROJECT_DIR: /usr/share/openfoam
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends openfoam
+          dpkg-query -W openfoam libopenfoam
+          test "$(dpkg-query -W -f='${Version}' openfoam | cut -d. -f1)" = 1912
+          command -v buoyantBoussinesqPimpleFoam
+          command -v buoyantBoussinesqSimpleFoam
+          python -m pip install numpy==2.2.6 scipy==1.15.3 triangle==20250106
+      - name: Verify mesh geometry and field reader
+        run: python -m unittest discover -s tests -p 'test_openfoam_gap_study.py' -v
+      - name: Compare isolated diagnostic cases
+        run: |
+          python femm/openfoam_gap_diagnostics.py --root diagnostics --out report
+          cat report/REPORT.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: openfoam-diagnostics
+          path: |
+            diagnostics/
+            report/
+          if-no-files-found: ignore
+          retention-days: 30

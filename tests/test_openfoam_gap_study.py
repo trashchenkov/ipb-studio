@@ -45,6 +45,24 @@ class OpenFoamTests(unittest.TestCase):
             text="hot\n{type fixedValue; value uniform 301;}\ncold\n{type fixedValue; value uniform 300;}"
             self.assertAlmostEqual(m.wall_flux(p,j,T,text,"hot"),1.,places=10)
             self.assertAlmostEqual(m.wall_flux(p,j,T,text,"cold"),-1.,places=10)
+    def test_quad_conversion_and_split_axial(self):
+        import numpy as np
+        import openfoam_gap_study as m
+        import openfoam_gap_diagnostics as d
+        xy,tri,walls=d.cavity(4)
+        a,b,c=d.quadrangulate(xy,tri,walls)
+        self.assertEqual(len(b),3*len(tri))
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp)/"case";j=m.setup(p,a,b,c,1000.,{"kind":"test"},split_axial=True)
+            self.assertAlmostEqual(j["area_normalized"],1.)
+            self.assertEqual(j["patches"]["front"]["count"],len(b))
+            self.assertEqual(j["patches"]["back"]["count"],len(b))
+            with np.load(p/"mesh.npz") as data:
+                T=1-data["cell_centers"][:,0]
+                np.testing.assert_allclose(np.dot(T,data["cell_area"]),.5,atol=1e-12)
+            txt="hot\n{type fixedValue; value uniform 301;}\ncold\n{type fixedValue; value uniform 300;}"
+            self.assertAlmostEqual(m.wall_flux(p,j,T,txt,"hot"),1.,places=10)
+            self.assertAlmostEqual(m.wall_flux(p,j,T,txt,"cold"),-1.,places=10)
     def test_ascii_field_parser(self):
         import numpy as np
         import openfoam_gap_study as m
