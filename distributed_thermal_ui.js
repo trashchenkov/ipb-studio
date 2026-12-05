@@ -93,9 +93,9 @@ function mount(doc){
   if(!entries.length){status.textContent='Проверенных пользовательских расчётов пока нет.';return;}
   for(const side of ['A','B'])for(const e of entries){const opt=el('option',label(e),$('dist'+side));opt.value=e.id;}
   $('distB').value=entries[Math.min(1,entries.length-1)].id;
-  async function refresh(){const token=++generation;status.textContent='Загрузка выбранных полей…';content.hidden=true;
-   // The selectors remain visible after first successful load. Keep them
-   // available during subsequent fetches so a slow request cannot trap UI.
+  async function refresh(){const token=++generation;status.textContent='Загрузка выбранных полей…';
+   // Keep selectors available but clear stale displayed results during fetch.
+   $('distViewA').replaceChildren();$('distViewB').replaceChildren();$('distCompare').replaceChildren();$('distCompareNote').textContent='';
    try{
     const a=entries.find(e=>e.id===$('distA').value),b=entries.find(e=>e.id===$('distB').value);
     const [p,q]=await Promise.all([load(a),load(b)]);if(token!==generation)return;

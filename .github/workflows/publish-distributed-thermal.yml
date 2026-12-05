@@ -52,9 +52,10 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" > run-meta.json
           python - <<'PY'
           import os,sys
+          from pathlib import Path
           sys.path.insert(0,"femm")
           import publish_distributed_thermal as p
-          p.check_run(p.gs.read("run-meta.json"),os.environ["GITHUB_REPOSITORY"])
+          p.check_run(p.gs.read(Path("run-meta.json")),os.environ["GITHUB_REPOSITORY"])
           PY
           mkdir -p _distributed
           gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name distributed-inputs --dir _distributed/inputs
@@ -63,7 +64,7 @@ jobs:
           from pathlib import Path
           sys.path.insert(0,"femm")
           import publish_distributed_thermal as p
-          print("\n".join(p.expected_cases(p.gs.read("run-meta.json"),Path("_distributed"))))
+          print("\n".join(p.expected_cases(p.gs.read(Path("run-meta.json")),Path("_distributed"))))
           PY
           while IFS= read -r name; do
             gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name "distributed-final-$name" --dir "_distributed/final-$name"
