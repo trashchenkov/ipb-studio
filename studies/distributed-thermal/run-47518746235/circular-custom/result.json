@@ -1,0 +1,1311 @@
+{
+  "schema": "ipb-distributed-thermal-publication-v1",
+  "provenance": {
+    "id": "run-47518746235/circular-custom",
+    "path": "run-47518746235/circular-custom/result.json",
+    "case": "circular-custom",
+    "run_id": 47518746235,
+    "source_commit_sha": "e10f47baef3c3e68687c9ee184d3bb9980530813",
+    "created_at": "2026-12-05T12:16:17Z",
+    "shape": "circular",
+    "mode": "isolated",
+    "current_rms_A": 8000,
+    "frequency_hz": 60,
+    "run_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/47518746235",
+    "final_field_replay_max_K": 3.751665644813329e-12,
+    "verification": "raw electromagnetic outputs, complete iteration history and final thermal field replay"
+  },
+  "result": {
+    "schema": "ipb-distributed-thermal-result-v1",
+    "requested_job": {
+      "schema": "ipb-distributed-thermal-job-v1",
+      "electromagnetic_job": {
+        "schema": "ipb-femm-job-v1",
+        "geometry": {
+          "conductor_outer_diameter_mm": 713.625,
+          "conductor_wall_mm": 8.175,
+          "shell_outer_diameter_mm": 1123.9499999999998,
+          "shell_wall_mm": 5.1450000000000005,
+          "phase_pitch_mm": 1295.4,
+          "display_length_m": 8,
+          "phase_centers_mm": [
+            [
+              -2000,
+              -1000
+            ],
+            [
+              0,
+              600
+            ],
+            [
+              2100,
+              -500
+            ]
+          ]
+        },
+        "electrical": {
+          "frequency_hz": 60,
+          "phase_current_rms_A": 8000,
+          "mode": "isolated"
+        },
+        "materials": {
+          "rho20_ohm_m": 2.826e-08,
+          "alpha_per_K": 0.00403,
+          "conductor_C": 60,
+          "shell_C": 45
+        },
+        "solver": {
+          "mesh_mm": 4,
+          "outer_radius_mm": 12000,
+          "software": "FEMM 4.2"
+        }
+      },
+      "thermal": {
+        "ambient_C": 35,
+        "gap_model": "effective_k",
+        "gap_k_W_mK": 0.35,
+        "h_out_W_m2K": 8
+      }
+    },
+    "settings": {
+      "ambient_C": 35,
+      "conductor_k_W_mK": 200.0,
+      "shell_k_W_mK": 200.0,
+      "cavity_k_W_mK": 0.026,
+      "gap_model": "effective_k",
+      "gap_k_W_mK": 0.35,
+      "pressure_atm": 1.0,
+      "h_out_W_m2K": 8,
+      "eps_conductor": 0.3,
+      "eps_shell_inner": 0.3,
+      "eps_shell_outer": 0.65,
+      "heat_air_mesh_mm": 35.0,
+      "temperature_tolerance_K": 0.05,
+      "loss_relative_tolerance": 0.001,
+      "gap_relative_tolerance": 0.002,
+      "relaxation": 0.85,
+      "max_iterations": 12
+    },
+    "final_job": {
+      "schema": "ipb-femm-job-v1",
+      "geometry": {
+        "conductor_outer_diameter_mm": 713.625,
+        "conductor_wall_mm": 8.175,
+        "shell_outer_diameter_mm": 1123.9499999999998,
+        "shell_wall_mm": 5.1450000000000005,
+        "phase_pitch_mm": 1295.4,
+        "display_length_m": 8,
+        "phase_centers_mm": [
+          [
+            -2000,
+            -1000
+          ],
+          [
+            0,
+            600
+          ],
+          [
+            2100,
+            -500
+          ]
+        ]
+      },
+      "electrical": {
+        "frequency_hz": 60,
+        "phase_current_rms_A": 8000,
+        "mode": "isolated"
+      },
+      "materials": {
+        "rho20_ohm_m": 2.826e-08,
+        "alpha_per_K": 0.00403,
+        "conductor_C": 60,
+        "shell_C": 45,
+        "phase_temperatures_C": {
+          "A": {
+            "conductor_C": 51.709970365508184,
+            "shell_C": 37.8812714747503
+          },
+          "B": {
+            "conductor_C": 52.1457200586836,
+            "shell_C": 38.32341885037743
+          },
+          "C": {
+            "conductor_C": 51.752008223575004,
+            "shell_C": 37.923076250419925
+          }
+        }
+      },
+      "solver": {
+        "mesh_mm": 4,
+        "outer_radius_mm": 12000,
+        "software": "FEMM 4.2",
+        "heat_field_export": true,
+        "heat_air_mesh_mm": 35.0
+      },
+      "require_circuit_diagnostics": true
+    },
+    "converged": true,
+    "history": [
+      {
+        "iteration": 1,
+        "input_temperatures_C": {
+          "A": {
+            "conductor_C": 60,
+            "shell_C": 45
+          },
+          "B": {
+            "conductor_C": 60,
+            "shell_C": 45
+          },
+          "C": {
+            "conductor_C": 60,
+            "shell_C": 45
+          }
+        },
+        "computed_temperatures_C": {
+          "A": {
+            "conductor_C": 52.15480987171468,
+            "shell_C": 37.95527299263906
+          },
+          "B": {
+            "conductor_C": 52.57703120713815,
+            "shell_C": 38.404011613604
+          },
+          "C": {
+            "conductor_C": 52.195474744771154,
+            "shell_C": 37.99766692404609
+          }
+        },
+        "temperature_residual_K": 7.845190128285317,
+        "loss_relative_change": null,
+        "gap_k_relative_residual": 0.0,
+        "total_loss_W_per_m": 408.92732395127183,
+        "regions": [
+          {
+            "phase": "A",
+            "region": "main",
+            "group": 1,
+            "FEMM_loss_W_per_m": 118.3860345,
+            "mapped_loss_W_per_m": 118.38603450310077,
+            "J_formula_loss_W_per_m": 118.38603450310077,
+            "loss_mapping_relative_error": 2.6192110329936315e-11,
+            "J_formula_relative_error": 0.0,
+            "min_C": 52.077797834441625,
+            "mean_C": 52.15480987171468,
+            "max_C": 52.24805576145833,
+            "span_K": 0.1702579270167064,
+            "area_mm2": 18109.456362642206
+          },
+          {
+            "phase": "A",
+            "region": "shell",
+            "group": 11,
+            "FEMM_loss_W_per_m": 10.72777752,
+            "mapped_loss_W_per_m": 10.727777516263874,
+            "J_formula_loss_W_per_m": 10.727777516263881,
+            "loss_mapping_relative_error": 3.482665508505303e-10,
+            "J_formula_relative_error": 6.623391794646003e-16,
+            "min_C": 37.86556438637393,
+            "mean_C": 37.95527299263906,
+            "max_C": 38.159407871157754,
+            "span_K": 0.29384348478382094,
+            "area_mm2": 18075.53630417941
+          },
+          {
+            "phase": "B",
+            "region": "main",
+            "group": 2,
+            "FEMM_loss_W_per_m": 118.3704318,
+            "mapped_loss_W_per_m": 118.37043184462443,
+            "J_formula_loss_W_per_m": 118.37043184462443,
+            "loss_mapping_relative_error": 3.7698965795917874e-10,
+            "J_formula_relative_error": 0.0,
+            "min_C": 52.36418554212615,
+            "mean_C": 52.57703120713815,
+            "max_C": 52.81847035278494,
+            "span_K": 0.4542848106587911,
+            "area_mm2": 18109.45636264206
+          },
+          {
+            "phase": "B",
+            "region": "shell",
+            "group": 12,
+            "FEMM_loss_W_per_m": 30.46721923,
+            "mapped_loss_W_per_m": 30.46721922777154,
+            "J_formula_loss_W_per_m": 30.46721922777154,
+            "loss_mapping_relative_error": 7.31429066265227e-11,
+            "J_formula_relative_error": 0.0,
+            "min_C": 38.07466888413916,
+            "mean_C": 38.404011613604,
+            "max_C": 38.78178031029228,
+            "span_K": 0.7071114261531193,
+            "area_mm2": 18075.53630417927
+          },
+          {
+            "phase": "C",
+            "region": "main",
+            "group": 3,
+            "FEMM_loss_W_per_m": 118.3910059,
+            "mapped_loss_W_per_m": 118.39100585677832,
+            "J_formula_loss_W_per_m": 118.39100585677829,
+            "loss_mapping_relative_error": 3.650756643146717e-10,
+            "J_formula_relative_error": 2.4006645796038536e-16,
+            "min_C": 52.13559814052935,
+            "mean_C": 52.195474744771154,
+            "max_C": 52.25038668709128,
+            "span_K": 0.11478854656192539,
+            "area_mm2": 18109.456362642002
+          },
+          {
+            "phase": "C",
+            "region": "shell",
+            "group": 13,
+            "FEMM_loss_W_per_m": 12.584855,
+            "mapped_loss_W_per_m": 12.584855002732908,
+            "J_formula_loss_W_per_m": 12.584855002732908,
+            "loss_mapping_relative_error": 2.1715856163664428e-10,
+            "J_formula_relative_error": 0.0,
+            "min_C": 37.88700143261866,
+            "mean_C": 37.99766692404609,
+            "max_C": 38.247387191606975,
+            "span_K": 0.3603857589883148,
+            "area_mm2": 18075.536304179477
+          }
+        ],
+        "phase_heat_balance": [
+          {
+            "phase": "A",
+            "source_W_per_m": 129.11381201936464,
+            "outer_convection_W_per_m": 83.45795151302143,
+            "outer_radiation_W_per_m": 45.65586050635534,
+            "relative_residual": 9.399513295264126e-14
+          },
+          {
+            "phase": "B",
+            "source_W_per_m": 148.837651072396,
+            "outer_convection_W_per_m": 96.13115146501133,
+            "outer_radiation_W_per_m": 52.70649960747953,
+            "relative_residual": 6.374171145212586e-13
+          },
+          {
+            "phase": "C",
+            "source_W_per_m": 130.97586085951124,
+            "outer_convection_W_per_m": 84.65523349880598,
+            "outer_radiation_W_per_m": 46.32062736067536,
+            "relative_residual": 2.28283579314331e-13
+          }
+        ],
+        "gap_k_W_mK_by_phase": {
+          "A": 0.35,
+          "B": 0.35,
+          "C": 0.35
+        },
+        "mesh": {
+          "nodes": 55794,
+          "triangles": 105830,
+          "outer_edges": 5752
+        },
+        "thermal_newton_iterations": 5,
+        "nodal_residual_W_per_m": 4.8889642334515315e-12,
+        "radiation": {
+          "labels": [
+            "A-main",
+            "A-shell_inner",
+            "B-main",
+            "B-shell_inner",
+            "C-main",
+            "C-shell_inner"
+          ],
+          "lengths_m": [
+            2.241662968344716,
+            3.498266430305526,
+            2.2416629683447145,
+            3.4982664303055313,
+            2.241662968344717,
+            3.498266430305521
+          ],
+          "view_factors_by_phase": [
+            [
+              [
+                0.0,
+                1.0
+              ],
+              [
+                0.6407925219546349,
+                0.3592074780453651
+              ]
+            ],
+            [
+              [
+                0.0,
+                1.0
+              ],
+              [
+                0.6407925219546334,
+                0.35920747804536657
+              ]
+            ],
+            [
+              [
+                0.0,
+                1.0
+              ],
+              [
+                0.6407925219546361,
+                0.3592074780453639
+              ]
+            ]
+          ],
+          "raw_reciprocity_error": 0.0,
+          "max_view_factor_correction": 0.0,
+          "groups_per_phase": 2,
+          "surface_mean_C": [
+            52.154145701577434,
+            37.95572163041552,
+            52.57636667032833,
+            38.404485536217095,
+            52.194810550267306,
+            37.99811796115938
+          ],
+          "net_outgoing_W_per_m": [
+            48.19537513983769,
+            -48.19537513983769,
+            48.302901972840765,
+            -48.302901972840765,
+            48.20835651319331,
+            -48.20835651319331
+          ]
+        }
+      },
+      {
+        "iteration": 2,
+        "input_temperatures_C": {
+          "A": {
+            "conductor_C": 53.33158839095748,
+            "shell_C": 39.0119820437432
+          },
+          "B": {
+            "conductor_C": 53.69047652606743,
+            "shell_C": 39.3934098715634
+          },
+          "C": {
+            "conductor_C": 53.36615353305548,
+            "shell_C": 39.048016885439175
+          }
+        },
+        "computed_temperatures_C": {
+          "A": {
+            "conductor_C": 51.787388020391816,
+            "shell_C": 37.89163712316146
+          },
+          "B": {
+            "conductor_C": 52.22094889176856,
+            "shell_C": 38.33491080338168
+          },
+          "C": {
+            "conductor_C": 51.829199737114784,
+            "shell_C": 37.93354156222858
+          }
+        },
+        "temperature_residual_K": 1.5442003705656617,
+        "loss_relative_change": 0.022211072352852468,
+        "gap_k_relative_residual": 0.0,
+        "total_loss_W_per_m": 400.2786034424616,
+        "regions": [
+          {
+            "phase": "A",
+            "region": "main",
+            "group": 1,
+            "FEMM_loss_W_per_m": 115.7565537,
+            "mapped_loss_W_per_m": 115.75655372518511,
+            "J_formula_loss_W_per_m": 115.75655372518511,
+            "loss_mapping_relative_error": 2.1756967886253836e-10,
+            "J_formula_relative_error": 0.0,
+            "min_C": 51.71389938436178,
+            "mean_C": 51.787388020391816,
+            "max_C": 51.87642082270709,
+            "span_K": 0.1625214383453084,
+            "area_mm2": 18109.456362642206
+          },
+          {
+            "phase": "A",
+            "region": "shell",
+            "group": 11,
+            "FEMM_loss_W_per_m": 10.56323643,
+            "mapped_loss_W_per_m": 10.563236434224619,
+            "J_formula_loss_W_per_m": 10.563236434224619,
+            "loss_mapping_relative_error": 3.999360333305355e-10,
+            "J_formula_relative_error": 0.0,
+            "min_C": 37.803718030860004,
+            "mean_C": 37.89163712316146,
+            "max_C": 38.09172313733583,
+            "span_K": 0.2880051064758291,
+            "area_mm2": 18075.53630417941
+          },
+          {
+            "phase": "B",
+            "region": "main",
+            "group": 2,
+            "FEMM_loss_W_per_m": 115.8780611,
+            "mapped_loss_W_per_m": 115.87806113223343,
+            "J_formula_loss_W_per_m": 115.87806113223343,
+            "loss_mapping_relative_error": 2.7816680604818804e-10,
+            "J_formula_relative_error": 0.0,
+            "min_C": 52.01675459595932,
+            "mean_C": 52.22094889176856,
+            "max_C": 52.45285724394093,
+            "span_K": 0.43610264798161325,
+            "area_mm2": 18109.45636264206
+          },
+          {
+            "phase": "B",
+            "region": "shell",
+            "group": 12,
+            "FEMM_loss_W_per_m": 29.92082344,
+            "mapped_loss_W_per_m": 29.92082343900556,
+            "J_formula_loss_W_per_m": 29.92082343900556,
+            "loss_mapping_relative_error": 3.323571919159215e-11,
+            "J_formula_relative_error": 0.0,
+            "min_C": 38.011849956829224,
+            "mean_C": 38.33491080338168,
+            "max_C": 38.70497742508707,
+            "span_K": 0.693127468257849,
+            "area_mm2": 18075.53630417927
+          },
+          {
+            "phase": "C",
+            "region": "main",
+            "group": 3,
+            "FEMM_loss_W_per_m": 115.774882,
+            "mapped_loss_W_per_m": 115.77488195327865,
+            "J_formula_loss_W_per_m": 115.77488195327865,
+            "loss_mapping_relative_error": 4.035534572760616e-10,
+            "J_formula_relative_error": 0.0,
+            "min_C": 51.77172959193239,
+            "mean_C": 51.829199737114784,
+            "max_C": 51.881913680819395,
+            "span_K": 0.11018408888700293,
+            "area_mm2": 18109.456362642002
+          },
+          {
+            "phase": "C",
+            "region": "shell",
+            "group": 13,
+            "FEMM_loss_W_per_m": 12.38504676,
+            "mapped_loss_W_per_m": 12.38504675853423,
+            "J_formula_loss_W_per_m": 12.38504675853423,
+            "loss_mapping_relative_error": 1.1834995508852755e-10,
+            "J_formula_relative_error": 0.0,
+            "min_C": 37.82509522155086,
+            "mean_C": 37.93354156222858,
+            "max_C": 38.178555867543835,
+            "span_K": 0.3534606459929748,
+            "area_mm2": 18075.536304179477
+          }
+        ],
+        "phase_heat_balance": [
+          {
+            "phase": "A",
+            "source_W_per_m": 126.31979015940976,
+            "outer_convection_W_per_m": 81.66085649277215,
+            "outer_radiation_W_per_m": 44.65893366669057,
+            "relative_residual": 4.192839099615343e-13
+          },
+          {
+            "phase": "B",
+            "source_W_per_m": 145.798884571239,
+            "outer_convection_W_per_m": 94.17971183942988,
+            "outer_radiation_W_per_m": 51.61917273196106,
+            "relative_residual": 1.0421373185519744e-12
+          },
+          {
+            "phase": "C",
+            "source_W_per_m": 128.15992871181285,
+            "outer_convection_W_per_m": 82.8443138614524,
+            "outer_radiation_W_per_m": 45.31561485030865,
+            "relative_residual": 4.0428218720482776e-13
+          }
+        ],
+        "gap_k_W_mK_by_phase": {
+          "A": 0.35,
+          "B": 0.35,
+          "C": 0.35
+        },
+        "mesh": {
+          "nodes": 55794,
+          "triangles": 105830,
+          "outer_edges": 5752
+        },
+        "thermal_newton_iterations": 5,
+        "nodal_residual_W_per_m": 4.3477443867345755e-12,
+        "radiation": {
+          "labels": [
+            "A-main",
+            "A-shell_inner",
+            "B-main",
+            "B-shell_inner",
+            "C-main",
+            "C-shell_inner"
+          ],
+          "lengths_m": [
+            2.241662968344716,
+            3.498266430305526,
+            2.2416629683447145,
+            3.4982664303055313,
+            2.241662968344717,
+            3.498266430305521
+          ],
+          "view_factors_by_phase": [
+            [
+              [
+                0.0,
+                1.0
+              ],
+              [
+                0.6407925219546349,
+                0.3592074780453651
+              ]
+            ],
+            [
+              [
+                0.0,
+                1.0
+              ],
+              [
+                0.6407925219546334,
+                0.35920747804536657
+              ]
+            ],
+            [
+              [
+                0.0,
+                1.0
+              ],
+              [
+                0.6407925219546361,
+                0.3592074780453639
+              ]
+            ]
+          ],
+          "raw_reciprocity_error": 0.0,
+          "max_view_factor_correction": 0.0,
+          "groups_per_phase": 2,
+          "surface_mean_C": [
+            51.78673909327159,
+            37.892075906321914,
+            52.22029880192567,
+            38.335374879842846,
+            51.82855070810697,
+            37.933982748060686
+          ],
+          "net_outgoing_W_per_m": [
+            47.067552284891306,
+            -47.067552284891306,
+            47.229283163340995,
+            -47.229283163340995,
+            47.08581332585411,
+            -47.08581332585411
+          ]
+        }
+      },
+      {
+        "iteration": 3,
+        "input_temperatures_C": {
+          "A": {
+            "conductor_C": 52.01901807597667,
+            "shell_C": 38.05968886124872
+          },
+          "B": {
+            "conductor_C": 52.44137803691339,
+            "shell_C": 38.49368566360894
+          },
+          "C": {
+            "conductor_C": 52.05974280650589,
+            "shell_C": 38.10071286071017
+          }
+        },
+        "computed_temperatures_C": {
+          "A": {
+            "conductor_C": 51.71519128269755,
+            "shell_C": 37.87926291586966
+          },
+          "B": {
+            "conductor_C": 52.15089635060453,
+            "shell_C": 38.321707373718034
+          },
+          "C": {
+            "conductor_C": 51.757222643387095,
+            "shell_C": 37.92109488453497
+          }
+        },
+        "temperature_residual_K": 0.3038267932791143,
+        "loss_relative_change": 0.004468172714486945,
+        "gap_k_relative_residual": 0.0,
+        "total_loss_W_per_m": 398.60832814247783,
+        "regions": [
+          {
+            "phase": "A",
+            "region": "main",
+            "group": 1,
+            "FEMM_loss_W_per_m": 115.2393335,
+            "mapped_loss_W_per_m": 115.2393334503072,
+            "J_formula_loss_W_per_m": 115.2393334503072,
+            "loss_mapping_relative_error": 4.312138874459272e-10,
+            "J_formula_relative_error": 0.0,
+            "min_C": 51.642315177805635,
+            "mean_C": 51.71519128269755,
+            "max_C": 51.80349364165876,
+            "span_K": 0.16117846385312617,
+            "area_mm2": 18109.456362642206
+          },
+          {
+            "phase": "A",
+            "region": "shell",
+            "group": 11,
+            "FEMM_loss_W_per_m": 10.53722203,
+            "mapped_loss_W_per_m": 10.537222032364399,
+            "J_formula_loss_W_per_m": 10.537222032364399,
+            "loss_mapping_relative_error": 2.2438536912955514e-10,
+            "J_formula_relative_error": 0.0,
+            "min_C": 37.791626689723465,
+            "mean_C": 37.87926291586966,
+            "max_C": 38.07870206190426,
+            "span_K": 0.2870753721807944,
+            "area_mm2": 18075.53630417941
+          },
+          {
+            "phase": "B",
+            "region": "main",
+            "group": 2,
+            "FEMM_loss_W_per_m": 115.3850398,
+            "mapped_loss_W_per_m": 115.38503981653932,
+            "J_formula_loss_W_per_m": 115.38503981653932,
+            "loss_mapping_relative_error": 1.4334022417300035e-10,
+            "J_formula_relative_error": 0.0,
+            "min_C": 51.948237186960675,
+            "mean_C": 52.15089635060453,
+            "max_C": 52.381122053855876,
+            "span_K": 0.43288486689520056,
+            "area_mm2": 18109.45636264206
+          },
+          {
+            "phase": "B",
+            "region": "shell",
+            "group": 12,
+            "FEMM_loss_W_per_m": 29.83330057,
+            "mapped_loss_W_per_m": 29.833300569954503,
+            "J_formula_loss_W_per_m": 29.833300569954503,
+            "loss_mapping_relative_error": 1.5250089832993365e-12,
+            "J_formula_relative_error": 0.0,
+            "min_C": 37.99965347411683,
+            "mean_C": 38.321707373718034,
+            "max_C": 38.69052820972943,
+            "span_K": 0.6908747356125957,
+            "area_mm2": 18075.53630417927
+          },
+          {
+            "phase": "C",
+            "region": "main",
+            "group": 3,
+            "FEMM_loss_W_per_m": 115.2600415,
+            "mapped_loss_W_per_m": 115.26004148014641,
+            "J_formula_loss_W_per_m": 115.26004148014641,
+            "loss_mapping_relative_error": 1.7225039103145468e-10,
+            "J_formula_relative_error": 0.0,
+            "min_C": 51.70018479331509,
+            "mean_C": 51.757222643387095,
+            "max_C": 51.809542225912395,
+            "span_K": 0.10935743259730657,
+            "area_mm2": 18109.456362642002
+          },
+          {
+            "phase": "C",
+            "region": "shell",
+            "group": 13,
+            "FEMM_loss_W_per_m": 12.35339079,
+            "mapped_loss_W_per_m": 12.353390793165994,
+            "J_formula_loss_W_per_m": 12.353390793165993,
+            "loss_mapping_relative_error": 2.562853991471364e-10,
+            "J_formula_relative_error": 1.4379508178296657e-16,
+            "min_C": 37.8130033212673,
+            "mean_C": 37.92109488453497,
+            "max_C": 38.165364905854055,
+            "span_K": 0.3523615845867525,
+            "area_mm2": 18075.536304179477
+          }
+        ],
+        "phase_heat_balance": [
+          {
+            "phase": "A",
+            "source_W_per_m": 125.7765554826716,
+            "outer_convection_W_per_m": 81.31140557274978,
+            "outer_radiation_W_per_m": 44.46514990987741,
+            "relative_residual": 3.5307789130164676e-13
+          },
+          {
+            "phase": "B",
+            "source_W_per_m": 145.21834038649382,
+            "outer_convection_W_per_m": 93.80684133876373,
+            "outer_radiation_W_per_m": 51.411499047849325,
+            "relative_residual": 8.210331473505384e-13
+          },
+          {
+            "phase": "C",
+            "source_W_per_m": 127.6134322733124,
+            "outer_convection_W_per_m": 82.49281616328594,
+            "outer_radiation_W_per_m": 45.12061611005651,
+            "relative_residual": 2.3552346478919833e-13
+          }
+        ],
+        "gap_k_W_mK_by_phase": {
+          "A": 0.35,
+          "B": 0.35,
+          "C": 0.35
+        },
+        "mesh": {
+          "nodes": 55794,
+          "triangles": 105830,
+          "outer_edges": 5752
+        },
+        "thermal_newton_iterations": 5,
+        "nodal_residual_W_per_m": 3.708061635521176e-12,
+        "radiation": {
+          "labels": [
+            "A-main",
+            "A-shell_inner",
+            "B-main",
+            "B-shell_inner",
+            "C-main",
+            "C-shell_inner"
+          ],
+          "lengths_m": [
+            2.241662968344716,
+            3.498266430305526,
+            2.2416629683447145,
+            3.4982664303055313,
+            2.241662968344717,
+            3.498266430305521
+          ],
+          "view_factors_by_phase": [
+            [
+              [
+                0.0,
+                1.0
+              ],
+              [
+                0.6407925219546349,
+                0.3592074780453651
+              ]
+            ],
+            [
+              [
+                0.0,
+                1.0
+              ],
+              [
+                0.6407925219546334,
+                0.35920747804536657
+              ]
+            ],
+            [
+              [
+                0.0,
+                1.0
+              ],
+              [
+                0.6407925219546361,
+                0.3592074780453639
+              ]
+            ]
+          ],
+          "raw_reciprocity_error": 0.0,
+          "max_view_factor_correction": 0.0,
+          "groups_per_phase": 2,
+          "surface_mean_C": [
+            51.71454535531112,
+            37.87969976854554,
+            52.150249119814525,
+            38.32216952881489,
+            51.756576600288035,
+            37.92153414130812
+          ],
+          "net_outgoing_W_per_m": [
+            46.84604346694874,
+            -46.84604346694874,
+            47.017307237513485,
+            -47.017307237513485,
+            46.86524261317083,
+            -46.86524261317083
+          ]
+        }
+      },
+      {
+        "iteration": 4,
+        "input_temperatures_C": {
+          "A": {
+            "conductor_C": 51.76076530168942,
+            "shell_C": 37.90632680767652
+          },
+          "B": {
+            "conductor_C": 52.19446860355086,
+            "shell_C": 38.34750411720167
+          },
+          "C": {
+            "conductor_C": 51.80260066785491,
+            "shell_C": 37.948037580961255
+          }
+        },
+        "computed_temperatures_C": {
+          "A": {
+            "conductor_C": 51.70100655324091,
+            "shell_C": 37.87684994541038
+          },
+          "B": {
+            "conductor_C": 52.13711737429526,
+            "shell_C": 38.31916850917315
+          },
+          "C": {
+            "conductor_C": 51.74308014517267,
+            "shell_C": 37.91867130973616
+          }
+        },
+        "temperature_residual_K": 0.059758748448508925,
+        "loss_relative_change": 0.0008829274215061514,
+        "gap_k_relative_residual": 0.0,
+        "total_loss_W_per_m": 398.28436327719345,
+        "regions": [
+          {
+            "phase": "A",
+            "region": "main",
+            "group": 1,
+            "FEMM_loss_W_per_m": 115.1375855,
+            "mapped_loss_W_per_m": 115.13758548276783,
+            "J_formula_loss_W_per_m": 115.13758548276783,
+            "loss_mapping_relative_error": 1.4966587685462834e-10,
+            "J_formula_relative_error": 0.0,
+            "min_C": 51.62824015579272,
+            "mean_C": 51.70100655324091,
+            "max_C": 51.7891784259033,
+            "span_K": 0.16093827011058437,
+            "area_mm2": 18109.456362642206
+          },
+          {
+            "phase": "A",
+            "region": "shell",
+            "group": 11,
+            "FEMM_loss_W_per_m": 10.5330421,
+            "mapped_loss_W_per_m": 10.533042100601032,
+            "J_formula_loss_W_per_m": 10.53304210060103,
+            "loss_mapping_relative_error": 5.706158840549153e-11,
+            "J_formula_relative_error": 1.6864613493749246e-16,
+            "min_C": 37.78925895861936,
+            "mean_C": 37.87684994541038,
+            "max_C": 38.0761842108917,
+            "span_K": 0.28692525227234,
+            "area_mm2": 18075.53630417941
+          },
+          {
+            "phase": "B",
+            "region": "main",
+            "group": 2,
+            "FEMM_loss_W_per_m": 115.2876109,
+            "mapped_loss_W_per_m": 115.28761094397794,
+            "J_formula_loss_W_per_m": 115.28761094397794,
+            "loss_mapping_relative_error": 3.814627941362224e-10,
+            "J_formula_relative_error": 0.0,
+            "min_C": 51.93473735686645,
+            "mean_C": 52.13711737429526,
+            "max_C": 52.36703853844661,
+            "span_K": 0.43230118158015785,
+            "area_mm2": 18109.45636264206
+          },
+          {
+            "phase": "B",
+            "region": "shell",
+            "group": 12,
+            "FEMM_loss_W_per_m": 29.81910145,
+            "mapped_loss_W_per_m": 29.819101452555678,
+            "J_formula_loss_W_per_m": 29.819101452555692,
+            "loss_mapping_relative_error": 8.570602181133964e-11,
+            "J_formula_relative_error": 4.765688442293437e-16,
+            "min_C": 37.99727797853673,
+            "mean_C": 38.31916850917315,
+            "max_C": 38.687785010612714,
+            "span_K": 0.6905070320759847,
+            "area_mm2": 18075.53630417927
+          },
+          {
+            "phase": "C",
+            "region": "main",
+            "group": 3,
+            "FEMM_loss_W_per_m": 115.1587236,
+            "mapped_loss_W_per_m": 115.15872355103473,
+            "J_formula_loss_W_per_m": 115.15872355103473,
+            "loss_mapping_relative_error": 4.2519815040801565e-10,
+            "J_formula_relative_error": 0.0,
+            "min_C": 51.686121578781524,
+            "mean_C": 51.74308014517267,
+            "max_C": 51.7953274775711,
+            "span_K": 0.10920589878957543,
+            "area_mm2": 18109.456362642002
+          },
+          {
+            "phase": "C",
+            "region": "shell",
+            "group": 13,
+            "FEMM_loss_W_per_m": 12.34829975,
+            "mapped_loss_W_per_m": 12.348299746256242,
+            "J_formula_loss_W_per_m": 12.348299746256242,
+            "loss_mapping_relative_error": 3.03180126520751e-10,
+            "J_formula_relative_error": 0.0,
+            "min_C": 37.81063723770176,
+            "mean_C": 37.91867130973616,
+            "max_C": 38.162822260755696,
+            "span_K": 0.3521850230539343,
+            "area_mm2": 18075.536304179477
+          }
+        ],
+        "phase_heat_balance": [
+          {
+            "phase": "A",
+            "source_W_per_m": 125.67062758336883,
+            "outer_convection_W_per_m": 81.24326267380937,
+            "outer_radiation_W_per_m": 44.42736490954942,
+            "relative_residual": 7.9834593189064e-14
+          },
+          {
+            "phase": "B",
+            "source_W_per_m": 145.10671239653362,
+            "outer_convection_W_per_m": 93.73514281401428,
+            "outer_radiation_W_per_m": 51.37156958267958,
+            "relative_residual": 1.1043017591820633e-12
+          },
+          {
+            "phase": "C",
+            "source_W_per_m": 127.50702329729097,
+            "outer_convection_W_per_m": 82.4243737637202,
+            "outer_radiation_W_per_m": 45.08264953355476,
+            "relative_residual": 1.2560589095309019e-13
+          }
+        ],
+        "gap_k_W_mK_by_phase": {
+          "A": 0.35,
+          "B": 0.35,
+          "C": 0.35
+        },
+        "mesh": {
+          "nodes": 55794,
+          "triangles": 105830,
+          "outer_edges": 5752
+        },
+        "thermal_newton_iterations": 5,
+        "nodal_residual_W_per_m": 4.078723470080092e-12,
+        "radiation": {
+          "labels": [
+            "A-main",
+            "A-shell_inner",
+            "B-main",
+            "B-shell_inner",
+            "C-main",
+            "C-shell_inner"
+          ],
+          "lengths_m": [
+            2.241662968344716,
+            3.498266430305526,
+            2.2416629683447145,
+            3.4982664303055313,
+            2.241662968344717,
+            3.498266430305521
+          ],
+          "view_factors_by_phase": [
+            [
+              [
+                0.0,
+                1.0
+              ],
+              [
+                0.6407925219546349,
+                0.3592074780453651
+              ]
+            ],
+            [
+              [
+                0.0,
+                1.0
+              ],
+              [
+                0.6407925219546334,
+                0.35920747804536657
+              ]
+            ],
+            [
+              [
+                0.0,
+                1.0
+              ],
+              [
+                0.6407925219546361,
+                0.3592074780453639
+              ]
+            ]
+          ],
+          "raw_reciprocity_error": 0.0,
+          "max_view_factor_correction": 0.0,
+          "groups_per_phase": 2,
+          "surface_mean_C": [
+            51.70036121602196,
+            37.87728641948379,
+            52.13647070855311,
+            38.31963028853947,
+            51.74243468974154,
+            37.919110188305055
+          ],
+          "net_outgoing_W_per_m": [
+            46.80248502104806,
+            -46.80248502104806,
+            46.97544621302856,
+            -46.97544621302856,
+            46.82185348000804,
+            -46.82185348000804
+          ]
+        }
+      },
+      {
+        "iteration": 5,
+        "input_temperatures_C": {
+          "A": {
+            "conductor_C": 51.709970365508184,
+            "shell_C": 37.8812714747503
+          },
+          "B": {
+            "conductor_C": 52.1457200586836,
+            "shell_C": 38.32341885037743
+          },
+          "C": {
+            "conductor_C": 51.752008223575004,
+            "shell_C": 37.923076250419925
+          }
+        },
+        "computed_temperatures_C": {
+          "A": {
+            "conductor_C": 51.698219731328,
+            "shell_C": 37.876378573969035
+          },
+          "B": {
+            "conductor_C": 52.13440733039332,
+            "shell_C": 38.318677943744845
+          },
+          "C": {
+            "conductor_C": 51.74030141135317,
+            "shell_C": 37.918198392638224
+          }
+        },
+        "temperature_residual_K": 0.011750634180181407,
+        "loss_relative_change": 0.00017380209160080233,
+        "gap_k_relative_residual": 0.0,
+        "total_loss_W_per_m": 398.22133804376534,
+        "regions": [
+          {
+            "phase": "A",
+            "region": "main",
+            "group": 1,
+            "FEMM_loss_W_per_m": 115.1175743,
+            "mapped_loss_W_per_m": 115.11757432958906,
+            "J_formula_loss_W_per_m": 115.11757432958906,
+            "loss_mapping_relative_error": 2.570333875683852e-10,
+            "J_formula_relative_error": 0.0,
+            "min_C": 51.62547333940559,
+            "mean_C": 51.698219731328,
+            "max_C": 51.78636787066005,
+            "span_K": 0.1608945312544634,
+            "area_mm2": 18109.456362642206
+          },
+          {
+            "phase": "A",
+            "region": "shell",
+            "group": 11,
+            "FEMM_loss_W_per_m": 10.53236047,
+            "mapped_loss_W_per_m": 10.53236046953036,
+            "J_formula_loss_W_per_m": 10.53236046953036,
+            "loss_mapping_relative_error": 4.4590225331320795e-11,
+            "J_formula_relative_error": 0.0,
+            "min_C": 37.78879492109838,
+            "mean_C": 37.876378573969035,
+            "max_C": 38.07569556871211,
+            "span_K": 0.28690064761373435,
+            "area_mm2": 18075.53630417941
+          },
+          {
+            "phase": "B",
+            "region": "main",
+            "group": 2,
+            "FEMM_loss_W_per_m": 115.2683781,
+            "mapped_loss_W_per_m": 115.26837806899219,
+            "J_formula_loss_W_per_m": 115.26837806899219,
+            "loss_mapping_relative_error": 2.690053897993658e-10,
+            "J_formula_relative_error": 0.0,
+            "min_C": 51.932078862970116,
+            "mean_C": 52.13440733039332,
+            "max_C": 52.364272503700846,
+            "span_K": 0.4321936407307305,
+            "area_mm2": 18109.45636264206
+          },
+          {
+            "phase": "B",
+            "region": "shell",
+            "group": 12,
+            "FEMM_loss_W_per_m": 29.81676554,
+            "mapped_loss_W_per_m": 29.81676554060759,
+            "J_formula_loss_W_per_m": 29.81676554060759,
+            "loss_mapping_relative_error": 2.0377535516409984e-11,
+            "J_formula_relative_error": 0.0,
+            "min_C": 37.996814282380114,
+            "mean_C": 38.318677943744845,
+            "max_C": 38.68726041429968,
+            "span_K": 0.6904461319195647,
+            "area_mm2": 18075.53630417927
+          },
+          {
+            "phase": "C",
+            "region": "main",
+            "group": 3,
+            "FEMM_loss_W_per_m": 115.1387907,
+            "mapped_loss_W_per_m": 115.13879072778322,
+            "J_formula_loss_W_per_m": 115.13879072778319,
+            "loss_mapping_relative_error": 2.4130195878503337e-10,
+            "J_formula_relative_error": 2.468473852361365e-16,
+            "min_C": 51.68335756879118,
+            "mean_C": 51.74030141135317,
+            "max_C": 51.79253533917091,
+            "span_K": 0.10917777037973053,
+            "area_mm2": 18109.456362642002
+          },
+          {
+            "phase": "C",
+            "region": "shell",
+            "group": 13,
+            "FEMM_loss_W_per_m": 12.34746891,
+            "mapped_loss_W_per_m": 12.347468907262922,
+            "J_formula_loss_W_per_m": 12.347468907262929,
+            "loss_mapping_relative_error": 2.2167118942823102e-10,
+            "J_formula_relative_error": 5.75456185471462e-16,
+            "min_C": 37.810173778039946,
+            "mean_C": 37.918198392638224,
+            "max_C": 38.16233003733693,
+            "span_K": 0.3521562592969829,
+            "area_mm2": 18075.536304179477
+          }
+        ],
+        "phase_heat_balance": [
+          {
+            "phase": "A",
+            "source_W_per_m": 125.64993479911942,
+            "outer_convection_W_per_m": 81.22995102931263,
+            "outer_radiation_W_per_m": 44.41998376980845,
+            "relative_residual": 1.3119458832978122e-14
+          },
+          {
+            "phase": "B",
+            "source_W_per_m": 145.08514360959984,
+            "outer_convection_W_per_m": 93.72128906991358,
+            "outer_radiation_W_per_m": 51.36385453982944,
+            "relative_residual": 9.869278724751597e-13
+          },
+          {
+            "phase": "C",
+            "source_W_per_m": 127.48625963504617,
+            "outer_convection_W_per_m": 82.41101846438774,
+            "outer_radiation_W_per_m": 45.075241170638975,
+            "relative_residual": 1.5260201499992417e-13
+          }
+        ],
+        "gap_k_W_mK_by_phase": {
+          "A": 0.35,
+          "B": 0.35,
+          "C": 0.35
+        },
+        "mesh": {
+          "nodes": 55794,
+          "triangles": 105830,
+          "outer_edges": 5752
+        },
+        "thermal_newton_iterations": 5,
+        "nodal_residual_W_per_m": 4.264782971219461e-12,
+        "radiation": {
+          "labels": [
+            "A-main",
+            "A-shell_inner",
+            "B-main",
+            "B-shell_inner",
+            "C-main",
+            "C-shell_inner"
+          ],
+          "lengths_m": [
+            2.241662968344716,
+            3.498266430305526,
+            2.2416629683447145,
+            3.4982664303055313,
+            2.241662968344717,
+            3.498266430305521
+          ],
+          "view_factors_by_phase": [
+            [
+              [
+                0.0,
+                1.0
+              ],
+              [
+                0.6407925219546349,
+                0.3592074780453651
+              ]
+            ],
+            [
+              [
+                0.0,
+                1.0
+              ],
+              [
+                0.6407925219546334,
+                0.35920747804536657
+              ]
+            ],
+            [
+              [
+                0.0,
+                1.0
+              ],
+              [
+                0.6407925219546361,
+                0.3592074780453639
+              ]
+            ]
+          ],
+          "raw_reciprocity_error": 0.0,
+          "max_view_factor_correction": 0.0,
+          "groups_per_phase": 2,
+          "surface_mean_C": [
+            51.69757451018099,
+            37.87681497375554,
+            52.133760776195636,
+            38.319139649537846,
+            51.73965607153941,
+            37.91863719701439
+          ],
+          "net_outgoing_W_per_m": [
+            46.79391947825619,
+            -46.79391947825619,
+            46.967185798109156,
+            -46.967185798109156,
+            46.813318734602476,
+            -46.813318734602476
+          ]
+        }
+      }
+    ],
+    "limitations": [
+      "Independent exterior convection and radiation; no external mutual radiation, solar, CFD, axial or support heat transfer.",
+      "Effective gap k excludes radiation and is not a measured coefficient. Agrawal correlation only for circular geometry.",
+      "Six metal area means update electrical conductivity; one thermal conductivity per metal type."
+    ]
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "schema": "ipb-distributed-thermal-index-v1",
+  "entries": [
+    {
+      "id": "run-47518746235/circular-custom",
+      "path": "run-47518746235/circular-custom/result.json",
+      "case": "circular-custom",
+      "run_id": 47518746235,
+      "source_commit_sha": "e10f47baef3c3e68687c9ee184d3bb9980530813",
+      "created_at": "2026-12-05T12:16:17Z",
+      "shape": "circular",
+      "mode": "isolated",
+      "current_rms_A": 8000,
+      "frequency_hz": 60
+    },
+    {
+      "id": "run-47518746235/circular-indoor",
+      "path": "run-47518746235/circular-indoor/result.json",
+      "case": "circular-indoor",
+      "run_id": 47518746235,
+      "source_commit_sha": "e10f47baef3c3e68687c9ee184d3bb9980530813",
+      "created_at": "2026-12-05T12:16:17Z",
+      "shape": "circular",
+      "mode": "bonded",
+      "current_rms_A": 5000,
+      "frequency_hz": 50
+    },
+    {
+      "id": "run-47518746235/four-angles-triangle",
+      "path": "run-47518746235/four-angles-triangle/result.json",
+      "case": "four-angles-triangle",
+      "run_id": 47518746235,
+      "source_commit_sha": "e10f47baef3c3e68687c9ee184d3bb9980530813",
+      "created_at": "2026-12-05T12:16:17Z",
+      "shape": "four_angles",
+      "mode": "isolated",
+      "current_rms_A": 9000,
+      "frequency_hz": 50
+    }
+  ]
+}
