@@ -1,0 +1,170 @@
+name: IPB KG air-property and input sensitivity
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'femm/openfoam_kg_properties.py'
+      - 'tests/test_openfoam_kg_properties.py'
+      - '.github/scripts/openfoam-v2512-physical.sh'
+      - '.github/workflows/openfoam-kg-properties.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 triangle==20250106
+      - run: python -m unittest discover -s tests -p 'test_openfoam_kg_properties.py' -v
+  sensitivity:
+    needs: preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [ra-minus7, ra-plus7, matched-physical-mean]
+    env:
+      IPB_OPENFOAM_VERSION: '2512'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: bash .github/scripts/openfoam-v2512.sh
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 triangle==20250106
+      - run: python femm/openfoam_kg_properties.py sensitivity --case ${{ matrix.case }} --root case --out report
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sensitivity-raw-${{ matrix.case }}
+          path: case/
+          if-no-files-found: warn
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sensitivity-${{ matrix.case }}
+          path: report/
+          if-no-files-found: warn
+          retention-days: 30
+  sensitivity-summary:
+    needs: sensitivity
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 triangle==20250106
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: sensitivity-*
+          path: cases
+      - name: Verify prior run and compare sensitivities
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/47644050268" > baseline-meta.json
+          python - <<'PY'
+          import sys,os
+          from pathlib import Path
+          sys.path.insert(0,"femm")
+          import openfoam_kg_properties as p
+          p.grid.verify_run(p.gs.read(Path("baseline-meta.json")),p.BASE_RUN,p.BASE_SHA,"IPB Kuehn-Goldstein three-grid and wall refinement",os.environ["GITHUB_REPOSITORY"])
+          PY
+          gh run download 47644050268 --repo "$GITHUB_REPOSITORY" --name kg-grid-summary --dir baseline
+          python femm/openfoam_kg_properties.py sensitivity-summary --root cases --out summary --baseline baseline/study.json
+          cat summary/REPORT.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kg-sensitivity-summary
+          path: summary/
+          retention-days: 30
+  physical-control:
+    needs: preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      IPB_OPENFOAM_VERSION: '2512'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: bash .github/scripts/openfoam-v2512-physical.sh
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 triangle==20250106
+      - name: Verify real dimensional solver against analytic variable-k conduction
+        run: python femm/openfoam_kg_properties.py physical --case conduction-check --root case --out report
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kg-dimensional-conduction-control
+          path: |
+            case/
+            report/
+          if-no-files-found: warn
+          retention-days: 30
+  physical:
+    needs: physical-control
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        case: [air-21100-variable, air-47000-variable, air-95600-constant, air-95600-variable]
+    env:
+      IPB_OPENFOAM_VERSION: '2512'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: bash .github/scripts/openfoam-v2512-physical.sh
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 triangle==20250106
+      - name: Run dimensional closed-annulus air model
+        run: python femm/openfoam_kg_properties.py physical --case ${{ matrix.case }} --root case --out report
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: physical-raw-${{ matrix.case }}
+          path: case/
+          if-no-files-found: warn
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: physical-${{ matrix.case }}
+          path: report/
+          if-no-files-found: warn
+          retention-days: 30
+  physical-summary:
+    needs: physical
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 triangle==20250106
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: physical-*
+          path: cases
+      - run: |
+          python femm/openfoam_kg_properties.py physical-summary --root cases --out summary
+          cat summary/REPORT.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kg-dimensional-summary
+          path: summary/
+          retention-days: 30
