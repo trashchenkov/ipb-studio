@@ -1,0 +1,115 @@
+name: IPB Kuehn-Goldstein three-grid and wall refinement
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'femm/openfoam_kg_grid_study.py'
+      - 'tests/test_openfoam_kg_grid_study.py'
+      - '.github/workflows/openfoam-kg-grid-study.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 triangle==20250106
+      - run: python -m unittest discover -s tests -p 'test_openfoam_kg_grid_study.py' -v
+      - name: Verify immutable source runs
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/47525853502" > baseline-meta.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/47528952350" > time-meta.json
+          python - <<'PY'
+          import os,sys
+          from pathlib import Path
+          sys.path.insert(0,"femm")
+          import openfoam_kg_grid_study as g
+          repo=os.environ["GITHUB_REPOSITORY"]
+          g.verify_run(g.gs.read(Path("baseline-meta.json")),g.BASE_RUN,g.BASE_SHA,"IPB Kuehn-Goldstein annulus validation",repo)
+          g.verify_run(g.gs.read(Path("time-meta.json")),g.TIME_RUN,g.TIME_SHA,"IPB Kuehn-Goldstein actual time-step control",repo)
+          PY
+  solve:
+    needs: preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - {case: numerical-10000-third, reference: numerical-10000, warm: true}
+          - {case: air-21100-third, reference: air-21100, warm: true}
+          - {case: air-47000-third, reference: air-47000, warm: true}
+          - {case: air-95600-third, reference: air-95600, warm: true}
+          - {case: air-21100-graded, reference: air-21100, warm: false}
+          - {case: air-47000-graded, reference: air-47000, warm: false}
+          - {case: air-95600-graded, reference: air-95600, warm: false}
+          - {case: air-95600-graded-third, reference: air-95600, warm: true}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      IPB_OPENFOAM_VERSION: '2512'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: bash .github/scripts/openfoam-v2512.sh
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 triangle==20250106
+      - name: Retrieve checked medium-grid solution
+        if: matrix.warm
+        run: |
+          gh run download 47525853502 --repo "$GITHUB_REPOSITORY" --name "kg-${{ matrix.reference }}-fine" --dir baseline
+          gh run download 47525853502 --repo "$GITHUB_REPOSITORY" --name "kg-raw-${{ matrix.reference }}-fine" --dir baseline-raw
+      - name: Solve third or wall-graded annulus
+        run: |
+          python femm/openfoam_kg_grid_study.py run --case ${{ matrix.case }} --root case --out report --baseline baseline --raw baseline-raw
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kg-grid-raw-${{ matrix.case }}
+          path: case/
+          if-no-files-found: warn
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kg-grid-${{ matrix.case }}
+          path: report/
+          if-no-files-found: warn
+          retention-days: 30
+  summarize:
+    needs: solve
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: kg-grid-*
+          path: cases
+      - name: Retrieve the original reference results and verified time control
+        run: |
+          gh run download 47525853502 --repo "$GITHUB_REPOSITORY" --name kg-summary --dir baseline
+          gh run download 47528952350 --repo "$GITHUB_REPOSITORY" --name kg-actual-time-control --dir temporal
+      - name: Compare nested grids and assess Richardson extrapolation
+        run: |
+          python femm/openfoam_kg_grid_study.py summarize --root cases --out summary --baseline baseline/study.json --time temporal/report/result.json
+          cat summary/REPORT.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kg-grid-summary
+          path: summary/
+          retention-days: 30
