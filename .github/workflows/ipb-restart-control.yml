@@ -69,9 +69,9 @@ jobs:
           one() {
             set -e
             if [ "$1" = continuous ]; then
-              buoyantPimpleFoam -case continuous >continuous.log 2>&1
+              buoyantPimpleFoam -case "$PWD/continuous" >continuous.log 2>&1
             else
-              buoyantPimpleFoam -case split >split-before.log 2>&1
+              buoyantPimpleFoam -case "$PWD/split" >split-before.log 2>&1
               cp -a split neutral
               python - <<'PY_REF'
           from pathlib import Path
@@ -86,9 +86,9 @@ jobs:
           f.write_text(s)
           PY_REF
               python -c 'import setup; setup.set_ctrl("neutral",560)'
-              buoyantPimpleFoam -case neutral >neutral-after.log 2>&1 & c=$!
+              buoyantPimpleFoam -case "$PWD/neutral" >neutral-after.log 2>&1 & c=$!
               python -c 'import setup; setup.set_ctrl("split",560)'
-              buoyantPimpleFoam -case split >split-after.log 2>&1
+              buoyantPimpleFoam -case "$PWD/split" >split-after.log 2>&1
               wait "$c"
             fi
           }
@@ -191,7 +191,12 @@ jobs:
           python setup.py
           bash run.sh
           cat status.txt
-          grep -x 'continuous=0 split=0' status.txt
+          if ! grep -x 'continuous=0 split=0' status.txt; then
+            for f in continuous.log split-before.log split-after.log neutral-after.log; do
+              [ ! -f "$f" ] || { echo "--- $f ---"; tail -40 "$f"; }
+            done
+            exit 1
+          fi
           python analyze.py > report.txt
           echo '### OpenFOAM restart control' >> "$GITHUB_STEP_SUMMARY"
           echo 't* | Default restart dU (%) | Pressure-preserving restart dU (%)' >> "$GITHUB_STEP_SUMMARY"
