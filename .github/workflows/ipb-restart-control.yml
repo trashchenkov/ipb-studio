@@ -1,0 +1,215 @@
+name: IPB isolated restart control
+on:
+  push:
+    branches: [dot/ipb-restart-control]
+    paths: [.github/workflows/ipb-restart-control.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  restart-control:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OPENFOAM_IMAGE: opencfd/openfoam-run@sha256:c00f5e69cb3e8f6b89a28d4768420511cdaebdac31ebbf2fb836ca4d7c572c14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3
+      - name: Fetch and verify archived Sutherland case
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p restart-ab/base
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15999184928/zip" > restart-ab/fields.zip
+          cd restart-ab
+          echo '04b871458a15578198531261fcd21ab9aaa86aca9e8506b40199d5369538268d  fields.zip' | sha256sum -c
+          unzip -q fields.zip -d base
+      - name: Verify the original OpenFOAM image
+        run: |
+          docker pull "$OPENFOAM_IMAGE"
+          mkdir -p "$RUNNER_TEMP/ipb-openfoam"
+          cat >"$RUNNER_TEMP/ipb-openfoam/buoyantPimpleFoam" <<'SH'
+          #!/bin/bash
+          set -euo pipefail
+          exec docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/tmp -e FOAM_SIGFPE=true -v "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" -w "$PWD" "$OPENFOAM_IMAGE" buoyantPimpleFoam "$@"
+          SH
+          chmod +x "$RUNNER_TEMP/ipb-openfoam/buoyantPimpleFoam"
+          echo "$RUNNER_TEMP/ipb-openfoam" >> "$GITHUB_PATH"
+      - name: Run both continuations and compare fields
+        working-directory: restart-ab
+        run: |
+          cat >setup.py <<'PY_SETUP'
+          from pathlib import Path
+          import shutil,re,json
+          base=Path('base'); job=json.loads((base/'job.json').read_text())
+          c=job['conditions']; scale=c['gap_m']/c['freefall_m_s']
+          latest=max((p for p in base.iterdir() if (p/'U').is_file()),key=lambda p:float(p.name))
+          assert abs(float(latest.name)/scale-480)<1e-8
+          for dest in ('continuous','split'):
+           p=Path(dest);p.mkdir(exist_ok=True)
+           for name in ('constant','system',latest.name):
+            if not (p/name).exists():shutil.copytree(base/name,p/name)
+           for name in ('mesh.npz','job.json'):shutil.copy2(base/name,p/name)
+          def set_ctrl(p,stop):
+           d=Path(p)/'system/controlDict';s=d.read_text()
+           for k,v in dict(endTime=stop*scale,writeInterval=2*scale,purgeWrite=0).items():
+            s,n=re.subn(r'(?m)^(\s*'+k+r'\s+)[^;]+;',lambda m: m[1]+format(v,'.17g')+';',s);assert n==1
+           d.write_text(s)
+          if __name__=='__main__':
+           set_ctrl('continuous',560);set_ctrl('split',520)
+          PY_SETUP
+          cat >run.sh <<'SH_RUN'
+          #!/bin/bash
+          set -u
+          cd "$(dirname "$0")"
+          one() {
+            set -e
+            if [ "$1" = continuous ]; then
+              buoyantPimpleFoam -case continuous >continuous.log 2>&1
+            else
+              buoyantPimpleFoam -case split >split-before.log 2>&1
+              cp -a split neutral
+              python - <<'PY_REF'
+          from pathlib import Path
+          from analyze import seq
+          import re
+          d = Path("neutral")
+          t = max((p for p in d.iterdir() if (p / "p").is_file()), key=lambda p: float(p.name))
+          p0 = seq(t / "p", "internalField", 1)[0]
+          f = d / "system/fvSolution"
+          s, n = re.subn(r"(\bpRefValue\s+)101325;", lambda m: m[1]+str(p0)+";", f.read_text())
+          assert n == 1
+          f.write_text(s)
+          PY_REF
+              python -c 'import setup; setup.set_ctrl("neutral",560)'
+              buoyantPimpleFoam -case neutral >neutral-after.log 2>&1 & c=$!
+              python -c 'import setup; setup.set_ctrl("split",560)'
+              buoyantPimpleFoam -case split >split-after.log 2>&1
+              wait "$c"
+            fi
+          }
+          if [ "$#" -gt 0 ]; then
+            one "$1"
+            exit $?
+          fi
+          rm -f status.txt
+          bash "$0" continuous & a=$!
+          bash "$0" split & b=$!
+          echo "$a $b" > solver_children.txt
+          wait "$a"; ar=$?
+          wait "$b"; br=$?
+          printf 'continuous=%s split=%s\n' "$ar" "$br" >status.txt
+          SH_RUN
+          cat >analyze.py <<'PY_ANALYZE'
+          import numpy as np
+          from scipy.spatial import cKDTree
+          from pathlib import Path
+          import re,json,csv
+          root=Path(".")
+          j=json.loads((root/'base/job.json').read_text()); c=j['conditions']; scale=c['gap_m']/c['freefall_m_s']
+          with np.load('base/mesh.npz') as d: mesh=dict(d)
+          def seq(filename, marker, width):
+              s=Path(filename).read_text()
+              s=s.split(marker or '}',1)[1]
+              m=re.search(r'\b(\d+)\s*\(\s*\n(.*?)\n\s*\)',s,re.S)
+              assert m,filename
+              lines=m[2]
+              if marker is None and width==4: lines=re.sub(r'(?m)^4\(', '(', lines)
+              data=np.fromstring(lines.replace('(',' ').replace(')',' '),sep=' ').reshape(-1,width)
+              assert len(data)==int(m[1]),(filename,len(data),m[1])
+              return data.squeeze()
+          def rms(x,w):
+              if x.ndim==2: x=np.linalg.norm(x,axis=1)
+              return float(np.sqrt(np.average(x*x,weights=w)))
+          a=mesh['cell_area']; xy=mesh['cell_centers'][:,:2]
+          err,idx=cKDTree(xy).query(xy*[-1,1]); assert err.max()<1e-12
+          assert np.array_equal(idx[idx],np.arange(len(idx))) and np.allclose(a,a[idx],rtol=1e-9)
+          pts=seq('base/constant/polyMesh/points',None,3)
+          faces=seq('base/constant/polyMesh/faces',None,4).astype(int)
+          patches={}
+          for name,Twall,s in [('hot',c['Thot_K'],1),('cold',c['Tcold_K'],-1)]:
+              m=j['patches'][name]; sl=slice(m['start'],m['start']+m['count'])
+              mid=pts[faces[sl]].mean(axis=1)[:,:2]; w=mesh['face_areas'][sl]/j['depth_virtual_m']
+              th=np.degrees(np.arctan2(mid[:,0],mid[:,1]))
+              k=j['sutherland_As']*np.sqrt(Twall)/(1+j['sutherland_Ts_K']/Twall)*(1.32*(j['cp_J_kgK']-j['gas_constant_J_kgK'])+1.77*j['gas_constant_J_kgK'])
+              patches[name]=(w,th,Twall,s*k,mesh['owners'][sl],mesh['face_owner_normal_distance'][sl])
+          def collect(case):
+              d={}
+              for path in Path(case).iterdir():
+                  if not (path/'U').is_file() or not (path/'T').is_file():continue
+                  t=float(path.name)/scale; n=round(t)
+                  assert abs(t-n)<1e-6 and n not in d,(path,t)
+                  T=seq(path/'T','internalField',1);U=seq(path/'U','internalField',3)
+                  Uanti=(U-U[idx]*[-1,1,1])/2
+                  row=dict(t=n,uanti_pct=100*rms(Uanti,a)/rms(U,a),temperature_anti_K=rms((T-T[idx])/2,a))
+                  for name,(w,th,tw,sk,owner,dist) in patches.items():
+                      q=sk*(tw-T[owner])/dist; Q=np.dot(q,w); crown=abs(th)<=30
+                      row.update({name+'_Q':Q,name+'_right':np.dot((th>0)*q,w),name+'_left':np.dot((th<0)*q,w),name+'_imb_pct':100*np.dot(q*w,np.sign(th))/Q,name+'_centroid_deg':np.average(th[crown],weights=q[crown]*w[crown])})
+                  d[n]=(row,T,U)
+              return d
+          if __name__=='__main__':
+              aa,bb=collect("continuous"),collect("split")
+              cols=[]
+              for t in sorted(aa.keys()&bb.keys()):
+                  ra,Ta,Ua=aa[t];rb,Tb,Ub=bb[t]
+                  vals={**{'A_'+k:v for k,v in ra.items() if k!='t'},**{'B_'+k:v for k,v in rb.items() if k!='t'}}
+                  cols.append(dict(t=t,dU_pct=100*rms(Ua-Ub,a)/rms(Ua,a),dT_RMS_K=rms(Ta-Tb,a),**vals))
+              with open('comparison.csv','w') as f:
+                  w=csv.DictWriter(f,fieldnames=list(cols[0]));w.writeheader();w.writerows(cols)
+              if 'continuous=0 split=0' in Path('status.txt').read_text():
+                  assert sorted(aa)==sorted(bb)==list(range(480,561,2))
+              groups={}
+              for name in ("continuous","split-before","split-after","neutral-after"):
+                  s=Path(name+'.log')
+                  if not s.is_file():continue
+                  x=s.read_text()
+                  # Differences between solver time stamps independently verify actual time steps.
+                  ts=np.array([float(t) for t in re.findall(r'^Time = (\S+)',x,re.M)])
+                  delta=np.diff(ts)
+                  groups[name]=dict(n=len(delta),first5=delta[:5].tolist(),median=float(np.median(delta)),max=float(np.max(delta)),min=float(np.min(delta)),lastTime=float(ts[-1]))
+              Path('dt-diagnostics.json').write_text(json.dumps(groups,indent=2)+'\n')
+              for row in cols:
+                  print('t=%3d dU=%9.4f%% dT=%7.4fK A/B outer imbalance=%+7.3f / %+7.3f%% A/B crown=%+7.3f / %+7.3f deg'%(row['t'],row['dU_pct'],row['dT_RMS_K'],row['A_cold_imb_pct'],row['B_cold_imb_pct'],row['A_cold_centroid_deg'],row['B_cold_centroid_deg']))
+              print(json.dumps(groups,indent=2))
+          
+              nn=collect("neutral")
+              assert sorted(nn)==list(range(480,561,2))
+              fields=["t","default_vs_continuous_U_pct","neutral_vs_continuous_U_pct","A_outer_imb_pct","B_outer_imb_pct","C_outer_imb_pct","A_centroid","B_centroid","C_centroid"]
+              with open("pressure-comparison.csv","w") as f:
+                  w=csv.writer(f);w.writerow(fields)
+                  for t in range(520,561,2):
+                      ra,ta,ua=aa[t];rb,tb,ub=bb[t];rc,tc,uc=nn[t]
+                      row=[t,100*rms(ub-ua,a)/rms(ua,a),100*rms(uc-ua,a)/rms(ua,a),*[r["cold_imb_pct"] for r in (ra,rb,rc)],*[r["cold_centroid_deg"] for r in (ra,rb,rc)]]
+                      w.writerow(row)
+                      print("COMPARE " + " ".join(f"{v:.7g}" for v in row))
+          PY_ANALYZE
+          buoyantPimpleFoam -help | grep 'OpenFOAM-2512'
+          python setup.py
+          bash run.sh
+          cat status.txt
+          grep -x 'continuous=0 split=0' status.txt
+          python analyze.py > report.txt
+          echo '### OpenFOAM restart control' >> "$GITHUB_STEP_SUMMARY"
+          echo 't* | Default restart dU (%) | Pressure-preserving restart dU (%)' >> "$GITHUB_STEP_SUMMARY"
+          echo '--- | --- | ---' >> "$GITHUB_STEP_SUMMARY"
+          awk '/^COMPARE / {print $2 " | " $3 " | " $4}' report.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Save diagnostic files
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ipb-restart-diagnostics
+          retention-days: 7
+          if-no-files-found: warn
+          path: |
+            restart-ab/status.txt
+            restart-ab/*.log
+            restart-ab/*.py
+            restart-ab/run.sh
+            restart-ab/report.txt
+            restart-ab/comparison.csv
+            restart-ab/pressure-comparison.csv
+            restart-ab/dt-diagnostics.json
