@@ -4,7 +4,7 @@ Case: four-angles-triangle; run 47518746235; source commit e10f47baef3c3e68687c9
 Current 9000 A RMS, frequency 50 Hz, ambient 30 C.
 Gap model: effective_k; external convection 12 W/(m² K).
 FEMM iterations: 5; temperature residual 0.018633588 K; regional loss change 0.00029639421.
-Replayed final thermal field maximum absolute difference: 6.3238303e-12 K.
+Replayed final thermal field maximum absolute difference: 8.2422957e-12 K.
 
 | Phase | Region | Mean C | Max C | Span K | Loss W/m |
 |---|---|---:|---:|---:|---:|

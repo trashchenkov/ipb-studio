@@ -4,7 +4,7 @@ Case: circular-custom; run 47518746235; source commit e10f47baef3c3e68687c9ee184
 Current 8000 A RMS, frequency 60 Hz, ambient 35 C.
 Gap model: effective_k; external convection 8 W/(m² K).
 FEMM iterations: 5; temperature residual 0.011750634 K; regional loss change 0.00017380209.
-Replayed final thermal field maximum absolute difference: 3.7516656e-12 K.
+Replayed final thermal field maximum absolute difference: 0 K.
 
 | Phase | Region | Mean C | Max C | Span K | Loss W/m |
 |---|---|---:|---:|---:|---:|
