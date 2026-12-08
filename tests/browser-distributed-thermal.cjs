@@ -15,6 +15,7 @@ const server=http.createServer((req,res)=>{const p=path.resolve(root,'.'+new URL
    const pub=ui.validatePublication(JSON.parse(fs.readFileSync(path.join(dir,e.path))),e);
    await p.locator('#distA').selectOption(e.id);await p.locator('#distArchiveContent').waitFor({state:'visible'});
    await p.waitForFunction(src=>{const i=document.getElementById('distImageA');return i&&i.getAttribute('src')===src&&i.complete&&i.naturalWidth>500;},'./studies/distributed-thermal/'+e.id+'/temperature.png');
+   assert.equal(await p.locator('#distViewA a[download]').getAttribute('href'),'./reports/thermal/'+e.id+'.pdf');
    assert.equal(await p.locator('#distRegionsA tbody tr').count(),6);assert.equal(await p.locator('#distHistoryA tbody tr').count(),pub.result.history.length);
    await p.locator('#distMapA').selectOption('metal-detail');
    await p.waitForFunction(src=>{const i=document.getElementById('distImageA');return i&&i.getAttribute('src')===src&&i.complete&&i.naturalWidth>500;},'./studies/distributed-thermal/'+e.id+'/metal-detail.png');

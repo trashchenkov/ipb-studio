@@ -10,6 +10,7 @@ import io
 import json
 import math
 from pathlib import Path
+from datetime import datetime, timezone
 import re
 from xml.sax.saxutils import escape
 
@@ -30,7 +31,7 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import (
     SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, Image, PageBreak,
-    KeepTogether,
+    KeepTogether, CondPageBreak,
 )
 from reportlab.graphics.shapes import Drawing, Line, String, Rect
 
@@ -362,12 +363,21 @@ def render_report(data,source,source_path,out,run,case,generator_sha):
     ident=str(run)+(" / "+case if case else "")
     story=[]
     def p(s,kind="p"):story.append(para(s,S[kind]))
-    def heading(s):p(s,"h")
+    section_no=0;figure_no=0
+    def heading(s):
+        nonlocal section_no
+        section_no+=1
+        p(str(section_no)+". "+re.sub(r"^\d+\.\s*","",s),"h")
     def sub(s):p(s,"sub")
     def tab(head,rows,widths=None):story.append(table(head,rows,S,widths));story.append(Spacer(1,5))
     def pair(rows):story.append(pairs(rows,S));story.append(Spacer(1,5))
     def page():story.append(PageBreak())
-    def pic(im,caption):story.append(KeepTogether([im,para(caption,S["small"])]))
+    def pic(im,caption):
+        nonlocal figure_no
+        figure_no+=1
+        caption="Рис. "+str(figure_no)+". "+re.sub(r"^Рис\.\s*\d+\.\s*","",caption)
+        story.append(KeepTogether([im,para(caption,S["small"])]))
+    def space_for(h):story.append(CondPageBreak(h*mm))
     def link(label,url):
         story.append(Paragraph('<link href="'+escape(url,{"\"":"&quot;"})+'" color="#235F80">'+escape(label)+'</link>',S["p"]))
     form="четыре Г-образных профиля" if d["shape"]=="four_angles" else "круглый полый проводник"
@@ -377,6 +387,8 @@ def render_report(data,source,source_path,out,run,case,generator_sha):
            "Гармонический расчёт аварийного сечения" if fault else "Номинальный гармонический расчёт")
     p("IPB Studio","sub");p("Расчётный отчёт","title");p(scope,"h")
     p("Расчёт "+ident+" • исследовательская модель трёхфазного токопровода")
+    p("Дата формирования отчёта (UTC): "+datetime.now(timezone.utc).date().isoformat()+".","small")
+    if data["provenance"].get("created_at"):p("Время исходного запуска: "+data["provenance"]["created_at"],"small")
     p("Сформирован из сохранённого проверенного результата. Изменения текущей конструкции в редакторе не влияют на этот документ.")
     summary=[("Тип проводника",form),("Электрическая схема",mode),
              ("Ток, А RMS"+(" (максимальный фазный)" if fault else ""),num(e["phase_current_rms_A"],2)),
@@ -426,14 +438,14 @@ def render_report(data,source,source_path,out,run,case,generator_sha):
     if fault:
         p("Аварийные фазоры заданы в архиве. Этот расчёт описывает гармонический режим сечения, не переходный процесс КЗ.")
         if j.get("fault_case"):pair(parameter_rows(j["fault_case"]))
+    p("Плоская гармоническая магнитная задача FEMM, глубина 1 м; токи в полевом решателе задаются амплитудными комплексами. В таблицах результирующий ток представлен в действующих значениях. Внешняя граница магнитного векторного потенциала A = 0. Электропроводность обновляется по температуре металлических областей.","small")
     sub("Исходные электрические свойства и температуры")
     pair(parameter_rows(data["requested"]["materials"]))
     if j["materials"]!=data["requested"]["materials"]:
         sub("Параметры материала последнего вызова FEMM");pair(parameter_rows(j["materials"]))
     sub("Параметры численного решателя")
     pair(parameter_rows(j["solver"]))
-    p("Плоская гармоническая магнитная задача FEMM, глубина 1 м; токи в полевом решателе задаются амплитудными комплексами. В таблицах результирующий ток представлен в действующих значениях. Внешняя граница магнитного векторного потенциала A = 0. Электропроводность обновляется по температуре металлических областей.","small")
-    page()
+    space_for(76)
     heading("3. Электрические потери")
     if dist:
         tab(["Фаза / область","Площадь по сетке, мм²","Потери FEMM, Вт/м","Переданные потери, Вт/м"],
@@ -466,7 +478,7 @@ def render_report(data,source,source_path,out,run,case,generator_sha):
         p("Это максимум среди сохранённых точек, не непрерывный максимум поля. Выборка не подтверждает выполнение нормативных ограничений внешнего поля. Координаты отсчитываются от начала расчётной системы.")
     else:p("Магнитное поле и плотность тока не сохранены в данной тепловой публикации. Подмена полями других запусков не выполняется.")
     if data["forces"]:
-        page();heading("5. Электромагнитные силы")
+        space_for(76);heading("5. Электромагнитные силы")
         rows=[]
         for x in sorted(data["forces"],key=lambda x:(x["phase"],x["region"]!="main")):
             rows.append([x["phase"]+" / "+("проводник" if x["region"]=="main" else "оболочка"),
@@ -479,7 +491,7 @@ def render_report(data,source,source_path,out,run,case,generator_sha):
         p("Распределённые эпюры не включаются в отчёт, если они не принадлежат именно этому расчёту.")
     elif not dist:p("Интегралы сил не сохранены в данном архиве.")
     if t:
-        page();heading("6. Тепловая постановка")
+        space_for(66);heading("6. Тепловая постановка")
         pair(parameter_rows(t["settings"]))
         if dist:
             p("Распределённые потери Джоуля перенесены в сетку теплопроводности P1. Лучистый обмен внутри оболочки рассчитан по фактическим контурам, конвективный обмен заменён эффективной теплопроводностью зазора (или корреляцией для круга). Внешний теплообмен каждой оболочки независим.")
@@ -490,7 +502,7 @@ def render_report(data,source,source_path,out,run,case,generator_sha):
                 [[x["phase"]+" / "+("проводник" if x["region"]=="main" else "оболочка"),
                    num(x["min_C"]),num(x["mean_C"]),num(x["max_C"]),num(x["span_K"])] for x in r])
             pic(raster(source.parent/"metal-detail.png",73),"Рис. 6. Архивные локальные перепады в металле (отдельные шкалы).")
-            page();heading("8. Баланс и согласование моделей")
+            space_for(75);heading("8. Баланс и согласование моделей")
             h=t["history"][-1]
             tab(["Фаза","Вход, Вт/м","Конвекция, Вт/м","Излучение, Вт/м","Отн. невязка"],
                 [[v["phase"],num(v["source_W_per_m"]),num(v["outer_convection_W_per_m"]),
@@ -504,7 +516,7 @@ def render_report(data,source,source_path,out,run,case,generator_sha):
                 [[str(x["iteration"]),num(x["total_loss_W_per_m"]),num(x["temperature_residual_K"]),num(x["loss_relative_change"])] for x in t["history"]])
         else:
             p("Сосредоточенная модель: по два температурных узла на фазу. Тепловые балансы и электромагнитные потери согласуются итерационно. Локальные максимумы температур и карты течения не рассчитываются.")
-            page();heading("7. Результаты нагрева и тепловой баланс")
+            space_for(75);heading("7. Результаты нагрева и тепловой баланс")
             tab(["Фаза","Проводник, °C","Оболочка, °C"],
                 [[ph,num(v["conductor_C"]),num(v["shell_C"])] for ph,v in t["final_temperatures_C"].items()])
             h=t["history"][-1];b=h.get("heat_balance_by_phase")
@@ -519,7 +531,7 @@ def render_report(data,source,source_path,out,run,case,generator_sha):
             tab(["Шаг","Потери, Вт/м","Невязка T, °C","Отн. изменение P"],
                 [[str(x["iteration"]),num(x["total_loss_W_per_m"]),num(x["max_temperature_residual_C"]),
                   num(x["max_loss_relative_change"])] for x in t["history"]])
-    page();heading("Заключение и воспроизводимость")
+    space_for(90);heading("Заключение и воспроизводимость")
     p("Получены характеристики заданного сечения при сохранённых исходных условиях. Суммарные потери "+num(total)+" Вт/м. "+("Связанный температурный расчёт сошёлся по сохранённым критериям." if t else "Температуры являются входными данными, а не результатами решения тепловой задачи."))
     sub("Границы применимости")
     p("Двумерная модель прямого участка; отсутствуют локальные трёхмерные эффекты торцов, опор и соединений. Нет проверки изоляции, механической прочности и соответствия нормативным требованиям. Приведённые десятичные знаки не являются оценкой численной погрешности.")
@@ -534,10 +546,11 @@ def render_report(data,source,source_path,out,run,case,generator_sha):
     link("Исходный JSON: "+source_path,SITE+source_path)
     link("Журнал и расчётные артефакты GitHub Actions",REPO+"/actions/runs/"+str(run))
     sub("Источники методик")
-    link("Описание расчётного комплекса",REPO+"/blob/main/docs/current-capabilities.md")
+    docref=generator_sha or "main"
+    link("Описание расчётного комплекса",REPO+"/blob/"+docref+"/docs/current-capabilities.md")
     link("Документация FEMM 4.2", "https://www.femm.info/wiki/Documentation")
-    if dist:link("Контракт распределённого связанного нагрева",REPO+"/blob/main/docs/distributed-thermal.md")
-    elif t:link("Методика сосредоточенного связанного нагрева",REPO+"/blob/main/docs/electrothermal.md")
+    if dist:link("Контракт распределённого связанного нагрева",REPO+"/blob/"+docref+"/docs/distributed-thermal.md")
+    elif t:link("Методика сосредоточенного связанного нагрева",REPO+"/blob/"+docref+"/docs/electrothermal.md")
     link("Сравнительная постановка по Агравалу, пример 31.1",SITE+"studies/agrawal/reference.html")
     p("Ссылки приведены как описание методик и исследований, а не как нормативное заключение. Автоматическая проверка ГОСТ/IEC в этой версии отчёта не реализована. Точный машинный контракт, поля и численные данные находятся в исходном JSON и артефактах запуска.","small")
     out.parent.mkdir(parents=True,exist_ok=True)

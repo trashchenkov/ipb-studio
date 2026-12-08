@@ -21,6 +21,13 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
  await page.goto('http://127.0.0.1:'+server.address().port+'/');
  await page.locator('#publishedStatus').waitFor({state:'attached'});
  await page.waitForFunction(()=>!document.getElementById('publishedStatus').textContent.includes('Загружаются'));
+ // A PDF must track the exact published result, not a local/imported copy.
+ await page.locator('[data-page="results"]').click();
+ const publishedId='github-'+rec.provenance.workflow_run_id;
+ await page.waitForFunction(id=>Array.from(document.getElementById('resultSelect').options).some(o=>o.value===id),publishedId);
+ await page.locator('#resultSelect').evaluate((el,id)=>{el.value=id;el.dispatchEvent(new Event('change'));},publishedId);
+ assert.equal(await page.locator('#downloadResultPdf').getAttribute('href'),'./reports/femm/run-'+rec.provenance.workflow_run_id+'.pdf');
+ assert.equal(await page.locator('#downloadResultPdf').isVisible(),true);
  await page.locator('[data-page="calculate"]').click();
  await page.locator('#importResult').setInputFiles(input);
  await page.waitForFunction(()=>document.getElementById('importStatus').textContent.includes('Результат принят'));
@@ -28,6 +35,7 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
  await page.waitForFunction(()=>window.IPBActiveResult?.job?.geometry?.conductor_shape==='four_angles');
  const selected=await page.evaluate(()=>window.IPBActiveResult);
  assert.deepEqual(selected.job,rec.job);assert.deepEqual(selected.regions,rec.result.regions);
+ assert.equal(await page.locator('#downloadResultPdf').isVisible(),false);
  assert.equal(await page.locator('#thermalCompute').isDisabled(),true);
  const actualMap=await page.locator('#resultMap').evaluate(c=>({view:c._ipbView,image:c.toDataURL()}));
  assert(actualMap.view&&actualMap.image.length>2000);

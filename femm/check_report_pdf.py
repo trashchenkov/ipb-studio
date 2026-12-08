@@ -20,7 +20,7 @@ def check(root,reports,previews):
         path=reports/e["path"];source=root/e["source"]
         assert digest(path)==e["pdf_sha256"] and digest(source)==e["source_sha256"]
         with fitz.open(path) as doc:
-            assert 5<=len(doc)<=18 and not doc.is_encrypted
+            assert 3<=len(doc)<=18 and not doc.is_encrypted
             texts=[]
             for n,p in enumerate(doc):
                 assert abs(p.rect.width-595.28)<1 and abs(p.rect.height-841.89)<1
@@ -37,6 +37,8 @@ def check(root,reports,previews):
             assert "Расчётный отчёт" in text and "Электрические потери" in text and "Геометрия" in text and "Заключение" in text
             assert str(e["run_id"]) in text and e["source_sha256"] in re.sub(r"\s+","",text)
             assert "\ufffd" not in text,("replacement character",e["path"])
+            heads=[int(x) for x in re.findall(r"(?m)^(\d+)\. (?:Геометрия|Электрическая постановка|Электрические потери|Магнитное поле|Электромагнитные силы|Тепловая постановка|Температурное поле|Баланс и согласование|Результаты нагрева|Заключение)",text)]
+            assert len(heads)>=4 and heads==list(range(1,len(heads)+1)),("section numbering",e["path"],heads)
             assert "норматив" in text.lower()
             if e["kind"]=="distributed":assert "Температурное поле" in text and "Баланс и согласование" in text
             obj=json.loads(source.read_text())
