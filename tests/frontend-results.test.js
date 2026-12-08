@@ -283,3 +283,16 @@ test('network job uses current geometry and distinct materials with explicit phy
  e.networkLinks.value='[[0,0,0]]';e.exportNetworkJob.onclick();
  assert.equal(b.downloads.length,before);assert.equal(e.networkJson.value,'');
 });
+
+test('restoring all three extended job schemas preserves exact request and advanced settings',async()=>{
+ for(const [name,button,field] of [
+  ['femm/network_cases/circular-custom.json','exportNetworkJob','networkJson'],
+  ['femm/return_network_cases/angles-one-attachment.json','exportReturnNetworkJob','networkJson'],
+  ['femm/distributed_cases/four-angles-mixed.json','exportDistributedJob','distributedJson']]){
+  const request=JSON.parse(fs.readFileSync(name,'utf8')),b=fullBrowser([]),e=b.elements;
+  if(request.thermal)request.thermal={...request.thermal,cavity_k_W_mK:.03,temperature_tolerance_K:.07,max_iterations:16,relaxation:.65};
+  await e.importCalculationJob.onchange({target:{files:[{text:async()=>JSON.stringify(request)}],value:name}});
+  assert.match(e.restoreCalculationStatus.textContent,/восстановлено/);
+  e[button].onclick();assert.deepEqual(JSON.parse(e[field].value),request);
+ }
+});

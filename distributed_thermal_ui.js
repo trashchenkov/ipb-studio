@@ -83,7 +83,7 @@ function mount(doc){
   el('h3','История согласования',target);
   table(target,['Итерация','Потери, Вт/м','Невязка T, К','ΔP, %'],r.history.map(a=>[a.iteration,fmt(a.total_loss_W_per_m),fmt(a.temperature_residual_K),a.loss_relative_change===null?'—':fmt(100*a.loss_relative_change,6)]),'distHistory'+side);
   const d=el('details',null,target);el('summary','Полные исходные данные и условия охлаждения',d);el('pre',JSON.stringify({electromagnetic_job:j,thermal:t},null,2),d);
-  const links=el('div',null,target);links.className='links';link(links,root+v.path,'JSON результата');link(links,root+v.id+'/REPORT.md','Отчёт (текст)');const pdf=link(links,'./reports/thermal/'+v.id+'.pdf','Скачать отчёт (PDF) ↓');pdf.download='ipb-'+v.run_id+'-'+v.case+'.pdf';link(links,v.run_url,'Исходные артефакты GitHub');
+  const links=el('div',null,target);links.className='links';link(links,root+v.path,'JSON результата');link(links,'./index.html?restore='+encodeURIComponent('thermal:'+v.id)+'#calculate','Восстановить исходное задание');link(links,root+v.id+'/REPORT.md','Отчёт (текст)');const pdf=link(links,'./reports/thermal/'+v.id+'.pdf','Скачать отчёт (PDF) ↓');pdf.download='ipb-'+v.run_id+'-'+v.case+'.pdf';link(links,v.run_url,'Исходные артефакты GitHub');
  }
  let generation=0;
  (async()=>{try{

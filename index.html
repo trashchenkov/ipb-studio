@@ -77,6 +77,7 @@
 <div class="twoCol"><label class="field">Температура проводника, °C<input id="tCond" type="number" value="105"></label><label class="field">Температура оболочки, °C<input id="tShell" type="number" value="95"></label></div>
 <div class="twoCol"><label class="field">Сетка металла, мм<input id="meshMM" type="number" min="0.1" max="20" step="0.1" value="1"></label><label class="field">Радиус внешней границы, мм<input id="boundMM" type="number" min="4000" step="1000" value="12000"></label></div>
 </div><div><div class="card"><h3>Проверка постановки</h3><div id="jobCheck" class="note"></div><p class="insight">На этом сайте формируется задание. Сам FEMM запускается в GitHub Actions после вашего подтверждения в GitHub.</p><div class="controls"><button class="primary" id="exportJob">Скачать задание JSON</button><button id="exportLua">Скачать Lua</button><button id="singlePassJob" hidden type="button">Вернуться к обычному FEMM</button></div><p class="note">Ток в Lua задаётся амплитудой √2 × RMS. Изменение геометрии создаёт новый расчёт, а не перезаписывает старый.</p></div><div class="card"><h3>Добавить полученный результат</h3><label class="field">Результат JSON (после выполнения FEMM)<input type="file" id="importResult" accept=".json,application/json"></label><div id="importStatus" class="statusline">Ни один пользовательский результат ещё не загружен.</div><div id="publishedStatus" class="statusline" aria-live="polite">Загружаются расчёты FEMM из GitHub Actions…</div><p class="note">После успешного расчёта результаты загружаются автоматически; ручной импорт JSON нужен только для локальных расчётов или восстановления архива. Каждый результат содержит исходное задание и связан с его параметрами.</p></div></div></div>
+<div class="card"><h3>Открыть расчётное задание</h3><label class="field">Загрузить исходный JSON (FEMM, распределённый нагрев или продольная сеть)<input id="importCalculationJob" type="file" accept=".json,application/json"></label><p class="note" role="status" id="restoreCalculationStatus">Загрузка задания восстанавливает параметры, но не запускает расчёт и не изменяет опубликованные результаты.</p></div>
 <details class="card" id="distributedPanel"><summary style="cursor:pointer;font-weight:bold;color:#b5e7ff">Распределённый связанный нагрев — пользовательская геометрия</summary>
 <p class="note">Номинальный режим для круглого проводника и четырёх уголков, любой допустимой компоновки. FEMM передаёт распределённые потери в тепловую задачу; электропроводность уточняется по средним температурам шести областей. Здесь нет расчёта течения воздуха, солнечного нагрева или взаимного наружного теплообмена оболочек. Эффективная теплопроводность зазора задаётся <strong>без лучистого переноса</strong>: внутреннее излучение рассчитывается отдельно по геометрии.</p>
 <div class="grid2"><div>
@@ -93,15 +94,23 @@
 <label class="field">Излучательная способность оболочки снаружи<input id="distEo" type="number" value="0.65" min="0.01" max="1" step="0.01"></label>
 <label class="field">Сетка внутреннего воздуха, мм<input id="distAirMesh" type="number" value="35" min="5" max="100" step="1"></label>
 </div></div>
+<details style="margin:12px 0"><summary>Дополнительные численные параметры нагрева</summary>
+<div class="grid2"><div><label class="field">Теплопроводность неподвижного воздуха, Вт/(м·К)<input id="distCavityK" type="number" step="any" value="0.026"></label><label class="field">Допуск по температуре, К<input id="distTTol" type="number" step="any" value="0.05"></label><label class="field">Относительный допуск потерь<input id="distPTol" type="number" step="any" value="0.001"></label></div><div><label class="field">Относительный допуск k зазора<input id="distKTol" type="number" step="any" value="0.002"></label><label class="field">Коэффициент релаксации<input id="distRelax" type="number" step="any" value="0.85"></label><label class="field">Максимум итераций<input id="distMaxIter" type="number" min="2" max="20" value="12"></label></div></div></details>
 <div class="controls"><button class="primary" id="exportDistributedJob" type="button">Подготовить и скачать JSON</button><a href="https://github.com/trashchenkov/ipb-studio/actions/workflows/distributed-thermal.yml" target="_blank" rel="noopener noreferrer" style="color:#b5e7ff">Открыть отдельный запуск GitHub ↗</a></div>
 <p id="distributedStatus" class="statusline" role="status">Используются текущие геометрия и электрические параметры выше.</p>
 <label class="field">Скопируйте JSON в job_json через Run workflow<textarea id="distributedJson" readonly spellcheck="false" style="width:100%;min-height:140px;background:#1c3248;color:#edf8ff"></textarea></label>
 <p class="note">После завершения проверенный результат публикуется в отдельном архиве температурных полей; карты, отчёт и исходные данные доступны через <a href="./distributed-thermal.html">просмотр и сравнение расчётов</a>. Поле NPZ и сырые результаты сохраняются в артефактах GitHub Actions. Параметры расчёта общедоступны в репозитории.</p></details>
 <details class="card" id="networkPanel"><summary style="cursor:pointer;font-weight:bold;color:#b5e7ff">Продольные электрические связи — расчёт произвольной конструкции</summary>
-<p class="note">Для текущего номинального поперечного сечения формируется новая полевая модель, включая реальные электрические свойства металлов. Укажите физические длины участков и сопротивления связей оболочек к местному плавающему узлу в начале, промежуточных сечениях и конце. Нулевая связь означает идеальный контакт. Внешний возврат и земля пока не включены, температуры заданы, нагрев контактов не рассчитывается. Выбранная сеть заменяет идеальный режим оболочек в исходном задании.</p>
-<label class="field">Длины участков, м (массив JSON)<textarea id="networkLengths" rows="2" style="width:100%;background:#1c3248;color:#edf8ff">[30,70]</textarea></label>
-<label class="field">Сопротивления связей ABC по узлам, мкОм (JSON, число строк = число участков + 1)<textarea id="networkLinks" rows="4" style="width:100%;background:#1c3248;color:#edf8ff">[[10,500,10],[0,0,0],[10,10,10]]</textarea></label>
-<details><summary>Дополнительная металлическая возвратная шина G</summary><label class="field">Описание шины (JSON: координаты и радиус в мм, ρ20, α, температура)</label><textarea id="networkReturnPath" rows="4" style="width:100%;background:#1c3248;color:#edf8ff">{"center_mm":[0,-2200],"radius_mm":25,"rho20_ohm_m":1.724e-8,"alpha_per_K":0.00393,"temperature_C":75}</textarea><label class="field">Связи G по узлам, мкОм (null — отсутствующая связь)</label><textarea id="networkReturnLinks" rows="2" style="width:100%;background:#1c3248;color:#edf8ff">[10,null,10]</textarea><div class="controls"><button id="exportReturnNetworkJob" type="button" class="primary">Скачать JSON с шиной G</button><a href="https://github.com/trashchenkov/ipb-studio/actions/workflows/return-network.yml" target="_blank" rel="noopener noreferrer" style="color:#b5e7ff">Запуск с возвратной шиной ↗</a></div><p class="note">Шина непрерывна; null означает разомкнутый контакт, а не разрыв шины. Не модель земли или КЗ на землю.</p></details><div class="controls"><button id="exportNetworkJob" type="button" class="primary">Подготовить и скачать JSON</button><a href="https://github.com/trashchenkov/ipb-studio/actions/workflows/shell-network.yml" target="_blank" rel="noopener noreferrer" style="color:#b5e7ff">Открыть отдельный запуск GitHub ↗</a></div>
+<p class="note">Для текущего номинального поперечного сечения формируется новая полевая модель, включая реальные электрические свойства металлов. Укажите физические длины участков и сопротивления связей оболочек к местному плавающему узлу в начале, промежуточных сечениях и конце. Нулевая связь означает идеальный контакт. Металлическая возвратная шина G необязательна. Земля и нагрев контактов не моделируются; температуры металлов заданы. Выбранная сеть заменяет идеальный режим оболочек в исходном задании.</p>
+<div class="twoCol"><label class="field">Схема продольной сети<select id="networkMode"><option value="shell">Три оболочки ABC</option><option value="return">ABC и возвратная шина G</option></select></label><label class="field">Число участков<select id="networkSectionCount"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select></label></div>
+<div class="grid2"><div><h3>Участки</h3><div id="networkLengthTable"></div><p class="note" id="networkTotalLength"></p></div><div><h3>Сопротивления связей, мкОм</h3><div id="networkContactTable"></div><p class="note">0 — идеальное соединение. Для G можно явно отметить разомкнутый контакт.</p></div></div>
+<div id="networkReturnFields" hidden><h3>Возвратный проводник G</h3><div class="grid2"><label class="field">Координата x, мм<input id="networkGX" type="number" step="any" value="0"></label><label class="field">Координата y, мм<input id="networkGY" type="number" step="any" value="-2200"></label><label class="field">Радиус, мм<input id="networkGR" type="number" step="any" value="25"></label><label class="field">Удельное сопротивление при 20 °C, Ом·м<input id="networkGRho" type="number" step="any" value="1.724e-8"></label><label class="field">Температурный коэффициент, 1/К<input id="networkGAlpha" type="number" step="any" value="0.00393"></label><label class="field">Температура, °C<input id="networkGT" type="number" step="any" value="75"></label></div><p class="note">Шина G непрерывна; отключение контакта не разрывает шину. Это не модель земли или КЗ на землю.</p></div>
+<p class="note">При изменении числа участков прежние начальные и конечные связи сохраняются, добавляемый участок имеет условную длину 50 м, новый промежуточный узел — идеальные связи ABC и разомкнутую связь G. Проверьте получившиеся длины и сопротивления.</p>
+<details><summary>Редактирование исходных массивов JSON</summary><label class="field">Длины участков, м<textarea id="networkLengths" rows="2" style="width:100%;background:#1c3248;color:#edf8ff">[30,70]</textarea></label>
+<label class="field">Связи ABC по узлам, мкОм<textarea id="networkLinks" rows="4" style="width:100%;background:#1c3248;color:#edf8ff">[[10,500,10],[0,0,0],[10,10,10]]</textarea></label>
+<label class="field">Описание шины G (JSON)</label><textarea id="networkReturnPath" rows="4" style="width:100%;background:#1c3248;color:#edf8ff">{"center_mm":[0,-2200],"radius_mm":25,"rho20_ohm_m":1.724e-8,"alpha_per_K":0.00393,"temperature_C":75}</textarea><label class="field">Связи G по узлам, мкОм (null — отсутствующая связь)</label><textarea id="networkReturnLinks" rows="2" style="width:100%;background:#1c3248;color:#edf8ff">[10,null,10]</textarea><button type="button" id="networkApplyRaw">Применить JSON к таблицам</button></details>
+<div class="controls" id="networkShellActions"><button id="exportNetworkJob" type="button" class="primary">Подготовить и скачать JSON</button><a href="https://github.com/trashchenkov/ipb-studio/actions/workflows/shell-network.yml" target="_blank" rel="noopener noreferrer" style="color:#b5e7ff">Открыть запуск GitHub ↗</a></div>
+<div class="controls" id="networkReturnActions" hidden><button id="exportReturnNetworkJob" type="button" class="primary">Подготовить JSON с шиной G</button><a href="https://github.com/trashchenkov/ipb-studio/actions/workflows/return-network.yml" target="_blank" rel="noopener noreferrer" style="color:#b5e7ff">Открыть запуск GitHub ↗</a></div>
 <p class="note" id="networkStatus" role="status">Отдельный вычислительный модуль; после проверки результаты публикуются в архиве продольных сетей.</p>
 <p><a href="./network-results.html" style="color:#b5e7ff">Просмотр проверенных продольных сетей и PDF ↗</a></p><textarea id="networkJson" readonly rows="5" spellcheck="false" style="width:100%;background:#1c3248;color:#edf8ff" aria-label="JSON расчёта связей"></textarea>
 </details><div class="card" id="faultModule"><h3>Оценка КЗ</h3><p class="note">Загружается расчётный модуль…</p></div>
@@ -169,7 +178,7 @@ mdl.addEventListener('wheel',e=>{if(mMode==='section')return;e.preventDefault();
 mdl.addEventListener('dblclick',()=>{mResetCamera();renderParametric();});
 renderParametric();
 </script>
-<script src="./thermal.js"></script><script src="./electrothermal.js"></script>
+<script src="./thermal.js"></script><script src="./electrothermal.js"></script><script src="./network_editor.js"></script>
 <script>(()=>{
 'use strict';
 const $=id=>document.getElementById(id), RAW=JSON.parse($('rawData').textContent);
@@ -183,9 +192,10 @@ const currentGeometry=()=>IPBGeometry.read(document);
 const copy=x=>JSON.parse(JSON.stringify(x));
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const fmt=(v,d=2)=>Number.isFinite(v)?v.toLocaleString('ru-RU',{maximumFractionDigits:d,minimumFractionDigits:d}):'—';
-let preservedJob={};
+let preservedJob={},restoredGeometryView=null;
+function jobGeometry(){const g=currentGeometry();return restoredGeometryView&&preservedJob.geometry&&same(canonical(g),canonical(restoredGeometryView))?copy(preservedJob.geometry):g;}
 function materialsFromInputs(){return window.IPBElectrothermal.materialsFromControls(document,preservedJob.materials||{});}
-function job(){return {...copy(preservedJob),schema:'ipb-femm-job-v1',geometry:currentGeometry(),electrical:{...defaultElectrical,...copy(preservedJob.electrical||{}),frequency_hz:+$('freq').value,phase_current_rms_A:preservedJob.electrical?.fault_phasors_rms_A?Math.max(...preservedJob.electrical.fault_phasors_rms_A.map(p=>Math.hypot(p.re,p.im))):+$('currentA').value,mode:$('runShellMode').value},materials:materialsFromInputs(),solver:{...defaultSolver,...copy(preservedJob.solver||{}),mesh_mm:+$('meshMM').value,outer_radius_mm:+$('boundMM').value}};}
+function job(){return {...copy(preservedJob),schema:'ipb-femm-job-v1',geometry:jobGeometry(),electrical:{...defaultElectrical,...copy(preservedJob.electrical||{}),frequency_hz:+$('freq').value,phase_current_rms_A:preservedJob.electrical?.fault_phasors_rms_A?Math.max(...preservedJob.electrical.fault_phasors_rms_A.map(p=>Math.hypot(p.re,p.im))):+$('currentA').value,mode:$('runShellMode').value},materials:materialsFromInputs(),solver:{...defaultSolver,...copy(preservedJob.solver||{}),mesh_mm:+$('meshMM').value,outer_radius_mm:+$('boundMM').value}};}
 function canonical(value){if(Array.isArray(value))return value.map(canonical);if(value&&typeof value==='object')return Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])]));return value;}
 function cfgKey(j){const m=copy(j.materials);if(m.phase_temperatures_C){delete m.conductor_C;delete m.shell_C;}return JSON.stringify(canonical({g:IPBGeometry.physical(j.geometry),e:j.electrical,m,s:j.solver,thermal:j.thermal||null,fault_case:j.fault_case||null}));}
 function requestedJob(rec){return rec.requested_job||rec.job;}
@@ -249,7 +259,7 @@ function recordLabel(r){const g=r.job.geometry;return displayRecordName(r)+(r.th
 function restoreJob(j){
  preservedJob=copy(j);
  for(let k=0;k<DIM_IDS.length;k++)$(DIM_IDS[k]).value=j.geometry[GKEYS[k]]??baselineG[GKEYS[k]];
-  IPBGeometry.restore(document,j.geometry);
+  IPBGeometry.restore(document,j.geometry);restoredGeometryView=copy(currentGeometry());
  for(const [id,val] of [['runShellMode',j.electrical.mode],['freq',j.electrical.frequency_hz],['currentA',j.electrical.phase_current_rms_A],['rho',j.materials.rho20_ohm_m],['alphaT',j.materials.alpha_per_K],['tCond',j.materials.conductor_C],['tShell',j.materials.shell_C],['meshMM',j.solver.mesh_mm],['boundMM',j.solver.outer_radius_mm]])$(id).value=val;
  $('shellMaterialMode').value=Object.hasOwn(j.materials,'shell_rho20_ohm_m')?'separate':'shared';
  $('shellRho').value=j.materials.shell_rho20_ohm_m??j.materials.rho20_ohm_m;
@@ -392,31 +402,39 @@ $('exportProject').onclick=exportProject;
 $('importProject').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const obj=JSON.parse(await f.text());if(obj.schema!=='ipb-studio-project-v2'||!obj.construction||validate(obj.construction).length)throw Error('Файл проекта неизвестного формата');const list=[];for(const r of obj.results||[]){const normalized=normalizeResult(recordAsResult(r));list.push(applyNormalized({...r,id:'restored-'+Date.now()+'-'+list.length,source:'Пользовательский FEMM'},normalized))}records=records.filter(r=>r.source==='Архив FEMM').concat(list);drafts=(obj.drafts||[]).filter(j=>j&&validate(j).length===0);updateDrafts();restoreJob(obj.construction);persist();refreshSelects();$('designRunInfo').textContent+=' Проект загружен из файла.';}catch(err){alert('Не удалось загрузить проект: '+err.message);}e.target.value='';};
 $('exportJob').onclick=()=>{const j=job();if(validate(j).length)return;download('ipb_femm_job.json',JSON.stringify(j,null,2));};
 
+const DIST_FIELDS={ambient_C:'distAmbient',h_out_W_m2K:'distH',gap_k_W_mK:'distGapK',pressure_atm:'distPressure',conductor_k_W_mK:'distMetalK',shell_k_W_mK:'distShellK',eps_conductor:'distEc',eps_shell_inner:'distEi',eps_shell_outer:'distEo',heat_air_mesh_mm:'distAirMesh',cavity_k_W_mK:'distCavityK',temperature_tolerance_K:'distTTol',loss_relative_tolerance:'distPTol',gap_relative_tolerance:'distKTol',relaxation:'distRelax',max_iterations:'distMaxIter',gap_model:'distGapModel'};
+const DIST_DEFAULTS={ambient_C:25,h_out_W_m2K:10,gap_k_W_mK:.5,pressure_atm:1,conductor_k_W_mK:200,shell_k_W_mK:200,eps_conductor:.3,eps_shell_inner:.3,eps_shell_outer:.65,heat_air_mesh_mm:35,cavity_k_W_mK:.026,temperature_tolerance_K:.05,loss_relative_tolerance:.001,gap_relative_tolerance:.002,relaxation:.85,max_iterations:12,gap_model:'effective_k'};
+let restoredDistSettings=null;
+function readDistributedSettings(){
+ const values=Object.fromEntries(Object.entries(DIST_FIELDS).map(([k,id])=>[k,k==='gap_model'?$(id).value:$(id).value.trim()===''?NaN:Number($(id).value)]));
+ if(restoredDistSettings===null)return values;
+ // Preserve omission of default keys in an imported request until edited.
+ return Object.fromEntries(Object.entries(values).filter(([k,v])=>Object.hasOwn(restoredDistSettings,k)||v!==DIST_DEFAULTS[k]));
+}
 function distributedJob(j,t){
  if(validate(j).length||j.thermal||j.fault_case||j.electrical.fault_phasors_rms_A||j.return_path)throw Error('Требуется корректное обычное номинальное задание FEMM; вернитесь к обычному расчёту.');
  const allowed=['schema','geometry','electrical','materials','solver'];
  if(Object.keys(j).some(k=>!allowed.includes(k)))throw Error('Дополнительные параметры восстановленного задания не поддерживаются в распределённом нагреве.');
  if(Object.keys(j.solver).some(k=>!['mesh_mm','outer_radius_mm','software','external_air_mesh_mm'].includes(k)))throw Error('Дополнительные параметры решателя не поддерживаются.');
- if(!['effective_k','agrawal_circular'].includes(t.gap_model)||t.gap_model==='agrawal_circular'&&IPBGeometry.angles(j.geometry))throw Error('Корреляция Агравала доступна только для круглого проводника.');
- for(const [k,a,b] of [['ambient_C',-100,150],['h_out_W_m2K',.000001,1000],['gap_k_W_mK',.026,1000],['pressure_atm',.000001,10],['conductor_k_W_mK',.000001,1000],['shell_k_W_mK',.000001,1000],['eps_conductor',.000001,1],['eps_shell_inner',.000001,1],['eps_shell_outer',.000001,1],['heat_air_mesh_mm',5,100]]){
-  if(!Number.isFinite(t[k])||t[k]<a||t[k]>b)throw Error('Проверьте тепловой параметр '+k);
- }
+ if(!t||typeof t!=='object'||Array.isArray(t)||Object.keys(t).some(k=>!Object.hasOwn(DIST_DEFAULTS,k)))throw Error('Неизвестный тепловой параметр');
+ const u={...DIST_DEFAULTS,...t};
+ if(!['effective_k','agrawal_circular'].includes(u.gap_model)||u.gap_model==='agrawal_circular'&&IPBGeometry.angles(j.geometry))throw Error('Корреляция Агравала доступна только для круглого проводника.');
+ for(const [k,a,b] of [['ambient_C',-100,150],['heat_air_mesh_mm',5,100]])if(!Number.isFinite(u[k])||u[k]<a||u[k]>b)throw Error('Проверьте тепловой параметр '+k);
+ for(const [k,b] of [['h_out_W_m2K',1000],['gap_k_W_mK',1000],['cavity_k_W_mK',1000],['pressure_atm',10],['conductor_k_W_mK',1000],['shell_k_W_mK',1000],['eps_conductor',1],['eps_shell_inner',1],['eps_shell_outer',1],['temperature_tolerance_K',1],['loss_relative_tolerance',.01],['gap_relative_tolerance',.01],['relaxation',1]])if(!Number.isFinite(u[k])||u[k]<=0||u[k]>b)throw Error('Проверьте тепловой параметр '+k);
+ if(u.gap_k_W_mK<u.cavity_k_W_mK||!Number.isInteger(u.max_iterations)||u.max_iterations<2||u.max_iterations>20)throw Error('Проверьте k зазора и число итераций');
  return {schema:'ipb-distributed-thermal-job-v1',electromagnetic_job:copy(j),thermal:copy(t)};
 }
 $('exportDistributedJob').onclick=()=>{
  const box=$('distributedJson');box.value='';
  try{
-  const fields={ambient_C:'distAmbient',h_out_W_m2K:'distH',gap_k_W_mK:'distGapK',pressure_atm:'distPressure',conductor_k_W_mK:'distMetalK',shell_k_W_mK:'distShellK',eps_conductor:'distEc',eps_shell_inner:'distEi',eps_shell_outer:'distEo',heat_air_mesh_mm:'distAirMesh'};
-  const t=Object.fromEntries(Object.entries(fields).map(([k,id])=>[k,$(id).value.trim()===''?NaN:Number($(id).value)]));
-  t.gap_model=$('distGapModel').value;
-  const request=distributedJob(job(),t);
+  const request=distributedJob(job(),readDistributedSettings());
   box.value=JSON.stringify(request,null,2);
   download('ipb_distributed_thermal_job.json',box.value);
   $('distributedStatus').textContent='Задание подготовлено. Скопируйте JSON ниже в отдельный запуск GitHub. Перед вычислением будет выполнена полная проверка.';
  }catch(e){$('distributedStatus').textContent='Ошибка: '+e.message;}
 };
 function invalidateDistributedJob(){ $('distributedJson').value='';$('distributedStatus').textContent='Исходные данные изменились. Подготовьте новое задание.'; }
-for(const id of ['distAmbient','distH','distGapModel','distGapK','distPressure','distMetalK','distShellK','distEc','distEi','distEo','distAirMesh'])$(id).addEventListener('input',invalidateDistributedJob);
+for(const id of Object.values(DIST_FIELDS))$(id).addEventListener('input',invalidateDistributedJob);
 
 function networkJob(j,lengths,links){
  if(validate(j).length||j.thermal||j.fault_case||j.electrical.fault_phasors_rms_A||j.return_path)throw Error('Требуется обычное корректное номинальное задание FEMM.');
@@ -458,6 +476,79 @@ $('exportReturnNetworkJob').onclick=()=>{
  }catch(e){$('networkStatus').textContent='Ошибка: '+e.message;}
 };
 
+function restoreCalculationRequest(request){
+ if(!request||typeof request!=='object')throw Error('Требуется исходное расчётное задание.');
+ const schema=request.schema;let base,checked;
+ if(schema==='ipb-femm-job-v1'){
+  if(validate(request).length)throw Error('Некорректное задание FEMM: '+validate(request).join('; '));
+  base=request;checked=copy(request);
+ }else{
+  base=request.electromagnetic_job;
+  if(schema==='ipb-distributed-thermal-job-v1')checked=distributedJob(base,request.thermal);
+  else if(schema==='ipb-shell-network-job-v1')checked=networkJob(base,request.lengths_m,request.links_microohm);
+  else if(schema==='ipb-return-network-job-v1')checked=returnNetworkJob(base,request.lengths_m,request.links_microohm,request.return_path,request.return_links_microohm);
+  else throw Error('Неизвестная схема исходного задания.');
+ }
+ if(!same(canonical(request),canonical(checked)))throw Error('Задание содержит неподдерживаемые параметры.');
+ restoreJob(base);show('calculate');
+ if(schema==='ipb-distributed-thermal-job-v1'){
+  restoredDistSettings=copy(request.thermal);
+  for(const [k,id] of Object.entries(DIST_FIELDS))$(id).value=request.thermal[k]??DIST_DEFAULTS[k];
+  $('distributedPanel').open=true;invalidateDistributedJob();
+  $('distributedStatus').textContent='Восстановлены исходные параметры нагрева, включая численные настройки.';
+ }else if(schema==='ipb-shell-network-job-v1'||schema==='ipb-return-network-job-v1'){
+  const ret=schema==='ipb-return-network-job-v1';
+  $('networkMode').value=ret?'return':'shell';
+  $('networkLengths').value=JSON.stringify(request.lengths_m);
+  $('networkLinks').value=JSON.stringify(request.links_microohm);
+  $('networkReturnLinks').value=JSON.stringify(ret?request.return_links_microohm:Array(request.links_microohm.length).fill(null));
+  if(ret)$('networkReturnPath').value=JSON.stringify(request.return_path);
+  window.IPBNetworkEditor?.sync();
+  $('networkPanel').open=true;invalidateNetworkJob();
+  $('networkStatus').textContent='Восстановлены исходные длины, связи и материалы.';
+ }
+ $('restoreCalculationStatus').textContent='Исходное задание восстановлено. Для нового расчёта подготовьте JSON выбранной модели. Архивные результаты не изменены.';
+ return checked;
+}
+$('importCalculationJob').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{restoreCalculationRequest(JSON.parse(await f.text()));}
+ catch(err){$('restoreCalculationStatus').textContent='Загрузка отклонена: '+err.message;}
+ finally{e.target.value='';}
+};
+async function restoreFromArchive(){
+ const query=window.location?.search;if(!query)return;
+ const key=new URLSearchParams(query).get('restore');if(!key)return;
+ show('calculate');
+ const status=$('restoreCalculationStatus');
+ const start=JSON.stringify(canonical(job())),inputs=()=>JSON.stringify([$('networkLengths').value,$('networkLinks').value,$('networkReturnPath').value,$('networkReturnLinks').value,$('networkMode').value,readDistributedSettings()]),originalInputs=inputs();
+ try{
+  const match=/^(network|thermal):(run-[1-9]\d*\/[a-z0-9-]{1,80})$/.exec(key);
+  if(!match)throw Error('Неверный идентификатор архива');
+  const isnet=match[1]==='network',id=match[2],root='./studies/'+(isnet?'networks':'distributed-thermal')+'/';
+  status.textContent='Загрузка проверенного исходного задания из архива…';
+  const i=await fetch(root+'index.json',{cache:'no-cache'});if(!i.ok)throw Error('Индекс недоступен');
+  const index=await i.json(),entry=index.entries?.find(e=>e.id===id);
+  if(index.schema!==(isnet?'ipb-network-index-v1':'ipb-distributed-thermal-index-v1')||!entry||entry.path!==id+'/result.json')throw Error('Запись не найдена в индексе');
+  const r=await fetch(root+entry.path,{cache:'no-cache'});if(!r.ok)throw Error('Исходные данные недоступны');
+  const bytes=await r.arrayBuffer();
+  if(isnet){
+   if(entry.status!=='validated'||!/^[a-f0-9]{64}$/.test(entry.result_sha256)||!crypto.subtle)throw Error('Нет проверяемого происхождения сети');
+   const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).map(v=>v.toString(16).padStart(2,'0')).join('');
+   if(hash!==entry.result_sha256)throw Error('Хэш результата сети не совпадает');
+  }
+  const obj=JSON.parse(new TextDecoder().decode(bytes));let request;
+  if(isnet){
+   if(obj.schema!==(entry.kind==='return'?'ipb-return-network-result-v1':'ipb-shell-network-result-v1'))throw Error('Тип результата не совпадает');
+   request=obj.requested_job;
+  }else{
+   if(obj.schema!=='ipb-distributed-thermal-publication-v1'||obj.result?.schema!=='ipb-distributed-thermal-result-v1'||obj.result.converged!==true||!Object.keys(entry).every(k=>same(canonical(entry[k]),canonical(obj.provenance?.[k])))||!(obj.provenance.final_field_replay_max_K>=0&&obj.provenance.final_field_replay_max_K<=1e-5))throw Error('Не подтверждено происхождение теплового поля');
+   request=obj.result.requested_job;
+  }
+  if(JSON.stringify(canonical(job()))!==start||inputs()!==originalInputs)throw Error('Параметры изменены во время загрузки. Откройте ссылку повторно или импортируйте исходное задание.');
+  restoreCalculationRequest(request);
+ }catch(e){status.textContent='Архив не восстановлен: '+e.message;}
+}
 $('copyJobGitHub').onclick=async()=>{
   trackedRunId=null;lastRuns=[];lastPublished=[];
   try{localStorage.removeItem('ipb_studio_tracked_run');}catch(e){}
@@ -489,7 +580,7 @@ for(const id of ['mapLeft','mapRight'])$(id).addEventListener('click',e=>{const 
 for(const id of ['resultMap'])$(id).addEventListener('click',e=>{const b=e.currentTarget.getBoundingClientRect(),v=e.currentTarget._ipbView;if(!v)return;probe.x=v.x+(e.clientX-b.left)/b.width*v.w;probe.y=v.y+(1-(e.clientY-b.top)/b.height)*v.h;renderResults();});
 for(const id of [...DIM_IDS,...IPBGeometry.controls,'runShellMode','freq','currentA','rho','alphaT','shellMaterialMode','shellRho','shellAlpha','conductorDensity','shellDensity','tCond','tShell','meshMM','boundMM'])$(id).addEventListener('input',()=>{if((id==='tCond'||id==='tShell')&&preservedJob.materials)delete preservedJob.materials.phase_temperatures_C;workflowUpdated();});
 $('mReset').addEventListener('click',()=>setTimeout(workflowUpdated,1));
-loadSaved();refreshSelects();updateDrafts();workflowUpdated();show(window.location?.hash==='#studies'?'studies':'design');
+loadSaved();refreshSelects();updateDrafts();workflowUpdated();window.IPBNetworkEditor?.mount(document,invalidateNetworkJob);show(window.location?.hash==='#studies'?'studies':window.location?.hash==='#calculate'?'calculate':'design');restoreFromArchive();
 
 // GitHub status is public, read-only; no credentials are stored in IPB Studio.
 const FEMM_WORKFLOW_API='https://api.github.com/repos/trashchenkov/ipb-studio/actions/workflows/femm.yml/runs?event=workflow_dispatch&per_page=15';

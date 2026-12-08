@@ -90,6 +90,7 @@ function mount(doc){
   const ret=e.kind==='return',c=r.checks,j=r.requested_job;
   current={e,r};$('netLinks').replaceChildren();
   link($('netLinks'),BASE+e.path,'Исходный результат JSON');
+  link($('netLinks'),'./index.html?restore='+encodeURIComponent('network:'+e.id)+'#calculate','Восстановить исходное задание');
   link($('netLinks'),'./reports/network/'+e.id+'.pdf','Скачать расчётный отчёт (PDF)','ipb-network-'+e.run_id+'-'+e.case+'.pdf');
   link($('netLinks'),'https://github.com/trashchenkov/ipb-studio/actions/runs/'+e.run_id,'Исходные артефакты');
   table($('netSummary'),['Параметр','Значение'],[['Тип цепи',ret?'ABC + G':'ABC'],['Длина, м',fmt(e.length_m)],['Потери в металле, кВт',fmt(c.metal_losses_W/1000)],['Потери в связях, кВт',fmt(c.link_losses_W/1000)],['Суммарные потери, кВт',fmt(c.total_losses_W/1000)],['Невязка мощности, Вт',fmt(c.complete_power_residual_W,8)]]);

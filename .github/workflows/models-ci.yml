@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'index.html'
+      - 'network_editor.js'
+      - 'network_results_ui.js'
       - 'external-field.html'
       - 'external_field_ui.js'
       - 'geometry_ui.js'
@@ -59,6 +61,8 @@ jobs:
       - name: Syntax check
         run: |
           node --check geometry_ui.js
+          node --check network_editor.js
+          node --check network_results_ui.js
           node --check view3d.js
           node --check force_ui.js
           node --check shell_connection_ui.js

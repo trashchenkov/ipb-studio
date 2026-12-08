@@ -1,0 +1,53 @@
+const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
+const root=path.resolve(__dirname,'..'),out=path.resolve(process.argv[2]||'browser/restore-calculations');
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.png':'image/png'};
+const server=http.createServer((req,res)=>{const p=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname);if(!p.startsWith(root+path.sep)||!fs.existsSync(p)||!fs.statSync(p).isFile()){res.writeHead(404);return res.end();}res.setHeader('Content-Type',types[path.extname(p)]||'application/octet-stream');fs.createReadStream(p).pipe(res);});
+(async()=>{let b;try{
+ fs.mkdirSync(out,{recursive:true});await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port+'/';
+ b=await chromium.launch({headless:true});const p=await b.newPage({viewport:{width:1440,height:1000}}),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.route('https://api.github.com/**',r=>r.fulfill({json:{workflow_runs:[]}}));
+ for(const [name,button,field] of [
+ ['femm/network_cases/circular-custom.json','exportNetworkJob','networkJson'],
+ ['femm/return_network_cases/angles-one-attachment.json','exportReturnNetworkJob','networkJson'],
+ ['femm/distributed_cases/four-angles-mixed.json','exportDistributedJob','distributedJson']]){
+  await p.goto(base+'index.html#calculate');
+  const request=JSON.parse(fs.readFileSync(path.join(root,name)));
+  await p.locator('#importCalculationJob').setInputFiles(path.join(root,name));
+  await p.waitForFunction(()=>document.getElementById('restoreCalculationStatus').textContent.includes('восстановлено'));
+  await p.locator('#'+button).click();
+  assert.deepEqual(JSON.parse(await p.locator('#'+field).inputValue()),request);
+ }
+ await p.goto(base+'index.html#calculate');
+ await p.locator('#networkPanel summary').first().click();
+ await p.locator('#networkMode').selectOption('return');
+ await p.locator('#networkSectionCount').selectOption('3');
+ assert.equal(await p.locator('#networkLengthTable tbody tr').count(),3);
+ assert.equal(await p.locator('#networkContactTable tbody tr').count(),4);
+ await p.locator('#networkOpenG1').check();
+ await p.locator('#networkOpenG2').uncheck();
+ await p.locator('#networkG2').fill('12');
+ await p.locator('#networkL2').fill('42');
+ await p.locator('#exportReturnNetworkJob').click();
+ let j=JSON.parse(await p.locator('#networkJson').inputValue());
+ assert.deepEqual(j.lengths_m,[30,70,42]);assert.deepEqual(j.return_links_microohm,[10,null,12,10]);
+ await p.locator('#networkG2').fill('');
+ assert.equal(await p.locator('#exportReturnNetworkJob').isDisabled(),true);
+ await p.locator('#networkG2').fill('12');
+ assert.equal(await p.locator('#exportReturnNetworkJob').isDisabled(),false);
+ await p.screenshot({path:path.join(out,'network-editor.png'),fullPage:true});
+ for(const [kind,folder] of [['network','networks'],['thermal','distributed-thermal']]){
+  const dir=path.join(root,'studies',folder),idx=path.join(dir,'index.json');
+  if(!fs.existsSync(idx))continue;
+  const entries=JSON.parse(fs.readFileSync(idx)).entries;
+  const chosen=kind==='network'?[entries.find(e=>e.kind==='shell'),entries.find(e=>e.kind==='return')].filter(Boolean):entries.slice(0,1);
+  for(const e of chosen){
+   const obj=JSON.parse(fs.readFileSync(path.join(dir,e.path)));
+   const request=kind==='network'?obj.requested_job:obj.result.requested_job;
+   await p.goto(base+'index.html?restore='+encodeURIComponent(kind+':'+e.id)+'#calculate');
+   await p.waitForFunction(()=>document.getElementById('restoreCalculationStatus').textContent.includes('восстановлено'));
+   const button=kind==='thermal'?'exportDistributedJob':e.kind==='return'?'exportReturnNetworkJob':'exportNetworkJob';
+   await p.locator('#'+button).click();
+   assert.deepEqual(JSON.parse(await p.locator(kind==='thermal'?'#distributedJson':'#networkJson').inputValue()),request);
+  }
+ }
+ assert.deepEqual(errors,[]);console.log('Verified structured network editor and exact archive/file request restoration');
+ }finally{await b?.close();server.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

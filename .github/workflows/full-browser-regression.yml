@@ -53,6 +53,7 @@ jobs:
           - {label: thermal-comparison, script: "tests/browser-thermal-comparison.cjs browser/thermal-comparison"}
           - {label: distributed-thermal, script: "tests/browser-distributed-thermal.cjs browser/distributed-thermal"}
           - {label: networks, script: "tests/browser-network-results.cjs . browser/networks"}
+          - {label: restore-calculations, script: "tests/browser-restore-calculations.cjs browser/restore-calculations"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

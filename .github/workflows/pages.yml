@@ -41,6 +41,7 @@ on:
       - 'femm/report_network_pdf.py'
       - 'network-results.html'
       - 'network_results_ui.js'
+      - 'network_editor.js'
       - 'femm/publish_network.py'
       - 'femm/check_report_pdf.py'
       - 'tests/test_report_pdf.py'
@@ -99,6 +100,7 @@ jobs:
           cp coupled_thermal_field_ui.js _site/coupled_thermal_field_ui.js
           cp network-results.html _site/network-results.html
           cp network_results_ui.js _site/network_results_ui.js
+          cp network_editor.js _site/network_editor.js
           cp distributed-thermal.html _site/distributed-thermal.html
           cp distributed_thermal_ui.js _site/distributed_thermal_ui.js
           cp thermal-comparison.html _site/thermal-comparison.html
