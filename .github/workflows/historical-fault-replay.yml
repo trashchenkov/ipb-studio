@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/historical-fault-replay.yml'
+      - 'femm/process.py'
 permissions:
   contents: read
   actions: read

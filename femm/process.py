@@ -5,6 +5,26 @@ from pathlib import Path
 from shell_currents import prescribed_currents, return_config
 from material_properties import validate_materials
 
+def check_field(saved_field,field):
+    # The RMS map is derived from four squared CSV components. Python/platform
+    # arithmetic can differ in its last bits; grid metadata and raw quantities
+    # still require exact equality. ULPs avoid an absolute tolerance near zero.
+    if not isinstance(saved_field,dict) or {k:v for k,v in saved_field.items() if k!='values'}!={k:v for k,v in field.items() if k!='values'}:
+        raise ValueError('Saved result field metadata does not match raw FEMM output')
+    saved_values=saved_field.get('values')
+    if not isinstance(saved_values,list) or len(saved_values)!=len(field['values']):
+        raise ValueError('Saved result field values do not match raw FEMM output')
+    for index,(observed,recomputed) in enumerate(zip(saved_values,field['values'])):
+        matches=False
+        if type(observed) in (int,float):
+            try:
+                matches=(math.isfinite(observed) and observed>=0 and
+                         abs(observed-recomputed)<=4*max(math.ulp(observed),math.ulp(recomputed)))
+            except OverflowError:
+                pass
+        if not matches:
+            raise ValueError(f'Saved result field value {index} does not match raw FEMM output')
+
 p=argparse.ArgumentParser()
 p.add_argument('--dir',type=Path,required=True)
 p.add_argument('--check-only',action='store_true',help='Recheck saved JSON against raw FEMM files without replacing coupled metadata')
@@ -19,7 +39,8 @@ if args.historical_run:
     legacy=json.loads(archived.read_text(encoding='utf-8'))
     saved=json.loads((base/'ipb_result.json').read_text(encoding='utf-8'))
     assert legacy['provenance']['workflow_run_id']==args.historical_run
-    assert job==legacy['job'] and all(saved.get(k)==legacy[k] for k in ('schema','job','result','field')), 'Historical archive identity mismatch'
+    assert job==legacy['job'] and all(saved.get(k)==legacy[k] for k in ('schema','job','result')), 'Historical archive identity mismatch'
+    check_field(saved.get('field'),legacy['field'])
 validate_materials(job['materials'])
 mode=job['electrical']['mode']
 shell_targets=prescribed_currents(job)
@@ -172,25 +193,7 @@ if args.check_only:
     for key in ('schema','job'):
         if saved.get(key)!=result[key]:
             raise ValueError(f'Saved result {key} does not match raw FEMM output')
-    saved_field=saved.get('field')
-    # The RMS map is derived from four squared CSV components. Python/platform
-    # arithmetic can differ in its last bits; grid metadata and raw quantities
-    # still require exact equality. ULPs avoid an absolute tolerance near zero.
-    if not isinstance(saved_field,dict) or {k:v for k,v in saved_field.items() if k!='values'}!={k:v for k,v in field.items() if k!='values'}:
-        raise ValueError('Saved result field metadata does not match raw FEMM output')
-    saved_values=saved_field.get('values')
-    if not isinstance(saved_values,list) or len(saved_values)!=len(field['values']):
-        raise ValueError('Saved result field values do not match raw FEMM output')
-    for index,(observed,recomputed) in enumerate(zip(saved_values,field['values'])):
-        matches=False
-        if type(observed) in (int,float):
-            try:
-                matches=(math.isfinite(observed) and observed>=0 and
-                         abs(observed-recomputed)<=4*max(math.ulp(observed),math.ulp(recomputed)))
-            except OverflowError:
-                pass
-        if not matches:
-            raise ValueError(f'Saved result field value {index} does not match raw FEMM output')
+    check_field(saved.get('field'),field)
     saved_physics={key:value for key,value in saved.get('result',{}).items() if key!='thermal'}
     if saved_physics!=result['result']:
         raise ValueError('Saved electromagnetic result does not match raw FEMM output')
