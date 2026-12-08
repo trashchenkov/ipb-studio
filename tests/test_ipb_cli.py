@@ -49,3 +49,27 @@ class UnifiedCliTests(unittest.TestCase):
                 with self.assertRaises(RuntimeError):cli.run(job,out,exe)
                 m=cli.gs.read(out/"manifest.json");self.assertEqual(m["status"],"failed");self.assertIsNone(m["result_path"])
                 with self.assertRaises(ValueError):cli.verify(out)
+
+    def test_shell_network_thermal_is_dispatched_and_validated(self):
+        import shell_network_thermal as nt
+        for name in ("circular-custom","angles-triangle-mixed"):
+            net=self.read("femm/network_cases/"+name+".json")
+            req=dict(schema=nt.SCHEMA,network=net,section_thermal=[{} for _ in net["lengths_m"]])
+            with tempfile.TemporaryDirectory() as d:
+                p=Path(d)/"job.json";p.write_text(json.dumps(req))
+                r=subprocess.run([sys.executable,str(ROOT/"femm/ipb_cli.py"),"validate","--job",str(p)],capture_output=True,text=True,check=True)
+                m=json.loads(r.stdout)
+                self.assertEqual(m["kind"],"femm_shell_network_thermal")
+                self.assertEqual(m["result_path"],"payload/final/result.json")
+            with self.assertRaises(ValueError):nt.validate({**req,"section_thermal":[]})
+        self.assertIn("femm_shell_network_thermal",cli.describe()["local_only_modes"])
+
+    def test_coupled_verification_rejects_mismatched_nested_request(self):
+        import shell_network_thermal as nt
+        kind="femm_shell_network_thermal"
+        request=dict(schema=nt.SCHEMA)
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);p=root/cli.RESULT_PATH[kind];p.parent.mkdir(parents=True)
+            cli.gs.dump(p,dict(schema=nt.RESULT,converged=True,requested_job=request))
+            cli.gs.dump(root/"payload/requested-job.json",dict(schema="another"))
+            with self.assertRaises(ValueError):cli.verify_payload(kind,request,root)

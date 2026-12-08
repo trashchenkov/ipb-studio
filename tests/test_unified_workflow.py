@@ -39,3 +39,11 @@ class UnifiedWorkflowTests(unittest.TestCase):
         with patch.object(u,"validate_proof",return_value=({"event":"workflow_dispatch","publish_result":False},{},{"kind":"femm_harmonic"})),patch.object(p,"publish_verified") as route:
             self.assertIsNone(p.publish(run,Path("unused"),Path("unused"),Path("unused"),"a/b"))
             route.assert_not_called()
+
+    def test_local_pilot_cannot_enter_unified_cloud_workflow(self):
+        import shell_network_thermal as nt
+        raw=json.dumps({"schema":nt.SCHEMA})
+        with tempfile.TemporaryDirectory() as d,patch.dict("os.environ",{"GITHUB_EVENT_NAME":"workflow_dispatch","IPB_JOB_JSON":raw,"IPB_PUBLISH":"true"}):
+            out=Path(d)/"bundle"
+            with self.assertRaisesRegex(ValueError,"local-only"):u.prepare(out)
+            self.assertFalse(out.exists())

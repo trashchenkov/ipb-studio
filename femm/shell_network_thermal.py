@@ -62,7 +62,7 @@ def preflight(request):
                 subprocess.run([sys.executable,str(gs.HERE/"generate.py"),"--job",str(p),"--outdir",str(folder)],check=True)
     return dict(sections=len(L),solves_per_iteration=5*len(L),maximum_iterations=settings[0]["max_iterations"])
 
-def step(folder,base,L,R,settings,used,previous,n,ray,femm_exe=None):
+def step(folder,base,L,R,settings,used,previous,n,ray,femm_exe=None,recorded=None):
     """Run or replay all basis and direct fields, then solve thermal balance."""
     bases=[];records=[];sections=[];fields=[]
     for i,u in enumerate(used,1):
@@ -71,6 +71,14 @@ def step(folder,base,L,R,settings,used,previous,n,ray,femm_exe=None):
             for name in sn.BASIS:sn.run_one(p/"basis"/name,sn.basis_job(j,name),femm_exe)
         b=sn.read_basis(p,j);records.append(b);bases.append(sn.identify(b,[L[i-1]]))
     currents=si.solve_sections(bases,L,R)
+    if recorded is not None:
+        # Independently solve the network, then check the exact historical
+        # excitation rather than regenerate rounded FEMM job JSON on another OS.
+        expected=[sc.uv(s["requested_shell_current_rms_A"]) for s in recorded["sections"]]
+        assert len(expected)==len(currents)
+        for a,b in zip(currents,expected):
+            assert len(b)==3 and sc.vnorm(sc.subtract(a,b))<=max(1e-6,1e-9*sc.vnorm(a)),"Recorded network excitation mismatch"
+        currents=expected
     g=base["geometry"]
     for i,(I,t,u,model) in enumerate(zip(currents,settings,used,bases),1):
         p=folder/f"{i:03d}"/"direct";j=direct_job(base,t,u,I)
@@ -108,7 +116,7 @@ def step(folder,base,L,R,settings,used,previous,n,ray,femm_exe=None):
                 "complete_power_residual_W":residual,"mapped_metal_loss_W":mapped,
                 "contact_loss_relative_change":contact_change},converged=done),fields
 
-def calculate(request,root,femm_exe=None):
+def calculate(request,root,femm_exe=None,recorded=None):
     import numpy as np
     base,L,R,settings,used=validate(request)
     if femm_exe is not None:
@@ -117,11 +125,23 @@ def calculate(request,root,femm_exe=None):
     ray=rad.trace(base["geometry"]) if base["geometry"].get("conductor_shape")=="four_angles" else None
     history=[];previous=None
     for n in range(1,settings[0]["max_iterations"]+1):
-        row,fields=step(root/"iterations"/f"{n:03d}",base,L,R,settings,used,previous,n,ray,femm_exe)
+        old=None
+        if recorded is not None:
+            assert n<=len(recorded) and recorded[n-1]["iteration"]==n
+            old=recorded[n-1]
+            exact=[s["thermal"]["input_temperatures_C"] for s in old["sections"]]
+            assert len(exact)==len(used)
+            if n==1:assert exact==used
+            else:
+                for a,b in zip(exact,used):assert ct.differences(a,b)<1e-5,"Recorded relaxed temperature mismatch"
+            used=exact
+        row,fields=step(root/"iterations"/f"{n:03d}",base,L,R,settings,used,previous,n,ray,femm_exe,old)
+        if old is not None:compare(old,row)
         history.append(row)
         if femm_exe is not None:
             gs.dump(root/"history.json",dict(converged=row["converged"],history=history))
         if row["converged"]:
+            if recorded is not None:assert n==len(recorded)
             result=dict(schema=RESULT,requested_job=request,settings=settings,history=history,converged=True,limitations=LIMITATIONS)
             if femm_exe is not None:
                 out=root/"final";out.mkdir()
@@ -133,6 +153,7 @@ def calculate(request,root,femm_exe=None):
             else:
                 for i,(xy,tri,grp,T,q) in enumerate(fields,1):
                     with np.load(root/"final"/f"{i:03d}"/"thermal-field.npz",allow_pickle=False) as saved:
+                        assert set(saved.files)=={"xy_m","triangles","groups","T_C","q_W_m3"}
                         for k,v in zip(("xy_m","triangles","groups","T_C","q_W_m3"),(xy,tri,grp,T,q)):
                             assert saved[k].shape==v.shape and np.allclose(saved[k],v,rtol=0,atol=1e-5 if k=="T_C" else 0)
             return result
@@ -142,7 +163,11 @@ def calculate(request,root,femm_exe=None):
 
 def verify(root):
     saved=gs.read(root/"final"/"result.json")
-    replay=calculate(gs.read(root/"requested-job.json"),root)
+    request=gs.read(root/"requested-job.json")
+    assert saved["schema"]==RESULT and saved["converged"] is True and saved["requested_job"]==request
+    history=gs.read(root/"history.json")
+    assert history==dict(converged=True,history=saved["history"])
+    replay=calculate(request,root,recorded=saved["history"])
     compare(saved,replay)
     print("Coupled shell network replay verified",flush=True)
     return saved

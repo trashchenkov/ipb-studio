@@ -53,7 +53,9 @@ def prepare(out):
     elif event=="push":
         raw=(cli.REPO/EXAMPLE).read_bytes();publish=False
     else:raise ValueError("Unexpected event")
-    request=parse_request(raw);pre=cli.preflight(request)
+    request=parse_request(raw)
+    if cli.dispatch(request) in cli.LOCAL_ONLY:raise ValueError("This mode is local-only until cloud publication is verified")
+    pre=cli.preflight(request)
     out.mkdir(parents=True,exist_ok=False)
     (out/"input.json").write_bytes(raw)
     intent=dict(schema=SCHEMA,**identity(os.environ["GITHUB_RUN_ID"],os.environ["GITHUB_RUN_ATTEMPT"],os.environ["GITHUB_SHA"]),
@@ -71,7 +73,7 @@ def validate_intent(bundle,expected):
     assert re.fullmatch(r"[a-f0-9]{64}",intent["request_sha256"])
     assert cli.digest(source)==intent["request_sha256"]
     request=parse_request(source.read_bytes())
-    assert cli.dispatch(request)==intent["kind"]
+    assert cli.dispatch(request)==intent["kind"] and intent["kind"] not in cli.LOCAL_ONLY
     return intent,request
 
 def verify_bundle(bundle,expected):
