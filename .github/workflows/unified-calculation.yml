@@ -24,7 +24,6 @@ jobs:
     env:
       IPB_JOB_JSON: ${{ inputs.job_json }}
       IPB_PUBLISH: ${{ inputs.publish_result }}
-      IPB_RETURN_THERMAL_SMOKE: 'true'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -35,6 +34,8 @@ jobs:
           python-version: '3.12'
       - run: python -m unittest discover -s tests -p 'test_unified_workflow.py' -v
       - run: python femm/unified_workflow.py prepare --bundle input-bundle
+        env:
+          IPB_RETURN_THERMAL_SMOKE: 'true'
       - uses: actions/upload-artifact@v4
         with:
           name: ipb-input-${{ github.run_attempt }}

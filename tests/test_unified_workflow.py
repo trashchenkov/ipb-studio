@@ -51,7 +51,7 @@ class UnifiedWorkflowTests(unittest.TestCase):
                 self.assertEqual(intent["publish_result"],consent=="true")
 
     def test_coupled_push_never_publishes(self):
-        with tempfile.TemporaryDirectory() as d,patch.dict("os.environ",{"GITHUB_EVENT_NAME":"push","IPB_COUPLED_SMOKE":"true","IPB_JOB_JSON":"","IPB_PUBLISH":"true","GITHUB_RUN_ID":"123","GITHUB_RUN_ATTEMPT":"1","GITHUB_SHA":"a"*40}):
+        with tempfile.TemporaryDirectory() as d,patch.dict("os.environ",{"GITHUB_EVENT_NAME":"push","IPB_COUPLED_SMOKE":"true","IPB_RETURN_THERMAL_SMOKE":"false","IPB_JOB_JSON":"","IPB_PUBLISH":"true","GITHUB_RUN_ID":"123","GITHUB_RUN_ATTEMPT":"1","GITHUB_SHA":"a"*40}):
             out=Path(d)/"bundle";u.prepare(out)
             intent,request=u.validate_intent(out,u.identity(123,1,"a"*40))
             self.assertEqual(intent["kind"],"femm_shell_network_thermal")
