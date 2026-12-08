@@ -41,10 +41,9 @@ def val(obj,key,lo,hi,*,inclusive=True):
         raise ValueError(f"{key} outside supported range")
     return v
 
-def validate(request):
-    keys(request,("schema","electromagnetic_job","thermal"))
-    if request["schema"]!=SCHEMA:raise ValueError("Unknown distributed thermal job schema")
-    j=copy.deepcopy(request["electromagnetic_job"])
+def validate_nominal_job(job):
+    """Shared checked nominal cross-section for thermal and network jobs."""
+    j=copy.deepcopy(job)
     keys(j,("schema","geometry","electrical","materials","solver"))
     if j["schema"]!="ipb-femm-job-v1":raise ValueError("Expected ordinary nominal FEMM job")
     g,e,m,s=(j[k] for k in ("geometry","electrical","materials","solver"))
@@ -87,6 +86,13 @@ def validate(request):
         keys(initial[p],("conductor_C","shell_C"))
         for k in initial[p]:
             val(initial[p],k,-273.15,LIMIT,inclusive=False)
+    return j,initial
+
+def validate(request):
+    keys(request,("schema","electromagnetic_job","thermal"))
+    if request["schema"]!=SCHEMA:raise ValueError("Unknown distributed thermal job schema")
+    j,initial=validate_nominal_job(request["electromagnetic_job"])
+    g=j["geometry"];shape=g.get("conductor_shape","circular")
     keys(request["thermal"],(),tuple(DEFAULTS))
     t={**DEFAULTS,**request["thermal"]}
     val(t,"ambient_C",-100,150)

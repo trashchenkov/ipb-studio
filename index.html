@@ -97,7 +97,14 @@
 <p id="distributedStatus" class="statusline" role="status">Используются текущие геометрия и электрические параметры выше.</p>
 <label class="field">Скопируйте JSON в job_json через Run workflow<textarea id="distributedJson" readonly spellcheck="false" style="width:100%;min-height:140px;background:#1c3248;color:#edf8ff"></textarea></label>
 <p class="note">После завершения проверенный результат публикуется в отдельном архиве температурных полей; карты, отчёт и исходные данные доступны через <a href="./distributed-thermal.html">просмотр и сравнение расчётов</a>. Поле NPZ и сырые результаты сохраняются в артефактах GitHub Actions. Параметры расчёта общедоступны в репозитории.</p></details>
-<div class="card" id="faultModule"><h3>Оценка КЗ</h3><p class="note">Загружается расчётный модуль…</p></div>
+<details class="card" id="networkPanel"><summary style="cursor:pointer;font-weight:bold;color:#b5e7ff">Продольные электрические связи — расчёт произвольной конструкции</summary>
+<p class="note">Для текущего номинального поперечного сечения формируется новая полевая модель, включая реальные электрические свойства металлов. Укажите физические длины участков и сопротивления связей оболочек к местному плавающему узлу в начале, промежуточных сечениях и конце. Нулевая связь означает идеальный контакт. Внешний возврат и земля пока не включены, температуры заданы, нагрев контактов не рассчитывается. Выбранная сеть заменяет идеальный режим оболочек в исходном задании.</p>
+<label class="field">Длины участков, м (массив JSON)<textarea id="networkLengths" rows="2" style="width:100%;background:#1c3248;color:#edf8ff">[30,70]</textarea></label>
+<label class="field">Сопротивления связей ABC по узлам, мкОм (JSON, число строк = число участков + 1)<textarea id="networkLinks" rows="4" style="width:100%;background:#1c3248;color:#edf8ff">[[10,500,10],[0,0,0],[10,10,10]]</textarea></label>
+<div class="controls"><button id="exportNetworkJob" type="button" class="primary">Подготовить и скачать JSON</button><a href="https://github.com/trashchenkov/ipb-studio/actions/workflows/shell-network.yml" target="_blank" rel="noopener noreferrer" style="color:#b5e7ff">Открыть отдельный запуск GitHub ↗</a></div>
+<p class="note" id="networkStatus" role="status">Отдельный вычислительный модуль; результаты сохраняются в артефактах Actions, ещё не в основном архиве.</p>
+<textarea id="networkJson" readonly rows="5" spellcheck="false" style="width:100%;background:#1c3248;color:#edf8ff" aria-label="JSON расчёта связей"></textarea>
+</details><div class="card" id="faultModule"><h3>Оценка КЗ</h3><p class="note">Загружается расчётный модуль…</p></div>
 </div>
 <div class="page" id="resultsPage"><div class="row space"><div><h2>Результаты</h2><p class="muted">Выбери сохранённый расчёт. Поле и потери будут показаны только для него.</p></div><button id="toCompare">Сравнить с другим</button></div><div class="card"><h3>Выбрать расчёт</h3><p class="note">Сначала показаны расчёты, соответствующие текущему заданию: геометрии, схеме оболочек, токам, материалам и настройкам FEMM. Остальные доступны ниже. Названия сохраняются только в этом браузере.</p><div id="resultCards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(265px,1fr));gap:10px;margin:12px 0"></div><div class="controls"><button id="restoreSelectedJob">Восстановить конструкцию из расчёта</button> <a id="downloadResultPdf" style="color:#b5e7ff" hidden download>Скачать расчётный отчёт (PDF) ↓</a></div><details style="margin-top:10px"><summary style="cursor:pointer;color:#abc9dc">Технический список расчётов</summary><label class="field">Расчёт<select id="resultSelect"></select></label></details><div id="resultInfo" class="note" style="margin-top:12px"></div></div>
 <div class="card"><h3>Исследование внешнего магнитного поля</h3><p class="note">Отдельный раздел с опубликованными сериями FEMM: измерения в контрольных точках на 3, 4 и 5 м, сравнение конструкций и чувствительность к сетке и границе.</p><a href="./external-field.html" style="color:#b5e7ff">Открыть графики внешнего поля ↗</a></div><div class="grid3" id="resultMetrics"></div><div class="card"><h3>Карта магнитной индукции |B|, мТ</h3><div id="singleMapHolder"><canvas class="singlemap" id="resultMap" width="900" height="450"></canvas></div><p id="singleMapNote" class="note"></p><div class="legendbar"></div><div class="legendticks" id="resultTicks"></div></div><div class="card"><h3>Токи и потери по фазам</h3><div id="resultTable"></div></div><div class="card"><h3>Соединение оболочек и параметры цепей FEMM</h3><div id="resultCircuitAssumption" class="note">Для архивного расчёта электрическая схема представлена идеализированно.</div></div><div class="card"><h3>Электродинамические силы FEMM</h3><div id="resultFEMMForces" class="note">Для этого расчёта силы не загружены.</div><p class="note">Распределение нагрузок по конечным элементам и отдельным профилям исследуется в специальной серии реальных расчётов FEMM.</p><a href="./forces.html" style="color:#b5e7ff">Открыть эпюры электромагнитных сил ↗</a></div><div class="card"><h3>Пользовательские распределённые температурные поля</h3><p class="note">Проверенные результаты связанного расчёта для собственных конструкций. Архив отделён от обычных гармонических FEMM-результатов.</p><a href="./distributed-thermal.html" style="color:#b5e7ff">Просмотр и сравнение температурных полей ↗</a></div><div id="thermalPanel" class="card"><h3>Тепловая оценка</h3><p class="note">Загрузка модели охлаждения…</p></div><section class="card" id="agrawalValidation"><h3>Пример 31.1 Агравала: проверка модели</h3>
@@ -215,7 +222,7 @@ function workflowUpdated(){$('shellMaterialFields').hidden=$('shellMaterialMode'
  if(currentList) selectedId=geomMatch[0].id;
  renderJobCheck();
 }
-function renderJobCheck(){if($('distributedJson').value)invalidateDistributedJob();const j=job(),errs=validate(j),d=j.geometry;const {air,sep}=IPBGeometry.clearances(d);
+function renderJobCheck(){if($('distributedJson').value)invalidateDistributedJob();if($('networkJson').value)invalidateNetworkJob();const j=job(),errs=validate(j),d=j.geometry;const {air,sep}=IPBGeometry.clearances(d);
  $('jobCheck').innerHTML=`<div class="${errs.length?'error':'success'}"><strong>${errs.length?'Исправьте параметры':'Геометрия и базовые ограничения проходят проверку'}</strong></div><p>Минимальный воздушный зазор: <strong>${fmt(air,2)} мм</strong><br>Зазор между оболочками: <strong>${fmt(sep,2)} мм</strong><br>Частота: ${fmt(j.electrical.frequency_hz,0)} Гц · ток: ${fmt(j.electrical.phase_current_rms_A,0)} А RMS</p>${errs.map(x=>'<p class="error">'+x+'</p>').join('')}<p class="note">Это только геометрическая и формальная проверка, не расчёт электропрочности и нагрева.</p>`;
  if(j.thermal){const p=document.createElement('p');p.className='insight';p.textContent='Самосогласованный номинальный нагрев: FEMM пересчитывает потери при температурах каждой фазы до сходимости. Охлаждение: воздух '+fmt(j.thermal.ambient_C,1)+' °C; теплоотдача в зазоре / снаружи '+fmt(j.thermal.h_gap_W_m2K,1)+' / '+fmt(j.thermal.h_out_W_m2K,1)+' Вт/(м²·К). JSON содержит исходные температуры и условия охлаждения. Выполняется через GitHub Actions.';$('jobCheck').append(p);}
  if(j.materials.phase_temperatures_C){const p=document.createElement('p');p.className='note';p.textContent='Индивидуальные температуры из восстановленного задания: '+Object.entries(j.materials.phase_temperatures_C).map(([ph,t])=>ph+': проводник '+fmt(t.conductor_C,1)+' °C, оболочка '+fmt(t.shell_C,1)+' °C').join('; ')+'. Изменение поля температуры выше задаст одинаковые начальные температуры для всех фаз.';$('jobCheck').append(p);}
@@ -410,6 +417,25 @@ $('exportDistributedJob').onclick=()=>{
 };
 function invalidateDistributedJob(){ $('distributedJson').value='';$('distributedStatus').textContent='Исходные данные изменились. Подготовьте новое задание.'; }
 for(const id of ['distAmbient','distH','distGapModel','distGapK','distPressure','distMetalK','distShellK','distEc','distEi','distEo','distAirMesh'])$(id).addEventListener('input',invalidateDistributedJob);
+
+function networkJob(j,lengths,links){
+ if(validate(j).length||j.thermal||j.fault_case||j.electrical.fault_phasors_rms_A||j.return_path)throw Error('Требуется обычное корректное номинальное задание FEMM.');
+ if(Object.keys(j).some(k=>!['schema','geometry','electrical','materials','solver'].includes(k))||
+    Object.keys(j.solver).some(k=>!['mesh_mm','outer_radius_mm','software','external_air_mesh_mm'].includes(k)))throw Error('Дополнительные параметры восстановленного задания не поддерживаются.');
+ if(!Array.isArray(lengths)||lengths.length<1||lengths.length>6||lengths.some(v=>!Number.isFinite(v)||v<=0)||lengths.reduce((a,b)=>a+b,0)>10000)throw Error('Требуются 1–6 положительных длин, суммарно до 10 000 м.');
+ if(!Array.isArray(links)||links.length!==lengths.length+1||links.some(row=>!Array.isArray(row)||row.length!==3||row.some(v=>!Number.isFinite(v)||v<0||v>1e8)))throw Error('Три конечных неотрицательных сопротивления ABC на каждом узле, число узлов = число участков + 1.');
+ return {schema:'ipb-shell-network-job-v1',electromagnetic_job:copy(j),lengths_m:copy(lengths),links_microohm:copy(links)};
+}
+function invalidateNetworkJob(){$('networkJson').value='';$('networkStatus').textContent='Исходные данные изменились. Подготовьте новое задание.';}
+for(const id of ['networkLengths','networkLinks'])$(id).addEventListener('input',invalidateNetworkJob);
+$('exportNetworkJob').onclick=()=>{
+ $('networkJson').value='';
+ try{const j=networkJob(job(),JSON.parse($('networkLengths').value),JSON.parse($('networkLinks').value));
+  $('networkJson').value=JSON.stringify(j,null,2);
+  download('ipb_shell_network_job.json',$('networkJson').value);
+  $('networkStatus').textContent='Задание подготовлено. Вставьте JSON в job_json отдельного workflow. Число FEMM-расчётов: '+(4+j.lengths_m.length)+'.';
+ }catch(e){$('networkStatus').textContent='Ошибка: '+e.message;}
+};
 
 $('copyJobGitHub').onclick=async()=>{
   trackedRunId=null;lastRuns=[];lastPublished=[];
