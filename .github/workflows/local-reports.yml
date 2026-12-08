@@ -48,6 +48,7 @@ jobs:
           mkdir -p reports previews
           for name in harmonic fault coupled distributed network return-network; do
             python femm/ipb_cli.py report --out "cases/$name" > "reports/$name.json"
+            python -c 'import json,sys; m=json.load(open(sys.argv[1])); assert m["status"]=="verified"; print(m["kind"],m["pages"],"pages, JSON stdout OK")' "reports/$name.json"
             cat "reports/$name.json" >> "$GITHUB_STEP_SUMMARY"
             cp "cases/$name/report.pdf" "reports/$name.pdf"
           done

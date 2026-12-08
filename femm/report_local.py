@@ -5,7 +5,7 @@ Uses the same renderers as GitHub Pages. No network or FEMM launch is required
 to generate a report. A failed/stale/tampered calculation is rejected.
 """
 import contextlib
-import hashlib
+import json
 import re
 import shutil
 import sys
@@ -69,15 +69,13 @@ def build(root):
         with tempfile.TemporaryDirectory(prefix=".ipb-report-",dir=root) as d:
             temp=Path(d);target=temp/"report.pdf"
             if kind=="femm_distributed_thermal":
-                from publish_distributed_thermal import verify_fields
-                import thermal_field_study as tf
-                # Reconstruct from the actual checked thermal solution, not
-                # arbitrary PNGs in the user's directory.
-                result,fields,error=verify_fields(request,source.parent,root/"payload")
-                meta["final_field_replay_max_K"]=error
-                xy,tri,grp,T,q=fields
-                tf.render(xy,tri,grp,T,result["history"][-1]["regions"],temp)
-                data=pdf.prepare_distributed_data(result,meta)
+                # Reconstruct from the verified field in a child whose *OS*
+                # stdout is redirected, including nested process.py output.
+                # redirect_stdout alone does not redirect child processes.
+                cli.execute([sys.executable,cli.HERE/"report_local.py","thermal-images",
+                             "--root",root,"--images",temp],cwd=cli.HERE)
+                meta["final_field_replay_max_K"]=cli.gs.read(temp/"replay.json")["max_K"]
+                data=pdf.prepare_distributed_data(raw,meta)
                 pdf.render_report(data,source,verified["result_path"],target,ident,None,sha,image_dir=temp)
             elif kind in ("femm_shell_network","femm_return_network"):
                 from report_network_pdf import render
@@ -109,3 +107,21 @@ def build(root):
         return dict(schema="ipb-local-report-v1",status="verified",kind=kind,
                     report_path="report.pdf",pages=pages,report_sha256=cli.digest(out),
                     request_sha256=request_sha,result_sha256=result_sha)
+
+def thermal_images(root,images):
+    from publish_distributed_thermal import verify_fields
+    import thermal_field_study as tf
+    request=cli.gs.read(root/"request.json")
+    result,fields,error=verify_fields(request,root/"payload"/"final",root/"payload")
+    xy,tri,grp,T,q=fields
+    tf.render(xy,tri,grp,T,result["history"][-1]["regions"],images)
+    cli.gs.dump(images/"replay.json",{"max_K":error})
+
+if __name__=="__main__":
+    import argparse
+    parser=argparse.ArgumentParser()
+    parser.add_argument("task",choices=["thermal-images"])
+    parser.add_argument("--root",type=Path,required=True)
+    parser.add_argument("--images",type=Path,required=True)
+    args=parser.parse_args()
+    thermal_images(args.root.resolve(),args.images.resolve())

@@ -1,0 +1,33 @@
+name: IPB structured request editor smoke
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'network_editor.js'
+      - 'index.html'
+      - 'tests/browser-restore-calculations.cjs'
+      - '.github/workflows/request-editor-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  editor:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/network-editor.test.js tests/frontend-results.test.js
+      - run: |
+          npm install --no-save playwright@1.56.1
+          npx playwright install --with-deps chromium
+          node tests/browser-restore-calculations.cjs browser/restore-calculations
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: structured-editor-previews
+          path: browser/restore-calculations/
+          if-no-files-found: warn
+          retention-days: 30
