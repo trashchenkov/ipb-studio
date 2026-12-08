@@ -36,6 +36,10 @@ on:
       - 'thermal_ui.js'
       - 'electrothermal.js'
       - 'studies/**'
+      - 'results/**'
+      - 'femm/report_pdf.py'
+      - 'femm/check_report_pdf.py'
+      - 'tests/test_report_pdf.py'
       - '.github/workflows/pages.yml'
   workflow_run:
     workflows: ["Publish validated FEMM results", "Publish Agrawal validation study", "Publish IPB field studies", "Publish IPB force study", "Publish IPB shell connection study", "Publish IPB shell length study", "Publish IPB unequal shell study", "Publish IPB intermediate shell study", "Publish IPB metallic return study", "Publish IPB segmented return study", "Publish IPB thermal field study", "Publish IPB coupled thermal field study", "Publish IPB thermal comparison", "Publish IPB user-defined thermal fields"]
@@ -136,6 +140,27 @@ jobs:
           extra.write_text(re.sub(r'(<script\b[^>]*\bsrc=")([.]/[^"?]+[.]js)(")', version_script, extra.read_text(encoding='utf-8')), encoding='utf-8')
           PY
           touch _site/.nojekyll
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Generate and verify technical PDF reports from archived results
+        env:
+          MPLBACKEND: Agg
+          OPENBLAS_NUM_THREADS: '1'
+        run: |
+          python -m pip install numpy==2.2.6 scipy==1.15.3 matplotlib==3.10.7 reportlab==4.4.9 PyMuPDF==1.26.5
+          python -m unittest discover -s tests -p 'test_report_pdf.py' -v
+          python femm/report_pdf.py --root . --out _site/reports --generator-sha "$(git rev-parse HEAD)"
+          python femm/check_report_pdf.py --root . --reports _site/reports --previews report-previews
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ipb-pdf-report-previews
+          path: |
+            report-previews/
+            _site/reports/index.json
+          if-no-files-found: warn
+          retention-days: 30
       - name: Upload website
         uses: actions/upload-pages-artifact@v3
         with:
