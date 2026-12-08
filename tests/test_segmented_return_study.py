@@ -36,3 +36,61 @@ class SegmentedReturnTests(unittest.TestCase):
             q=m.closure(self.model,L,R,G,I,V,1e6)
             self.assertLess(q["projected_kvl_relative"],1e-9)
             self.assertLess(abs(q["power_balance_residual_W"]),1e-6)
+
+
+class SectionSpecificReturnTests(unittest.TestCase):
+    @staticmethod
+    def model(z,d):
+        return {"source_loop_voltage_V_per_m":sc.cv(d),
+                "loop_impedance_ohm_per_m":[sc.cv(row) for row in z]}
+
+    def setUp(self):
+        self.a=self.model([[.002,0,0],[0,.004,0],[0,0,.005]],[1,-2,.5])
+        self.b=self.model([[.004,0,0],[0,.008,0],[0,0,.01]],[1,-2,.5])
+
+    def test_equal_response_legacy(self):
+        L=[20,80];R=[[10,20,30],[100,200,300],[50,60,70]]
+        for G in ([0,0,0],[10,None,50],[None,None,None],[None,10,None]):
+            self.assertEqual(m.solve(self.a,L,R,G),m.solve_sections([self.a,self.a],L,R,G))
+            self.assertEqual(m.matrix(self.a,L,R,G),m.matrix_sections([self.a,self.a],L,R,G))
+
+    def test_independent_ideal_stations_analytic(self):
+        L=[20,80];R=[[0]*3 for _ in range(3)];G=[0]*3
+        I=m.solve_sections([self.a,self.b],L,R,G)
+        expected=[[-500,500,-100,100],[-250,250,-50,50]]
+        for a,b in zip(I,expected):
+            self.assertLess(sc.vnorm(sc.subtract(a,b)),1e-10)
+        check=m.closure_sections([self.a,self.b],L,R,G,I,[[0j]*4 for _ in L],100)
+        self.assertEqual(check["link_losses_W"],0)
+        self.assertEqual(check["projected_kvl_relative"],0)
+
+    def test_open_middle_return_continuity_analytic(self):
+        # Ideal ABC stations and only the end G attachments closed.
+        # Constant return current g = -sum(q) across the open midpoint.
+        # In each section V_A = V_B = V_C = lambda_s relative to G;
+        # sum(L*lambda_s)=0. Here d and Z differ between sections.
+        a=self.model([[.002,0,0],[0,.002,0],[0,0,.002]],[1,1,1])
+        b=self.model([[.004,0,0],[0,.004,0],[0,0,.004]],[2,2,2])
+        L=[20,80];R=[[0]*3 for _ in range(3)];G=[0,None,0]
+        I=m.solve_sections([a,b],L,R,G)
+        for cur in I:self.assertLess(sc.vnorm(sc.subtract(cur,[-500,-500,-500,1500])),1e-9)
+        J,_,P=m.stations(I,R,G)
+        self.assertLess(abs(J[1][3]),1e-10)
+        self.assertEqual(P[1][3],0)
+
+    def test_heterogeneous_finite_contacts_conservation(self):
+        L=[20,80];R=[[1000,2000,3000],[5000,3000,4000],[2000,1000,5000]]
+        models=[self.a,self.b]
+        for G in ([10,None,50],[None,100,None],[0,10,20],[None,None,None]):
+            I=m.solve_sections(models,L,R,G);V=[]
+            for model,cur in zip(models,I):
+                Z=[sc.uv(row) for row in model["loop_impedance_ohm_per_m"]]
+                d=sc.uv(model["source_loop_voltage_V_per_m"])
+                V.append([x+y for x,y in zip(d,sc.mm(Z,cur[:3]))]+[0j])
+            c=m.closure_sections(models,L,R,G,I,V,10000)
+            self.assertLess(c["projected_kvl_relative"],1e-10)
+            self.assertLess(abs(c["power_balance_residual_W"]),1e-8)
+            self.assertLess(c["max_open_return_link_current_A"],1e-10)
+            self.assertGreater(c["link_losses_W"],0)
+        with self.assertRaises(ValueError):m.solve_sections(models[:1],L,R,G)
+        with self.assertRaises(ValueError):m.closure_sections(models[:1],L,R,G,I,V,10000)

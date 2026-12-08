@@ -54,12 +54,18 @@ def transpose(T):return [list(row) for row in zip(*T)]
 def project(T,v):return sc.mm(transpose(T),v)
 
 def matrix(model,L,R,G):
+    return matrix_sections([model]*len(L),L,R,G)
+
+def matrix_sections(models,L,R,G):
+    """Assemble independently identified per-section loop responses."""
     inputs(L,R,G);n=len(L)
-    Z=[sc.uv(row) for row in model["loop_impedance_ohm_per_m"]]
-    d=sc.uv(model["source_loop_voltage_V_per_m"])
+    if len(models)!=n:raise ValueError("Expected one loop response per section")
     W=[[[1e-6*((r[i] if i==j else 0)+(g or 0)) for j in range(3)] for i in range(3)] for r,g in zip(R,G)]
     A=[[0j]*(3*n) for _ in range(3*n)];b=[]
     for s,l in enumerate(L):
+        model=models[s]
+        Z=[sc.uv(row) for row in model["loop_impedance_ohm_per_m"]]
+        d=sc.uv(model["source_loop_voltage_V_per_m"])
         for i in range(3):
             b.append(-l*d[i])
             for j in range(3):
@@ -69,7 +75,10 @@ def matrix(model,L,R,G):
     return A,b
 
 def solve(model,L,R,G):
-    A,b=matrix(model,L,R,G);T=transform(len(L),G);tt=transpose(T)
+    return solve_sections([model]*len(L),L,R,G)
+
+def solve_sections(models,L,R,G):
+    A,b=matrix_sections(models,L,R,G);T=transform(len(L),G);tt=transpose(T)
     AT=[sc.mm(tt,col) for col in transpose(A)]  # columns of T^T A
     left=transpose(AT)
     reduced=[[sum(a*t for a,t in zip(row,col)) for col in tt] for row in left]
@@ -88,6 +97,12 @@ def stations(I,R,G):
     return J,U,losses
 
 def closure(model,L,R,G,I,V,metal):
+    return closure_sections([model]*len(L),L,R,G,I,V,metal)
+
+def closure_sections(models,L,R,G,I,V,metal):
+    inputs(L,R,G)
+    if len(models)!=len(L) or len(I)!=len(L) or len(V)!=len(L):
+        raise ValueError("Expected one response, current and voltage per section")
     J,U,losses=stations(I,R,G)
     kcl=max(abs(sum(v)) for v in I+J)
     open_res=max([abs(J[k][3]) for k,g in enumerate(G) if g is None]+[0])
@@ -97,8 +112,8 @@ def closure(model,L,R,G,I,V,metal):
     for s,l in enumerate(L):
         residual.extend(sc.subtract([l*z for z in mr.diff(V[s])],sc.subtract(mr.diff(U[s]),mr.diff(U[s+1]))))
     T=transform(len(L),G)
-    d=sc.uv(model["source_loop_voltage_V_per_m"])
-    ref=project(T,[l*z for l in L for z in d])
+    ref=project(T,[l*z for l,model in zip(L,models)
+                   for z in sc.uv(model["source_loop_voltage_V_per_m"])])
     kvl=sc.vnorm(project(T,residual))/max(1,sc.vnorm(ref))
     loss=sum(sum(row) for row in losses)
     power=sum(l*sum((v*i.conjugate()).real for v,i in zip(volts,cur)) for l,volts,cur in zip(L,V,I))
