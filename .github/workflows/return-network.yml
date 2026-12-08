@@ -35,7 +35,7 @@ jobs:
           import json,os,sys,shutil
           from pathlib import Path
           sys.path.insert(0,"femm")
-          import shell_network as n
+          import return_network as n
           raw=os.environ.get("IPB_JOB_JSON","").strip()
           if raw:
               j=json.loads(raw);n.preflight(j);Path("jobs").mkdir()
@@ -44,6 +44,7 @@ jobs:
           else:
               shutil.copytree("femm/return_network_cases","jobs")
               cases=sorted(p.stem for p in Path("jobs").glob("*.json"))
+              for name in cases:n.preflight(json.loads(Path("jobs",name+".json").read_text()))
           with open(os.environ["GITHUB_OUTPUT"],"a") as f:f.write("matrix="+json.dumps(cases)+"\n")
           PY
       - uses: actions/upload-artifact@v4
