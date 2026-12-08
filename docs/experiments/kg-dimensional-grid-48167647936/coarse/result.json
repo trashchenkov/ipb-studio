@@ -1,0 +1,824 @@
+{
+  "schema": "ipb-kg-dimensional-grid-stage-v1",
+  "level": "coarse",
+  "polygon_chords": 144,
+  "end_freefall": 180,
+  "source_run_id": 48159205174,
+  "source_commit_sha": "a8c8a79fb90afaeca6e75c5ae279d48e0b79a57f",
+  "baseline_result_sha256": "707ed00588a05591c6aa291e3aba959e8d58d3f1634c048200669610d4d330ad",
+  "implementation_sha256": {
+    "openfoam_kg_dimensional_grid.py": "b0f89a6ab6b1fed215df0ef5f23b7f45b68fb2a93ffaf63f2163e93309b69b89",
+    "geometry_study.py": "7b3dfa3ab54f37703c9c802ecf64d81efc63efa8c5989f1aeebaa5670796d11e",
+    "openfoam_gap_study.py": "1fb66e853d2278fd728c9e881f75f8e5bd14c7df0bf3d7c4bb4f290dda415644",
+    "openfoam_kg_grid_study.py": "089b92b0f501ac1046b9284cf91af428981cc38b8e615abafec86e52f8b82477",
+    "openfoam_kg_properties.py": "1b26cdcceaa5e9d531382dc62bc7b210edb4c85c7f8bdb571a0a7bae8e3e9990",
+    "openfoam_kg_restart_validation.py": "e9884156e727343a7c4fbe823e53e9b0be7e174493056def4d8ab4ef0a1d0fdd",
+    "openfoam_kg_stationary_time.py": "8ce01b789379aae4da2a092d5878ec017751e6db64fa868757adbee7892e22cf",
+    "openfoam_topology_study.py": "2b9c46ce37b443bac4a33bffeae13b0bf057a6d8be9ddcac4d7b4ea46f70ad52",
+    "openfoam_gap_diagnostics.py": "a372b428b0040b3d42c2e3b39a55026b1c50878cce83f5c3d56b6830e027368d",
+    "openfoam_kg_validation.py": "5945b13586e3381572352bad11e640c7bda63845ce3c915b202a8952e53d2441",
+    "openfoam_kg_time_check.py": "0d4d707aef7afb74384ed5379b2c2c544c6ad3c961bc2bbb14b7838db2473500",
+    "openfoam_kg_pressure_sensitivity.py": "e293477b775d7c0769d826ecc1b80ce67fbea78d6d82966ba26d42f85deb5dc7"
+  },
+  "job": {
+    "schema": "ipb-kg-dimensional-job-v1",
+    "case": "air-95600-variable",
+    "solver": "buoyantPimpleFoam",
+    "openfoam_version": "2512",
+    "conditions": {
+      "reference": {
+        "id": "air-95600",
+        "kind": "experiment",
+        "Ra": 95600,
+        "Pr": 0.702,
+        "keq": 3.62,
+        "delta_T_K": 69.27,
+        "mean_T_C": 55.13,
+        "source": "Table 1, p.702"
+      },
+      "Tmean_K": 328.28,
+      "Thot_K": 362.91499999999996,
+      "Tcold_K": 293.645,
+      "delta_T_K": 69.27,
+      "nominal_pressure_Pa": 101325.0,
+      "rho_mean_kg_m3": 1.0752551602086866,
+      "mu_mean_Pa_s": 1.9768618770825486e-05,
+      "k_mean_W_mK": 0.028778629803001388,
+      "nu_mean_m2_s": 1.838504896548348e-05,
+      "alpha_mean_m2_s": 2.6631309106893557e-05,
+      "Pr_mean": 0.6903546833424152,
+      "Ra_mean": 97355.22753753414,
+      "beta_deltaT": 0.2110088948458633,
+      "freefall_m_s": 0.2426755488353921,
+      "gap_m": 0.02845,
+      "radii_m": [
+        0.0178,
+        0.04625
+      ]
+    },
+    "transport": "sutherland",
+    "gas_model": "perfectGas",
+    "cp_J_kgK": 1005.0,
+    "molar_mass_kg_kmol": 28.965,
+    "gas_constant_J_kgK": 287.0520496514152,
+    "sutherland_As": 1.458e-06,
+    "sutherland_Ts_K": 110.4,
+    "radial_intervals": 12,
+    "angular_intervals": 144,
+    "radial_grading_beta": 1.5,
+    "g_m_s2": 9.81,
+    "cells": 1728,
+    "points_2d": 1872,
+    "internal_faces": 3312,
+    "patches": {
+      "hot": {
+        "start": 3312,
+        "count": 144
+      },
+      "cold": {
+        "start": 3456,
+        "count": 144
+      },
+      "frontAndBack": {
+        "start": 3600,
+        "count": 3456
+      }
+    },
+    "area_normalized": 0.00572286449471983,
+    "depth_virtual_m": 0.05,
+    "initial_pressure_Pa": 105047.34052779924,
+    "initial_mass_kg_per_m": 0.006379599976505103,
+    "reference_conduction_W_per_m": 13.117591444725292,
+    "analytic_variable_conduction_W_per_m": 13.108454361375074
+  },
+  "stages": [
+    {
+      "end_freefall": 30,
+      "snapshots": [
+        {
+          "time_s": 1.172347199235,
+          "time_freefall": 9.999999999999593,
+          "hot_W_per_m": 42.602002405595144,
+          "cold_W_per_m": 58.79773783291835,
+          "keq_hot": 3.2477000511192022,
+          "keq_cold": 4.482357762145541,
+          "keq_mean": 3.865028906632371,
+          "wall_balance_relative": 0.27544827444459785,
+          "temperature_min_K": 294.088465944,
+          "temperature_max_K": 362.005133168,
+          "mass_kg_per_m": 0.006379599976505149,
+          "mass_relative_error": 7.105427357601002e-15,
+          "mean_pressure_Pa": 102812.74380227643,
+          "max_Mach": 0.0004557582722284012,
+          "max_velocity_m_s": 0.16017700450900396,
+          "Ra_based_on_mean_pressure": 100235.12822528668
+        },
+        {
+          "time_s": 2.34469439847,
+          "time_freefall": 19.999999999999186,
+          "hot_W_per_m": 41.45281850274225,
+          "cold_W_per_m": 51.38767685097566,
+          "keq_hot": 3.1600937319488493,
+          "keq_cold": 3.917462825970169,
+          "keq_mean": 3.538778278959509,
+          "wall_balance_relative": 0.1933315331036372,
+          "temperature_min_K": 293.908218329,
+          "temperature_max_K": 361.804981492,
+          "mass_kg_per_m": 0.006379599976505975,
+          "mass_relative_error": 1.3655743202889425e-13,
+          "mean_pressure_Pa": 101762.82243663742,
+          "max_Mach": 0.00032641050466322924,
+          "max_velocity_m_s": 0.11688969500936001,
+          "Ra_based_on_mean_pressure": 98198.38356297412
+        },
+        {
+          "time_s": 3.5170415977051,
+          "time_freefall": 29.99999999999963,
+          "hot_W_per_m": 43.83102609213026,
+          "cold_W_per_m": 49.073525820442754,
+          "keq_hot": 3.3413928370024917,
+          "keq_cold": 3.7410469770481902,
+          "keq_mean": 3.541219907025341,
+          "wall_balance_relative": 0.10682948984539045,
+          "temperature_min_K": 293.811986994,
+          "temperature_max_K": 361.743099843,
+          "mass_kg_per_m": 0.006379599976505383,
+          "mass_relative_error": 4.39648317751562e-14,
+          "mean_pressure_Pa": 101144.45702288322,
+          "max_Mach": 0.0003174222483009378,
+          "max_velocity_m_s": 0.11508525621130562,
+          "Ra_based_on_mean_pressure": 97008.59752001434
+        }
+      ],
+      "checks": {
+        "wall_or_mean_drift": 0.1981559680071885,
+        "temperature_change_relative": 0.16609575718204145,
+        "velocity_change_relative": 0.6893344401381599,
+        "max_wall_balance_relative": 0.27544827444459785,
+        "max_mass_relative_error": 1.3655743202889425e-13,
+        "bounded_temperature": true,
+        "low_Mach": true,
+        "velocity_screen": false,
+        "accepted": false
+      },
+      "native_wall_gradient": {
+        "status": "compared",
+        "flux_W_per_m": {
+          "hot": 43.83102609213733,
+          "cold": 49.073525820453575
+        },
+        "max_relative_difference": 2.204902926905561e-13,
+        "passed": true
+      },
+      "actual_steps": {
+        "end_time": 3.5170415977051,
+        "window": 2.3446943984700956,
+        "samples": 1228,
+        "median_dt": 0.00189585108525,
+        "max_dt": 0.00209268438084,
+        "min_dt": 0.00159503020304,
+        "window_freefall": 20.0,
+        "median_dt_freefall": 0.01617141309747689
+      },
+      "pressure_anchor": null,
+      "solver_log_sha256": "fc64a4b7e9474cd53129f1b8db6f10b57348906d45e91a86ed9374c84d297ab8",
+      "previous_checkpoint_sha256": null,
+      "confirmation": {
+        "eligible": false,
+        "confirmed": false,
+        "relative_flux_change": null,
+        "temperature_change_relative": null,
+        "velocity_change_relative": null
+      }
+    },
+    {
+      "end_freefall": 60,
+      "snapshots": [
+        {
+          "time_s": 4.689388796940148,
+          "time_freefall": 39.99999999999963,
+          "hot_W_per_m": 44.55830481703222,
+          "cold_W_per_m": 47.359053304820925,
+          "keq_hot": 3.396835844811247,
+          "keq_cold": 3.6103467244258813,
+          "keq_mean": 3.503591284618564,
+          "wall_balance_relative": 0.05913860798192094,
+          "temperature_min_K": 293.7812769,
+          "temperature_max_K": 361.703457352,
+          "mass_kg_per_m": 0.006379599976505998,
+          "mass_relative_error": 1.4033219031261979e-13,
+          "mean_pressure_Pa": 100819.34987341713,
+          "max_Mach": 0.00032036960838678646,
+          "max_velocity_m_s": 0.11728620425409225,
+          "Ra_based_on_mean_pressure": 96385.97314353412
+        },
+        {
+          "time_s": 5.861735996175195,
+          "time_freefall": 49.99999999999963,
+          "hot_W_per_m": 44.93438021077194,
+          "cold_W_per_m": 46.404381603374716,
+          "keq_hot": 3.425505390994662,
+          "keq_cold": 3.5375687525345483,
+          "keq_mean": 3.4815370717646053,
+          "wall_balance_relative": 0.03167807310023221,
+          "temperature_min_K": 293.762220574,
+          "temperature_max_K": 361.684109458,
+          "mass_kg_per_m": 0.006379599976504981,
+          "mass_relative_error": 1.9206858326015208e-14,
+          "mean_pressure_Pa": 100651.00690304695,
+          "max_Mach": 0.00032171925416694524,
+          "max_velocity_m_s": 0.117705229334515,
+          "Ra_based_on_mean_pressure": 96064.36118207168
+        },
+        {
+          "time_s": 7.034083195410243,
+          "time_freefall": 59.99999999999963,
+          "hot_W_per_m": 45.14439271051427,
+          "cold_W_per_m": 45.91586847650533,
+          "keq_hot": 3.44151538037627,
+          "keq_cold": 3.500327683628883,
+          "keq_mean": 3.470921532002576,
+          "wall_balance_relative": 0.01680194215178178,
+          "temperature_min_K": 293.75255291,
+          "temperature_max_K": 361.67322554,
+          "mass_kg_per_m": 0.006379599976505035,
+          "mass_relative_error": 1.0658141036401503e-14,
+          "mean_pressure_Pa": 100562.20954088173,
+          "max_Mach": 0.0003226885403789989,
+          "max_velocity_m_s": 0.11804601954829276,
+          "Ra_based_on_mean_pressure": 95894.93418266228
+        }
+      ],
+      "checks": {
+        "wall_or_mean_drift": 0.031431068957218145,
+        "temperature_change_relative": 0.0270743094413169,
+        "velocity_change_relative": 0.053278657217340444,
+        "max_wall_balance_relative": 0.05913860798192094,
+        "max_mass_relative_error": 1.4033219031261979e-13,
+        "bounded_temperature": true,
+        "low_Mach": true,
+        "velocity_screen": false,
+        "accepted": false
+      },
+      "native_wall_gradient": {
+        "status": "compared",
+        "flux_W_per_m": {
+          "hot": 45.144392710511326,
+          "cold": 45.91586847650566
+        },
+        "max_relative_difference": 6.517009154549669e-14,
+        "passed": true
+      },
+      "actual_steps": {
+        "end_time": 7.034083195410243,
+        "window": 2.3446943984700956,
+        "samples": 1293,
+        "median_dt": 0.00181197403282,
+        "max_dt": 0.00182608598012,
+        "min_dt": 0.00180486893317,
+        "window_freefall": 20.0,
+        "median_dt_freefall": 0.015455950540951575
+      },
+      "pressure_anchor": {
+        "time_s": 3.5170415977051,
+        "cell": 0,
+        "previous_reference_Pa": 105047.3405277992,
+        "saved_cell_pressure_Pa": 101144.444946,
+        "new_reference_Pa": 101144.444946
+      },
+      "solver_log_sha256": "f9e0a24a602df3e99111e883b4fc4e07e354c5f2448e6d9aade8dd8fcfde28e3",
+      "previous_checkpoint_sha256": "264ef8667e3bda91c7bff0814f0ea851268a35a031e4dbb1e4760ff66ba4ff6b",
+      "confirmation": {
+        "eligible": false,
+        "confirmed": false,
+        "relative_flux_change": null,
+        "temperature_change_relative": null,
+        "velocity_change_relative": null
+      }
+    },
+    {
+      "end_freefall": 90,
+      "snapshots": [
+        {
+          "time_s": 8.206430394645292,
+          "time_freefall": 69.99999999999963,
+          "hot_W_per_m": 45.25208308712529,
+          "cold_W_per_m": 45.655211010058444,
+          "keq_hot": 3.4497249954618447,
+          "keq_cold": 3.480456850820494,
+          "keq_mean": 3.4650909231411693,
+          "wall_balance_relative": 0.008829833747659983,
+          "temperature_min_K": 293.747434033,
+          "temperature_max_K": 361.667695225,
+          "mass_kg_per_m": 0.006379599976505649,
+          "mass_relative_error": 8.548717289613705e-14,
+          "mean_pressure_Pa": 100515.72504275276,
+          "max_Mach": 0.00032330127471267976,
+          "max_velocity_m_s": 0.11826301885066279,
+          "Ra_based_on_mean_pressure": 95806.30053691831
+        },
+        {
+          "time_s": 9.37877759388034,
+          "time_freefall": 79.99999999999963,
+          "hot_W_per_m": 45.307141345615584,
+          "cold_W_per_m": 45.516938781324775,
+          "keq_hot": 3.453922279599127,
+          "keq_cold": 3.4699158738952467,
+          "keq_mean": 3.461919076747187,
+          "wall_balance_relative": 0.004609216729558921,
+          "temperature_min_K": 293.744715512,
+          "temperature_max_K": 361.664616069,
+          "mass_kg_per_m": 0.006379599976505663,
+          "mass_relative_error": 8.79296635503124e-14,
+          "mean_pressure_Pa": 100491.48831048644,
+          "max_Mach": 0.0003236488155837961,
+          "max_velocity_m_s": 0.11838623878419256,
+          "Ra_based_on_mean_pressure": 95760.10375117122
+        },
+        {
+          "time_s": 10.551124793115386,
+          "time_freefall": 89.99999999999963,
+          "hot_W_per_m": 45.33609485404506,
+          "cold_W_per_m": 45.44453973571349,
+          "keq_hot": 3.456129507088371,
+          "keq_cold": 3.464396640740566,
+          "keq_mean": 3.4602630739144686,
+          "wall_balance_relative": 0.002386312685728652,
+          "temperature_min_K": 293.743302268,
+          "temperature_max_K": 361.663023104,
+          "mass_kg_per_m": 0.006379599976504859,
+          "mass_relative_error": 3.8191672047105385e-14,
+          "mean_pressure_Pa": 100478.89974047823,
+          "max_Mach": 0.0003238368555034982,
+          "max_velocity_m_s": 0.11845303628181482,
+          "Ra_based_on_mean_pressure": 95736.11351508436
+        }
+      ],
+      "checks": {
+        "wall_or_mean_drift": 0.004635788492305837,
+        "temperature_change_relative": 0.0037005479139599444,
+        "velocity_change_relative": 0.007270411537832916,
+        "max_wall_balance_relative": 0.008829833747659983,
+        "max_mass_relative_error": 8.79296635503124e-14,
+        "bounded_temperature": true,
+        "low_Mach": true,
+        "velocity_screen": true,
+        "accepted": false
+      },
+      "native_wall_gradient": {
+        "status": "compared",
+        "flux_W_per_m": {
+          "hot": 45.336094854046024,
+          "cold": 45.44453973572187
+        },
+        "max_relative_difference": 1.8429702208777599e-13,
+        "passed": true
+      },
+      "actual_steps": {
+        "end_time": 10.551124793115386,
+        "window": 2.3446943984700956,
+        "samples": 1305,
+        "median_dt": 0.00179532496054,
+        "max_dt": 0.00179807852643,
+        "min_dt": 0.00179532496054,
+        "window_freefall": 20.0,
+        "median_dt_freefall": 0.015313935681438426
+      },
+      "pressure_anchor": {
+        "time_s": 7.034083195410243,
+        "cell": 0,
+        "previous_reference_Pa": 101144.444946,
+        "saved_cell_pressure_Pa": 100562.197274,
+        "new_reference_Pa": 100562.197274
+      },
+      "solver_log_sha256": "d646642f945ccc41c620d37666b41ab5725a6c375c4e6d5b87d5c0e16ba1ea8b",
+      "previous_checkpoint_sha256": "020149bac9e5d588b1a4802abfedcb8773fbf5a7d6e9fb29d2540473bef6c505",
+      "confirmation": {
+        "eligible": false,
+        "confirmed": false,
+        "relative_flux_change": null,
+        "temperature_change_relative": null,
+        "velocity_change_relative": null
+      }
+    },
+    {
+      "end_freefall": 120,
+      "snapshots": [
+        {
+          "time_s": 11.723471992350435,
+          "time_freefall": 99.99999999999963,
+          "hot_W_per_m": 45.35128691964365,
+          "cold_W_per_m": 45.40692963466537,
+          "keq_hot": 3.4572876515284237,
+          "keq_cold": 3.46152949083682,
+          "keq_mean": 3.459408571182622,
+          "wall_balance_relative": 0.0012254234203767692,
+          "temperature_min_K": 293.742599089,
+          "temperature_max_K": 361.662146196,
+          "mass_kg_per_m": 0.006379599976505506,
+          "mass_relative_error": 6.328271240363392e-14,
+          "mean_pressure_Pa": 100472.41818861825,
+          "max_Mach": 0.0003239508822612865,
+          "max_velocity_m_s": 0.11849365251679825,
+          "Ra_based_on_mean_pressure": 95723.76269172836
+        },
+        {
+          "time_s": 12.895819191585481,
+          "time_freefall": 109.99999999999962,
+          "hot_W_per_m": 45.35914385063579,
+          "cold_W_per_m": 45.387598916121505,
+          "keq_hot": 3.457886612932676,
+          "keq_cold": 3.4600558423682486,
+          "keq_mean": 3.4589712276504625,
+          "wall_balance_relative": 0.000626934805216332,
+          "temperature_min_K": 293.742243951,
+          "temperature_max_K": 361.661698718,
+          "mass_kg_per_m": 0.00637959997650564,
+          "mass_relative_error": 8.415490526658687e-14,
+          "mean_pressure_Pa": 100469.09580107067,
+          "max_Mach": 0.0003240106047129829,
+          "max_velocity_m_s": 0.11851496867691635,
+          "Ra_based_on_mean_pressure": 95717.43207513464
+        },
+        {
+          "time_s": 14.06816639082053,
+          "time_freefall": 119.99999999999963,
+          "hot_W_per_m": 45.363173826900734,
+          "cold_W_per_m": 45.37764124349537,
+          "keq_hot": 3.458193832156718,
+          "keq_cold": 3.459296734061812,
+          "keq_mean": 3.4587452831092653,
+          "wall_balance_relative": 0.0003188225786572358,
+          "temperature_min_K": 293.742069758,
+          "temperature_max_K": 361.661452,
+          "mass_kg_per_m": 0.006379599976505203,
+          "mass_relative_error": 1.554312234475219e-14,
+          "mean_pressure_Pa": 100467.40115947886,
+          "max_Mach": 0.0003240444979675294,
+          "max_velocity_m_s": 0.11852708839309947,
+          "Ra_based_on_mean_pressure": 95714.20311458378
+        }
+      ],
+      "checks": {
+        "wall_or_mean_drift": 0.0006454366152008895,
+        "temperature_change_relative": 0.00047717553053217444,
+        "velocity_change_relative": 0.0009266084424227316,
+        "max_wall_balance_relative": 0.0012254234203767692,
+        "max_mass_relative_error": 8.415490526658687e-14,
+        "bounded_temperature": true,
+        "low_Mach": true,
+        "velocity_screen": true,
+        "accepted": false
+      },
+      "native_wall_gradient": {
+        "status": "compared",
+        "flux_W_per_m": {
+          "hot": 45.363173826897935,
+          "cold": 45.37764124349434
+        },
+        "max_relative_difference": 6.17284001691587e-14,
+        "passed": true
+      },
+      "actual_steps": {
+        "end_time": 14.06816639082053,
+        "window": 2.3446943984700956,
+        "samples": 1309,
+        "median_dt": 0.00179257981534,
+        "max_dt": 0.00179532496054,
+        "min_dt": 0.00179257981534,
+        "window_freefall": 20.0,
+        "median_dt_freefall": 0.015290519877640785
+      },
+      "pressure_anchor": {
+        "time_s": 10.551124793115386,
+        "cell": 0,
+        "previous_reference_Pa": 100562.197274,
+        "saved_cell_pressure_Pa": 100478.887481,
+        "new_reference_Pa": 100478.887481
+      },
+      "solver_log_sha256": "23d42d2eda1243c22d73bbe2eff6a39196d1dba9026cfa9bb27bf03d44e7ecc7",
+      "previous_checkpoint_sha256": "a811728d035fe9a375bacd4c1492bf48cd0f5f5a2babf93913a9dfce8f5b0468",
+      "confirmation": {
+        "eligible": false,
+        "confirmed": false,
+        "relative_flux_change": null,
+        "temperature_change_relative": null,
+        "velocity_change_relative": null
+      }
+    },
+    {
+      "end_freefall": 150,
+      "snapshots": [
+        {
+          "time_s": 15.240513590055578,
+          "time_freefall": 129.99999999999963,
+          "hot_W_per_m": 45.36525349493119,
+          "cold_W_per_m": 45.37257009251004,
+          "keq_hot": 3.4583523725441982,
+          "keq_cold": 3.458910142437374,
+          "keq_mean": 3.458631257490786,
+          "wall_balance_relative": 0.00016125596508930487,
+          "temperature_min_K": 293.74198623,
+          "temperature_max_K": 361.661325709,
+          "mass_kg_per_m": 0.006379599976506159,
+          "mass_relative_error": 1.6542323066914832e-13,
+          "mean_pressure_Pa": 100466.54115334922,
+          "max_Mach": 0.0003240616946113514,
+          "max_velocity_m_s": 0.11853324023631412,
+          "Ra_based_on_mean_pressure": 95712.56448457818
+        },
+        {
+          "time_s": 16.412860789290626,
+          "time_freefall": 139.99999999999963,
+          "hot_W_per_m": 45.36632206556455,
+          "cold_W_per_m": 45.37000017479614,
+          "keq_hot": 3.45843383343112,
+          "keq_cold": 3.45871422859719,
+          "keq_mean": 3.458574031014155,
+          "wall_balance_relative": 8.106919147929709e-05,
+          "temperature_min_K": 293.741947007,
+          "temperature_max_K": 361.661254713,
+          "mass_kg_per_m": 0.006379599976505565,
+          "mass_relative_error": 7.238654120556021e-14,
+          "mean_pressure_Pa": 100466.1067366148,
+          "max_Mach": 0.0003240712130409463,
+          "max_velocity_m_s": 0.11853665650634049,
+          "Ra_based_on_mean_pressure": 95711.73676523332
+        },
+        {
+          "time_s": 17.585207988525674,
+          "time_freefall": 149.99999999999963,
+          "hot_W_per_m": 45.36686361012216,
+          "cold_W_per_m": 45.36870199762505,
+          "keq_hot": 3.4584751172719748,
+          "keq_cold": 3.458615263998654,
+          "keq_mean": 3.4585451906353146,
+          "wall_balance_relative": 4.0521051340400885e-05,
+          "temperature_min_K": 293.741929042,
+          "temperature_max_K": 361.661217089,
+          "mass_kg_per_m": 0.006379599976504421,
+          "mass_relative_error": 1.0691447727140257e-13,
+          "mean_pressure_Pa": 100465.88813268744,
+          "max_Mach": 0.0003240758866258146,
+          "max_velocity_m_s": 0.11853833606065056,
+          "Ra_based_on_mean_pressure": 95711.32024787301
+        }
+      ],
+      "checks": {
+        "wall_or_mean_drift": 8.52591040667594e-05,
+        "temperature_change_relative": 8.64832106252588e-05,
+        "velocity_change_relative": 0.00012311074849691316,
+        "max_wall_balance_relative": 0.00016125596508930487,
+        "max_mass_relative_error": 1.6542323066914832e-13,
+        "bounded_temperature": true,
+        "low_Mach": true,
+        "velocity_screen": true,
+        "accepted": true
+      },
+      "native_wall_gradient": {
+        "status": "compared",
+        "flux_W_per_m": {
+          "hot": 45.366863610121094,
+          "cold": 45.36870199763096
+        },
+        "max_relative_difference": 1.3011813848606835e-13,
+        "passed": true
+      },
+      "actual_steps": {
+        "end_time": 17.585207988525674,
+        "window": 2.3446943984700956,
+        "samples": 1308,
+        "median_dt": 0.00179257981534,
+        "max_dt": 0.00179257981534,
+        "min_dt": 0.00179257981534,
+        "window_freefall": 20.0,
+        "median_dt_freefall": 0.015290519877640785
+      },
+      "pressure_anchor": {
+        "time_s": 14.06816639082053,
+        "cell": 0,
+        "previous_reference_Pa": 100478.887481,
+        "saved_cell_pressure_Pa": 100467.388901,
+        "new_reference_Pa": 100467.388901
+      },
+      "solver_log_sha256": "7ad360aeaf7efd2a9ddaf659decc4da725ce658c5b087318eb5f1a246942f089",
+      "previous_checkpoint_sha256": "6606e76d06727612debd180c44a5206e59dd06eb406656d36d78f07bfa49e616",
+      "confirmation": {
+        "eligible": true,
+        "confirmed": false,
+        "relative_flux_change": null,
+        "temperature_change_relative": null,
+        "velocity_change_relative": null
+      }
+    },
+    {
+      "end_freefall": 180,
+      "snapshots": [
+        {
+          "time_s": 18.757555187760723,
+          "time_freefall": 159.99999999999966,
+          "hot_W_per_m": 45.36714711254923,
+          "cold_W_per_m": 45.368053768718006,
+          "keq_hot": 3.4584967296562503,
+          "keq_cold": 3.458565847235693,
+          "keq_mean": 3.458531288445972,
+          "wall_balance_relative": 1.9984462489733726e-05,
+          "temperature_min_K": 293.741921093,
+          "temperature_max_K": 361.661195755,
+          "mass_kg_per_m": 0.006379599976505107,
+          "mass_relative_error": 6.661338147750939e-16,
+          "mean_pressure_Pa": 100465.77904614815,
+          "max_Mach": 0.00032407831296936066,
+          "max_velocity_m_s": 0.11853921171725962,
+          "Ra_based_on_mean_pressure": 95711.11239999108
+        },
+        {
+          "time_s": 19.92990238699577,
+          "time_freefall": 169.99999999999966,
+          "hot_W_per_m": 45.36729146828977,
+          "cold_W_per_m": 45.36773173622838,
+          "keq_hot": 3.458507734400616,
+          "keq_cold": 3.4585412975696217,
+          "keq_mean": 3.4585245159851183,
+          "wall_balance_relative": 9.704429156107522e-06,
+          "temperature_min_K": 293.741917713,
+          "temperature_max_K": 361.661183684,
+          "mass_kg_per_m": 0.006379599976505267,
+          "mass_relative_error": 2.5757174171303632e-14,
+          "mean_pressure_Pa": 100465.72500304283,
+          "max_Mach": 0.00032407942922367446,
+          "max_velocity_m_s": 0.11853961632035774,
+          "Ra_based_on_mean_pressure": 95711.00942912107
+        },
+        {
+          "time_s": 21.10224958623082,
+          "time_freefall": 179.99999999999963,
+          "hot_W_per_m": 45.36736396233008,
+          "cold_W_per_m": 45.36757279829376,
+          "keq_hot": 3.4585132608755496,
+          "keq_cold": 3.4585291811734606,
+          "keq_mean": 3.458521221024505,
+          "wall_balance_relative": 4.603198954555451e-06,
+          "temperature_min_K": 293.741916367,
+          "temperature_max_K": 361.661176342,
+          "mass_kg_per_m": 0.006379599976504441,
+          "mass_relative_error": 1.0369483049998962e-13,
+          "mean_pressure_Pa": 100465.6983834055,
+          "max_Mach": 0.00032407989975881255,
+          "max_velocity_m_s": 0.11853978894379402,
+          "Ra_based_on_mean_pressure": 95710.9587094946
+        }
+      ],
+      "checks": {
+        "wall_or_mean_drift": 1.0601634484297406e-05,
+        "temperature_change_relative": 3.068790241077126e-05,
+        "velocity_change_relative": 5.258490822783177e-05,
+        "max_wall_balance_relative": 1.9984462489733726e-05,
+        "max_mass_relative_error": 1.0369483049998962e-13,
+        "bounded_temperature": true,
+        "low_Mach": true,
+        "velocity_screen": true,
+        "accepted": true
+      },
+      "native_wall_gradient": {
+        "status": "compared",
+        "flux_W_per_m": {
+          "hot": 45.36736396234063,
+          "cold": 45.36757279830159
+        },
+        "max_relative_difference": 2.324807013565078e-13,
+        "passed": true
+      },
+      "actual_steps": {
+        "end_time": 21.10224958623082,
+        "window": 2.3446943984700956,
+        "samples": 1308,
+        "median_dt": 0.00179257981534,
+        "max_dt": 0.00179257981534,
+        "min_dt": 0.00179257981534,
+        "window_freefall": 20.0,
+        "median_dt_freefall": 0.015290519877640785
+      },
+      "pressure_anchor": {
+        "time_s": 17.585207988525674,
+        "cell": 0,
+        "previous_reference_Pa": 100467.388901,
+        "saved_cell_pressure_Pa": 100465.875875,
+        "new_reference_Pa": 100465.875875
+      },
+      "solver_log_sha256": "2a0e9e10fb92a98b1544781e8f1353907ee022626d591383b01508eb471898ae",
+      "previous_checkpoint_sha256": "23e7e5bbc900120e72467655fadd05c19a4644c4b63b7bb4e431b102c735abbb",
+      "confirmation": {
+        "eligible": true,
+        "confirmed": true,
+        "relative_flux_change": {
+          "keq_hot": 1.1028901929166501e-05,
+          "keq_cold": 2.4890009794331647e-05,
+          "keq_mean": 6.93059526812867e-06
+        },
+        "temperature_change_relative": 5.664023386706578e-05,
+        "velocity_change_relative": 7.869857114442468e-05
+      }
+    }
+  ],
+  "complete": true,
+  "state": "converged",
+  "fine_temporal_check_included": false,
+  "snapshots": [
+    {
+      "time_s": 18.757555187760723,
+      "time_freefall": 159.99999999999966,
+      "hot_W_per_m": 45.36714711254923,
+      "cold_W_per_m": 45.368053768718006,
+      "keq_hot": 3.4584967296562503,
+      "keq_cold": 3.458565847235693,
+      "keq_mean": 3.458531288445972,
+      "wall_balance_relative": 1.9984462489733726e-05,
+      "temperature_min_K": 293.741921093,
+      "temperature_max_K": 361.661195755,
+      "mass_kg_per_m": 0.006379599976505107,
+      "mass_relative_error": 6.661338147750939e-16,
+      "mean_pressure_Pa": 100465.77904614815,
+      "max_Mach": 0.00032407831296936066,
+      "max_velocity_m_s": 0.11853921171725962,
+      "Ra_based_on_mean_pressure": 95711.11239999108
+    },
+    {
+      "time_s": 19.92990238699577,
+      "time_freefall": 169.99999999999966,
+      "hot_W_per_m": 45.36729146828977,
+      "cold_W_per_m": 45.36773173622838,
+      "keq_hot": 3.458507734400616,
+      "keq_cold": 3.4585412975696217,
+      "keq_mean": 3.4585245159851183,
+      "wall_balance_relative": 9.704429156107522e-06,
+      "temperature_min_K": 293.741917713,
+      "temperature_max_K": 361.661183684,
+      "mass_kg_per_m": 0.006379599976505267,
+      "mass_relative_error": 2.5757174171303632e-14,
+      "mean_pressure_Pa": 100465.72500304283,
+      "max_Mach": 0.00032407942922367446,
+      "max_velocity_m_s": 0.11853961632035774,
+      "Ra_based_on_mean_pressure": 95711.00942912107
+    },
+    {
+      "time_s": 21.10224958623082,
+      "time_freefall": 179.99999999999963,
+      "hot_W_per_m": 45.36736396233008,
+      "cold_W_per_m": 45.36757279829376,
+      "keq_hot": 3.4585132608755496,
+      "keq_cold": 3.4585291811734606,
+      "keq_mean": 3.458521221024505,
+      "wall_balance_relative": 4.603198954555451e-06,
+      "temperature_min_K": 293.741916367,
+      "temperature_max_K": 361.661176342,
+      "mass_kg_per_m": 0.006379599976504441,
+      "mass_relative_error": 1.0369483049998962e-13,
+      "mean_pressure_Pa": 100465.6983834055,
+      "max_Mach": 0.00032407989975881255,
+      "max_velocity_m_s": 0.11853978894379402,
+      "Ra_based_on_mean_pressure": 95710.9587094946
+    }
+  ],
+  "checks": {
+    "wall_or_mean_drift": 1.0601634484297406e-05,
+    "temperature_change_relative": 3.068790241077126e-05,
+    "velocity_change_relative": 5.258490822783177e-05,
+    "max_wall_balance_relative": 1.9984462489733726e-05,
+    "max_mass_relative_error": 1.0369483049998962e-13,
+    "bounded_temperature": true,
+    "low_Mach": true,
+    "velocity_screen": true,
+    "accepted": true
+  },
+  "native_wall_gradient": {
+    "status": "compared",
+    "flux_W_per_m": {
+      "hot": 45.36736396234063,
+      "cold": 45.36757279830159
+    },
+    "max_relative_difference": 2.324807013565078e-13,
+    "passed": true
+  },
+  "actual_steps": {
+    "end_time": 21.10224958623082,
+    "window": 2.3446943984700956,
+    "samples": 1308,
+    "median_dt": 0.00179257981534,
+    "max_dt": 0.00179257981534,
+    "min_dt": 0.00179257981534,
+    "window_freefall": 20.0,
+    "median_dt_freefall": 0.015290519877640785
+  },
+  "confirmation": {
+    "eligible": true,
+    "confirmed": true,
+    "relative_flux_change": {
+      "keq_hot": 1.1028901929166501e-05,
+      "keq_cold": 2.4890009794331647e-05,
+      "keq_mean": 6.93059526812867e-06
+    },
+    "temperature_change_relative": 5.664023386706578e-05,
+    "velocity_change_relative": 7.869857114442468e-05
+  }
+}

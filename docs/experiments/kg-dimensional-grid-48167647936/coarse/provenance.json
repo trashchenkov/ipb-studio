@@ -1,0 +1,47 @@
+{
+  "schema": "ipb-study-stage-provenance-v1",
+  "producing_run_id": 48167647936,
+  "producing_run_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48167647936",
+  "producing_commit_sha": "719b950519d249666c1b2236625a4d3b55531ecb",
+  "workflow_path": ".github/workflows/openfoam-kg-dimensional-grid.yml",
+  "run_status_at_capture": "in_progress",
+  "job_id": 147841254690,
+  "job_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48167647936/job/147841254690",
+  "job_status": "completed",
+  "job_conclusion": "success",
+  "level": "coarse",
+  "end_freefall": 180,
+  "report_artifact": {
+    "id": 16219039898,
+    "sha256": "0cb54d5303f0f57c78fbee35b220da5f014a51a1b36fdd1502b9e05f5eeeaf21"
+  },
+  "checkpoint_artifact": {
+    "id": 16220439545,
+    "sha256": "b503341eb30e8e0bcff8aa161d152b16f90796f3bec8387f0498dfc4b3e047f0"
+  },
+  "files": [
+    {
+      "name": "REPORT.md",
+      "sha256": "d8da4b42eaf6486d2fc45c17f88d7df20b3a072756aa74be501b0390951c4323",
+      "retained_in_repository": true
+    },
+    {
+      "name": "field.npz",
+      "sha256": "eac3c44c264d81045abfa8cff03317ca5b7b9725fb86cda40dc91125075bf8f0",
+      "retained_in_repository": false
+    },
+    {
+      "name": "result.json",
+      "sha256": "ba5ea13efd4c15e974ef2b0eb699f2a3cc95872b8f48265ce5bf8061fdce6df4",
+      "retained_in_repository": true
+    }
+  ],
+  "independent_replay": {
+    "all_checkpoint_file_hashes_checked": true,
+    "saved_positive_time_directories": 18,
+    "final_snapshots_and_actual_steps_recomputed": true,
+    "candidate_150_to_confirmation_180_fields_recomputed": true,
+    "confirmed": true
+  },
+  "scope": "Exact converged coarse-stage report retained. The fine calculation is still in progress; this is not a completed three-grid result. Raw solver files and NPZ fields remain in Actions artifacts with 30-day retention."
+}
