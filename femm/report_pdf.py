@@ -131,6 +131,12 @@ def prepare_femm(obj,entry):
             p["status"]=="validated" and p["workflow_run_id"]==entry["run_id"],"Unverified FEMM result")
     require(j["electrical"]["mode"]==entry["mode"]==r["mode"] and
             close(j["solver"]["mesh_mm"],entry["mesh_mm"]),"FEMM index mismatch")
+    return prepare_femm_data(obj,p)
+
+def prepare_femm_data(obj,p):
+    """Common presentation data; caller must verify provenance and raw outputs."""
+    j=obj["job"];r=obj["result"]
+    require(obj["schema"]=="ipb-femm-result-v2","Unexpected FEMM result schema")
     validate_materials(j["materials"])
     rows=check_regions(r["regions"],"P_W_per_m")
     peak=check_field(obj["field"]) if obj.get("field") else None
@@ -166,6 +172,11 @@ def prepare_distributed(obj,entry):
     require(p["run_url"]==REPO+"/actions/runs/"+str(entry["run_id"]) and
             finite(p["final_field_replay_max_K"]) and 0<=p["final_field_replay_max_K"]<=1e-5,
             "Missing field replay verification")
+    return prepare_distributed_data(r,p)
+
+def prepare_distributed_data(r,p):
+    """Common presentation data; caller verifies the final field before use."""
+    import distributed_thermal as dt
     dt.verify(r)
     h=r["history"][-1];j=r["final_job"]
     rows=check_regions(h["regions"],"mapped_loss_W_per_m",thermal=True)
@@ -371,13 +382,15 @@ def parameter_rows(obj):
         else:out.append((LABELS.get(k,k),ENUM.get(v,value(v)) if isinstance(v,str) else value(v)))
     return out
 
-def render_report(data,source,source_path,out,run,case,generator_sha):
+def render_report(data,source,source_path,out,run,case,generator_sha,*,image_dir=None):
     fonts();S=styles()
     j=data["job"];g=j["geometry"];d=geometry_data(g);e=j["electrical"]
     r=data["rows"];key=data["loss_key"];t=data["thermal"];dist=data["kind"]=="distributed"
     total=sum(x[key] for x in r)
     masses=mass_per_m(j["materials"],d["main_area"],d["shell_area"])
     ident=str(run)+(" / "+case if case else "")
+    local=data["provenance"].get("local",False)
+    image_dir=source.parent if image_dir is None else image_dir
     story=[]
     def p(s,kind="p"):story.append(para(s,S[kind]))
     section_no=0;figure_no=0
@@ -426,8 +439,8 @@ def render_report(data,source,source_path,out,run,case,generator_sha):
     if data["peak"]:summary.append(("Максимум B среди сохранённых точек, мТл",num(1000*data["peak"]["B_T"])))
     pair(summary)
     sub("Статус и область применения")
-    p("Численные результаты опубликованы после проверок расчётного тракта. Это не заключение о соответствии нормативам, не подтверждение допустимого тока и не проверка механической стойкости. Предельные требования в данном архиве не заданы.")
-    link("Первичный запуск GitHub Actions № "+str(run),REPO+"/actions/runs/"+str(run))
+    p(("Локальный результат повторно проверен по исходным численным данным." if local else "Численные результаты опубликованы после проверок расчётного тракта.")+" Это не заключение о соответствии нормативам, не подтверждение допустимого тока и не проверка механической стойкости. Предельные требования в данном расчёте не заданы.")
+    if not local:link("Первичный запуск GitHub Actions № "+str(run),REPO+"/actions/runs/"+str(run))
     page()
     heading("1. Геометрия и материалы")
     pic(geometry_figure(g,d),"Рис. 1. Масштабная схема поперечного сечения, построенная из исходных размеров. Не рабочий чертёж по ЕСКД.")
@@ -521,11 +534,11 @@ def render_report(data,source,source_path,out,run,case,generator_sha):
             p("Распределённые потери Джоуля перенесены в сетку теплопроводности P1. Лучистый обмен внутри оболочки рассчитан по фактическим контурам, конвективный обмен заменён эффективной теплопроводностью зазора (или корреляцией для круга). Внешний теплообмен каждой оболочки независим.")
             p("Электропроводность каждой металлической области уточняется по её средней температуре; поэлементная температурная зависимость электропроводности не решается.")
             space_for(145);heading("7. Температурное поле")
-            pic(raster(source.parent/"temperature.png",105),"Рис. 5. Архивная карта конечной итерации. Надпись fixed FEMM losses относится к источникам отдельного решения теплопроводности, а не ко всей связанной серии.")
+            pic(raster(image_dir/"temperature.png",105),"Рис. 5. Архивная карта конечной итерации. Надпись fixed FEMM losses относится к источникам отдельного решения теплопроводности, а не ко всей связанной серии.")
             tab(["Фаза / область","Мин., °C","Средн., °C","Макс., °C","Перепад, К"],
                 [[x["phase"]+" / "+("проводник" if x["region"]=="main" else "оболочка"),
                    num(x["min_C"]),num(x["mean_C"]),num(x["max_C"]),num(x["span_K"])] for x in r])
-            pic(raster(source.parent/"metal-detail.png",73),"Рис. 6. Архивные локальные перепады в металле (отдельные шкалы).")
+            pic(raster(image_dir/"metal-detail.png",73),"Рис. 6. Архивные локальные перепады в металле (отдельные шкалы).")
             space_for(75);heading("8. Баланс и согласование моделей")
             h=t["history"][-1]
             tab(["Фаза","Вход, Вт/м","Конвекция, Вт/м","Излучение, Вт/м","Отн. невязка"],
@@ -567,8 +580,12 @@ def render_report(data,source,source_path,out,run,case,generator_sha):
           ("Коммит расчётного кода",data["provenance"].get("source_commit_sha","не записан в архиве")),
           ("Коммит генератора отчёта",generator_sha or "локальная сборка"),
           ("SHA256 исходного JSON",digest(source))])
-    link("Исходный JSON: "+source_path,SITE+source_path)
-    link("Журнал и расчётные артефакты GitHub Actions",REPO+"/actions/runs/"+str(run))
+    if local:
+        pair([("SHA256 исходного задания",data["provenance"]["request_sha256"]),("Состояние исходного кода при расчёте",data["provenance"]["source_tree_state"]),("Состояние кода генератора",data["provenance"]["generator_tree_state"])])
+        p("Локальная рабочая папка: request.json, manifest.json, "+source_path+". Публичный запуск GitHub Actions не назначен. Сырые файлы находятся в payload.","small")
+    else:
+        link("Исходный JSON: "+source_path,SITE+source_path)
+        link("Журнал и расчётные артефакты GitHub Actions",REPO+"/actions/runs/"+str(run))
     sub("Источники методик")
     docref=generator_sha or "main"
     link("Описание расчётного комплекса",REPO+"/blob/"+docref+"/docs/current-capabilities.md")

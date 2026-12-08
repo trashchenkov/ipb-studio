@@ -177,7 +177,7 @@ def verify(root):
                 result_path=RESULT_PATH[kind],verifier_version=source_version())
 
 def describe():
-    return dict(schema="ipb-calculation-capabilities-v1",modes=[
+    return dict(schema="ipb-calculation-capabilities-v1",report_command="report --out CALCULATION_DIRECTORY",modes=[
         dict(kind=k,input_schema=s,result_path=RESULT_PATH[k]) for k,s in SCHEMA_MAP.items()],
         limits=["2D FEMM 4.2 on Windows; public cross-section input domain",
                 "CFD and optimizer are not public unified job modes; metallic return does not model earth conduction",
@@ -188,11 +188,15 @@ def main():
     sub.add_parser("describe")
     v=sub.add_parser("validate");v.add_argument("--job",type=Path,required=True)
     r=sub.add_parser("run");r.add_argument("--job",type=Path,required=True);r.add_argument("--out",type=Path,required=True);r.add_argument("--femm-exe",type=Path,required=True)
-    v=sub.add_parser("verify");v.add_argument("--out",type=Path,required=True);a=p.parse_args()
+    v=sub.add_parser("verify");v.add_argument("--out",type=Path,required=True)
+    v=sub.add_parser("report");v.add_argument("--out",type=Path,required=True);a=p.parse_args()
     try:
         if a.action=="describe":result=describe()
         elif a.action=="validate":result=preflight(gs.read(a.job))
         elif a.action=="run":result=run(a.job,a.out,a.femm_exe)
+        elif a.action=="report":
+            from report_local import build
+            result=build(a.out)
         else:result=verify(a.out)
         print(json.dumps(result,ensure_ascii=False,allow_nan=False))
     except Exception as exc:
