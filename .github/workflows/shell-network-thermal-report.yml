@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/shell-network-thermal-report.yml'
       - 'femm/report_shell_network_thermal.py'
+      - 'femm/publish_shell_network_thermal.py'
 permissions:
   contents: read
   actions: read
@@ -72,7 +73,7 @@ jobs:
                     adopted_pilot_run_id=r["id"])
           cli.write_atomic(root/"manifest.json",meta)
           PY
-          python femm/ipb_cli.py report --out calculation > report.json
+          python femm/ipb_cli.py report --out calculation > report.json || { cat report.json; exit 1; }
           python - <<'PY'
           import json,sys
           from pathlib import Path
@@ -85,6 +86,26 @@ jobs:
           print(m)
           PY
           cat report.json >> "$GITHUB_STEP_SUMMARY"
+          python - <<'PY'
+          import os,sys,json
+          from pathlib import Path
+          sys.path.insert(0,"femm")
+          import publish_shell_network_thermal as p
+          run=json.load(open("meta.json"));out=Path("archive-preview")
+          entries=p.publish_cases(run,[(os.environ["CASE"],Path("calculation"))],out,os.environ["GITHUB_REPOSITORY"])
+          assert len(entries)==1
+          e=entries[0];p.read_publication(out,e)
+          assert p.check_index(p.gs.read(out/"index.json"))==entries
+          source=out/e["id"]/"request.json";original=source.read_bytes()
+          source.write_bytes(original+b"\\n")
+          try:
+              p.read_publication(out,e)
+          except AssertionError:pass
+          else:raise AssertionError("Tampered archive was accepted")
+          finally:source.write_bytes(original)
+          p.read_publication(out,e)
+          print(json.dumps(e,ensure_ascii=False))
+          PY
           printf '\n' >> calculation/request.json
           if python femm/ipb_cli.py verify --out calculation; then echo "Tampered request incorrectly accepted"; exit 1; fi
       - uses: actions/upload-artifact@v4
@@ -95,5 +116,6 @@ jobs:
             report.json
             calculation/report.pdf
             previews/
+            archive-preview/
           if-no-files-found: warn
           retention-days: 30

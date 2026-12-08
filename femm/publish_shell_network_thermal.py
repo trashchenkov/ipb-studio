@@ -81,14 +81,14 @@ def read_publication(base,e):
             assert set(f.files)=={"xy_m","triangles","groups","T_C","q_W_m3"}
             xy,tri,grp,T,q=(f[key] for key in ("xy_m","triangles","groups","T_C","q_W_m3"))
             assert xy.ndim==2 and xy.shape[1]==2 and T.shape==(len(xy),)
-            assert tri.ndim==2 and tri.shape[1]==3 and grp.shape==q.shape==(len(tri),)
+            assert tri.ndim==2 and tri.shape[1]==3 and grp.shape==(len(tri),)
+            # Three nodal source densities per triangular element, not one cell average.
+            assert q.shape==tri.shape
             assert np.issubdtype(tri.dtype,np.integer) and np.min(tri)>=0 and np.max(tri)<len(xy)
             assert all(np.all(np.isfinite(v)) for v in (xy,T,q))
     return r
 
 def build_case(run,name,calc,stage):
-    import numpy as np
-    import thermal_field_study as tf
     import report_local as rl
     from report_shell_network_thermal import render
     rid=run["id"];assert type(rid) is int and rid>0 and CASE.fullmatch(name)

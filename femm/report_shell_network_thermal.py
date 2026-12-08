@@ -23,7 +23,9 @@ def convergence(history):
         ax.semilogy(x,[max(1e-14,v) if math.isfinite(v) else v for v in y],marker=".",label=label)
     y=[r["checks"]["contact_loss_relative_change"] for r in history]
     ax.semilogy(x,[float("nan") if v is None else max(1e-14,v) for v in y],marker=".",label="Изменение потерь контактов")
-    ax.set(xlabel="Итерация",xticks=x if len(x)<=12 else None);ax.grid(alpha=.22);ax.legend(fontsize=7);fig.tight_layout()
+    ax.set_xlabel("Итерация")
+    if len(x)<=12:ax.set_xticks(x)
+    ax.grid(alpha=.22);ax.legend(fontsize=7);fig.tight_layout()
     return p.figure(fig,59)
 
 def render(meta,result,source,relative,out,sha,payload,images):

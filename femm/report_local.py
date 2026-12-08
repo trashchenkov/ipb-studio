@@ -61,7 +61,7 @@ def build(root):
         request_sha=verified["request_sha256"];result_sha=verified["result_sha256"]
         ident="local-"+request_sha[:16]
         ver=manifest.get("source_version") or {};generator=cli.source_version()
-        meta=dict(local=True,local_id=ident,request_sha256=request_sha,
+        meta=dict(local=True,local_id=ident,request_sha256=request_sha,result_sha256=result_sha,
                   source_commit_sha=ver.get("repository_commit_sha") or "не установлен",
                   source_tree_state=tree_state(ver),generator_tree_state=tree_state(generator),
                   created_at=manifest.get("started_utc"))
