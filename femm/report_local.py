@@ -44,6 +44,7 @@ def check_pdf(path,request_sha,result_sha,ident,kind,previews=None):
         assert "\ufffd" not in text and "норматив" in text.lower()
         if kind=="femm_distributed_thermal":assert "Температурное поле" in text and "Баланс и согласование" in text
         if kind in ("femm_shell_network","femm_return_network"):assert "Продольная сеть" in text and "Прямое решение участка" in text
+        if kind=="femm_shell_network_thermal":assert "Температурное поле" in text and "Баланс и согласование" in text and "Прямое решение участка" in text
         heads=[int(x) for x in re.findall(r"(?m)^(\d+)\. (?:Геометрия|Электрическая постановка|Электрические потери|Магнитное поле|Электромагнитные силы|Тепловая постановка|Температурное поле|Баланс и согласование|Результаты нагрева|Заключение)",text)]
         assert len(heads)>=4 and heads==list(range(1,len(heads)+1)),heads
         return len(doc)
@@ -77,6 +78,9 @@ def build(root):
                 meta["final_field_replay_max_K"]=cli.gs.read(temp/"replay.json")["max_K"]
                 data=pdf.prepare_distributed_data(raw,meta)
                 pdf.render_report(data,source,verified["result_path"],target,ident,None,sha,image_dir=temp)
+            elif kind=="femm_shell_network_thermal":
+                from report_shell_network_thermal import render
+                render(meta,raw,source,verified["result_path"],target,sha,root/"payload",temp)
             elif kind in ("femm_shell_network","femm_return_network"):
                 from report_network_pdf import render
                 raws=[]

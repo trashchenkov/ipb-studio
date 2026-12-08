@@ -1,0 +1,99 @@
+name: IPB coupled shell thermal CLI and PDF replay
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/shell-network-thermal-report.yml'
+      - 'femm/report_shell_network_thermal.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [circular-custom, angles-triangle-mixed]
+    env:
+      GH_TOKEN: ${{ github.token }}
+      OPENBLAS_NUM_THREADS: '1'
+      MPLBACKEND: Agg
+      CASE: ${{ matrix.case }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 matplotlib==3.10.7 reportlab==4.4.9 PyMuPDF==1.26.5
+      - name: Fetch exact successful pilot and verify source
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/48111509056" > meta.json
+          python - <<'PY'
+          import json,os
+          r=json.load(open("meta.json"))
+          assert r["id"]==48111509056 and r["head_sha"]=="ee396cb77438874c7e1ca888d24f7a0ca08d00f9"
+          assert r["head_repository"]["full_name"]==os.environ["GITHUB_REPOSITORY"] and r["head_branch"]=="main"
+          assert r["status"]=="completed" and r["conclusion"]=="success"
+          PY
+          gh run download 48111509056 --name network-thermal-inputs --repo "$GITHUB_REPOSITORY" --dir inputs
+          gh run download 48111509056 --name "network-thermal-raw-$CASE" --repo "$GITHUB_REPOSITORY" --dir calculation/payload
+          gh run download 48111509056 --name "network-thermal-final-$CASE" --repo "$GITHUB_REPOSITORY" --dir original-final
+      - name: Independent cross-platform replay and exact CLI envelope
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json,os,sys,shutil
+          from pathlib import Path
+          sys.path.insert(0,"femm")
+          import ipb_cli as cli
+          r=json.load(open("meta.json"));root=Path("calculation").resolve()
+          src=Path("inputs",os.environ["CASE"]+".json")
+          shutil.copyfile(src,root/"request.json")
+          req=cli.gs.read(src);kind=cli.preflight(req)["kind"]
+          assert kind=="femm_shell_network_thermal"
+          result=root/cli.RESULT_PATH[kind]
+          assert cli.digest(result)==cli.digest(Path("original-final/result.json"))
+          for n in range(1,len(req["network"]["lengths_m"])+1):
+              rel=Path(f"{n:03d}/thermal-field.npz")
+              assert cli.digest(root/"payload/final"/rel)==cli.digest(Path("original-final")/rel)
+          cli.verify_payload(kind,req,root)
+          meta=dict(schema=cli.ENVELOPE,kind=kind,input_schema=req["schema"],status="verified",
+                    request_path="request.json",request_sha256=cli.digest(root/"request.json"),
+                    result_path=cli.RESULT_PATH[kind],result_sha256=cli.digest(result),
+                    started_utc=r["created_at"],finished_utc=r["updated_at"],
+                    source_version=dict(repository_commit_sha=r["head_sha"],working_tree_dirty=None),
+                    adopted_pilot_run_id=r["id"])
+          cli.write_atomic(root/"manifest.json",meta)
+          PY
+          python femm/ipb_cli.py report --out calculation > report.json
+          python - <<'PY'
+          import json,sys
+          from pathlib import Path
+          sys.path.insert(0,"femm")
+          import report_local as r
+          m=json.load(open("report.json"))
+          assert m["status"]=="verified" and m["kind"]=="femm_shell_network_thermal"
+          assert r.cli.digest(Path("calculation/report.pdf"))==m["report_sha256"]
+          assert r.check_pdf(Path("calculation/report.pdf"),m["request_sha256"],m["result_sha256"],"local-"+m["request_sha256"][:16],m["kind"],Path("previews"))==m["pages"]
+          print(m)
+          PY
+          cat report.json >> "$GITHUB_STEP_SUMMARY"
+          printf '\n' >> calculation/request.json
+          if python femm/ipb_cli.py verify --out calculation; then echo "Tampered request incorrectly accepted"; exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: network-thermal-report-${{ matrix.case }}
+          path: |
+            report.json
+            calculation/report.pdf
+            previews/
+          if-no-files-found: warn
+          retention-days: 30
