@@ -4,7 +4,7 @@ Case: circular-indoor; run 47518746235; source commit e10f47baef3c3e68687c9ee184
 Current 5000 A RMS, frequency 50 Hz, ambient 15 C.
 Gap model: agrawal_circular; external convection 15 W/(m² K).
 FEMM iterations: 5; temperature residual 0.023411948 K; regional loss change 0.00047257693.
-Replayed final thermal field maximum absolute difference: 6.3415939e-12 K.
+Replayed final thermal field maximum absolute difference: 0 K.
 
 | Phase | Region | Mean C | Max C | Span K | Loss W/m |
 |---|---|---:|---:|---:|---:|
