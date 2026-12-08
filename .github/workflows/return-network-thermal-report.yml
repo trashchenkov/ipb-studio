@@ -79,6 +79,23 @@ jobs:
           print(m)
           PY
           cat report.json >> "$GITHUB_STEP_SUMMARY"
+          python - <<'PY'
+          import json,os,sys
+          from pathlib import Path
+          sys.path.insert(0,"femm")
+          import publish_shell_network_thermal as p
+          run=json.load(open("meta.json"));out=Path("archive-preview")
+          entries=p.publish_cases(run,[(os.environ["CASE"],Path("calculation"))],out,os.environ["GITHUB_REPOSITORY"])
+          e=entries[0];assert e["kind"]==p.RETURN_KIND and p.read_publication(out,e)["converged"]
+          assert p.check_index(p.gs.read(out/"index.json"))==entries
+          f=out/e["id"]/"001/return-field.npz";original=f.read_bytes();f.write_bytes(original+b"bad")
+          try:p.read_publication(out,e)
+          except AssertionError:pass
+          else:raise AssertionError("Corrupted G field accepted")
+          finally:f.write_bytes(original)
+          p.read_publication(out,e)
+          print(json.dumps(e,ensure_ascii=False))
+          PY
           printf '\n' >> calculation/request.json
           if python femm/ipb_cli.py verify --out calculation; then echo "Modified request accepted"; exit 1; fi
       - uses: actions/upload-artifact@v4
@@ -89,5 +106,6 @@ jobs:
             report.json
             calculation/report.pdf
             previews/
+            archive-preview/
           if-no-files-found: warn
           retention-days: 30

@@ -55,3 +55,12 @@ class CoupledArchiveTests(unittest.TestCase):
                     p.publish_cases(run,[("new",Path("unused")),("good",Path("unused"))],out,"a/b")
                 self.assertEqual(ix.read_bytes(),old)
                 self.assertFalse((out/"run-12/new").exists())
+
+    def test_mixed_index_requires_separate_return_fields(self):
+        abc=entry();g=entry("with-g")
+        g.update(kind=p.RETURN_KIND,max_return_C=51.,return_losses_W=230.,
+                 files_sha256={k:"c"*64 for k in p.expected_files(2,p.RETURN_KIND)})
+        self.assertEqual(p.check_index(dict(schema=p.INDEX,entries=[abc,g])),[abc,g])
+        for change in ({"max_return_C":float("nan")},{"return_losses_W":1200},{"files_sha256":abc["files_sha256"]}):
+            with self.subTest(change=change),self.assertRaises(AssertionError):p.entry_valid({**g,**change})
+        with self.assertRaises(AssertionError):p.entry_valid({**abc,"max_return_C":42})
