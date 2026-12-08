@@ -1,0 +1,40 @@
+name: IPB historical fault replay
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/historical-fault-replay.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Replay exact historical artifact without relaxing new checks
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/45641343638" > meta.json
+          python - <<'PY'
+          import json,os
+          r=json.load(open("meta.json"))
+          assert r["head_sha"]=="d1dc05cba370ed4a9b5ecd953b75466c4e5667b8"
+          assert r["conclusion"]=="success" and r["head_repository"]["full_name"]==os.environ["GITHUB_REPOSITORY"]
+          PY
+          gh run download 45641343638 --name ipb-femm-result-9 --repo "$GITHUB_REPOSITORY" --dir historic
+          if python femm/process.py --dir historic --check-only; then echo "Missing WST incorrectly accepted"; exit 1; fi
+          python femm/process.py --dir historic --check-only --historical-run 45641343638
+          python - <<'PY'
+          import json,pathlib
+          p=pathlib.Path("historic/ipb_result.json")
+          r=json.loads(p.read_text());r["result"]["regions"][0]["P_W_per_m"]+=1
+          p.write_text(json.dumps(r))
+          PY
+          if python femm/process.py --dir historic --check-only --historical-run 45641343638; then echo "Tampered history accepted"; exit 1; fi

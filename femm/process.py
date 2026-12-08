@@ -8,9 +8,18 @@ from material_properties import validate_materials
 p=argparse.ArgumentParser()
 p.add_argument('--dir',type=Path,required=True)
 p.add_argument('--check-only',action='store_true',help='Recheck saved JSON against raw FEMM files without replacing coupled metadata')
+p.add_argument('--historical-run',type=int,choices=[45641343638],help='Replay the explicitly allowlisted pre-WST archive; requires --check-only')
 args=p.parse_args()
+if args.historical_run and not args.check_only:p.error('--historical-run requires --check-only')
 base=args.dir
 job=json.loads((base/'job.json').read_text(encoding='utf-8'))
+legacy=None
+if args.historical_run:
+    archived=Path(__file__).resolve().parents[1]/'results'/f'run-{args.historical_run}.json'
+    legacy=json.loads(archived.read_text(encoding='utf-8'))
+    saved=json.loads((base/'ipb_result.json').read_text(encoding='utf-8'))
+    assert legacy['provenance']['workflow_run_id']==args.historical_run
+    assert job==legacy['job'] and all(saved.get(k)==legacy[k] for k in ('schema','job','result','field')), 'Historical archive identity mismatch'
 validate_materials(job['materials'])
 mode=job['electrical']['mode']
 shell_targets=prescribed_currents(job)
@@ -108,7 +117,10 @@ if forces_file.exists():
         assert (item['region'],item['phase']) in expected_regions
         base_cols=('Fx_dc_N_per_m','Fy_dc_N_per_m','Fx_2f_re_N_per_m','Fx_2f_im_N_per_m','Fy_2f_re_N_per_m','Fy_2f_im_N_per_m')
         wst_cols=('Fx_wst_dc_N_per_m','Fy_wst_dc_N_per_m','Fx_wst_2f_re_N_per_m','Fx_wst_2f_im_N_per_m','Fy_wst_2f_re_N_per_m','Fy_wst_2f_im_N_per_m')
-        if job.get('fault_case') and not all(col in row for col in wst_cols):
+        assert all(col in row for col in base_cols),'Missing Lorentz force columns'
+        has_wst=[col in row for col in wst_cols]
+        assert all(has_wst) or not any(has_wst),'Incomplete weighted stress tensor columns'
+        if job.get('fault_case') and not legacy and not all(has_wst):
             raise AssertionError('New fault calculations require FEMM weighted stress tensor outputs')
         for col in base_cols+wst_cols:
             if col not in row: continue  # Historical results can omit WST
@@ -145,6 +157,8 @@ result['result']['shell_connection_assumption']=(
 )
 if ret:
     result['result']['shell_connection_assumption']='Explicit metallic return conductor; independent external circuit closure or ideal shared circuit; no earth conduction'
+if legacy and 'shell_connection_assumption' not in legacy['result']:
+    result['result'].pop('shell_connection_assumption')
 if circuit_properties:
     result['result']['circuits']=circuit_properties
 if forces:
@@ -181,6 +195,7 @@ if args.check_only:
     if saved_physics!=result['result']:
         raise ValueError('Saved electromagnetic result does not match raw FEMM output')
     print('Saved electromagnetic result matches the job and raw FEMM files; metadata preserved.')
+    if legacy:print('Historical Lorentz-only result; no WST or modern circuit diagnostics asserted.')
     raise SystemExit(0)
 output.write_text(json.dumps(result,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
 total=sum(r['P_W_per_m'] for r in regions)

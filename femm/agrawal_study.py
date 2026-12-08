@@ -54,7 +54,8 @@ def read_json(file):
 def write_text(file, value):
     file = Path(file)
     temporary = file.with_name(file.name + ".tmp")
-    temporary.write_text(value, encoding="utf-8", newline="\n")
+    with temporary.open("w", encoding="utf-8", newline="\n") as stream:
+        stream.write(value)
     temporary.replace(file)
 
 
