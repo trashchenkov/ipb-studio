@@ -1,0 +1,153 @@
+#!/usr/bin/env python3
+"""Publish verified arbitrary-geometry networks, not imported untrusted files."""
+import argparse
+import hashlib
+import math
+from pathlib import Path
+import re
+import shutil
+
+import geometry_study as gs
+import shell_network as sn
+import return_network as rn
+import shell_connection_study as sc
+import shell_intermediate_study as si
+import segmented_return_study as sr
+from publish_distributed_thermal import compare
+
+INDEX="ipb-network-index-v1"
+WORKFLOWS={
+    "IPB arbitrary-geometry shell network":("shell",{"circular-custom","angles-triangle-mixed"}),
+    "IPB arbitrary-geometry metallic return network":("return",{"circular-open-middle","angles-one-attachment","angles-all-stations"}),
+}
+
+def digest(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+
+def check_run(run,repo):
+    assert run["name"] in WORKFLOWS and run["status"]=="completed" and run["conclusion"]=="success"
+    assert run["head_branch"]=="main" and run["head_repository"]["full_name"]==repo
+    assert run["event"] in ("push","workflow_dispatch")
+    assert type(run["id"]) is int and run["id"]>0 and re.fullmatch(r"[a-f0-9]{40}",run["head_sha"])
+    return WORKFLOWS[run["name"]][0]
+
+def expected_cases(run,source):
+    known=WORKFLOWS[run["name"]][1]
+    names={p.stem for p in (source/"inputs").glob("*.json")}
+    assert names==known or names=={"user"} and run["event"]=="workflow_dispatch"
+    return sorted(names)
+
+def entry_valid(e):
+    rid=e["run_id"];case=e["case"];ident=f"run-{rid}/{case}"
+    assert type(rid) is int and rid>0 and re.fullmatch(r"[a-z0-9-]{1,80}",case)
+    assert e["id"]==ident and e["path"]==ident+"/result.json"
+    assert e["kind"] in ("shell","return") and e["status"]=="validated"
+    assert re.fullmatch(r"[a-f0-9]{40}",e["source_commit_sha"]) and re.fullmatch(r"[a-f0-9]{64}",e["result_sha256"])
+    assert type(e["section_count"]) is int and 1<=e["section_count"]<=6
+    assert type(e["length_m"]) in (int,float) and math.isfinite(e["length_m"]) and 0<e["length_m"]<=10000
+    assert type(e["total_losses_W"]) in (int,float) and math.isfinite(e["total_losses_W"]) and e["total_losses_W"]>=0
+    return e
+
+def check_index(index):
+    assert index["schema"]==INDEX
+    entries=[entry_valid(e) for e in index["entries"]]
+    assert len({e["id"] for e in entries})==len(entries)
+    return entries
+
+def read_publication(base,e):
+    """Check all published section files, link to original result, and replay network closure.
+
+    The original raw CSV/basis recheck occurs at publication, before the
+    compact result and exact section JSON files are copied to the archive.
+    """
+    entry_valid(e);source=base/e["path"]
+    assert digest(source)==e["result_sha256"],"Network result hash mismatch"
+    r=gs.read(source);req=r["requested_job"];kind=e["kind"]
+    if kind=="return":
+        assert r["schema"]==rn.RESULT
+        j,ret,L,R,G=rn.validate(req);model=rn.identify(r["basis"],L)
+        compare(r["model"],model);predicted=sr.solve(model,L,R,G)
+    else:
+        assert r["schema"]==sn.RESULT
+        j,L,R=sn.validate(req);model=sn.identify(r["basis"],L)["model"]
+        compare(r["model"],model);predicted=si.solve({"model":model},L,R)
+    assert len(L)==len(r["sections"])==e["section_count"]
+    assert math.isclose(sum(L),e["length_m"],rel_tol=1e-12)
+    I=[];V=[];raws=[];metal=0.;main=0.
+    for k,(section,l,cur) in enumerate(zip(r["sections"],L,predicted),1):
+        assert section["index"]==k and section["length_m"]==l
+        assert section["source"]==f"sections/{k:03d}/ipb_result.json"
+        path=source.parent/f"section-{k:03d}.json"
+        assert digest(path)==section["source_sha256"]
+        raw=gs.read(path);raws.append(raw)
+        assert raw["job"]==section["job"]
+        expected=(rn.job_for(j,ret,"prescribed_return",cur[:3]) if kind=="return" else sn.prescribed_job(j,"prescribed_shells",cur))
+        compare(raw["job"],expected)
+        assert raw["schema"]==("ipb-return-section-result-v1" if kind=="return" else "ipb-femm-result-v2")
+        rows=raw["result"]["regions"]
+        keys={(p,s) for p in "ABC" for s in ("main","shell")}
+        if kind=="return":keys.add(("G","return"))
+        assert len(rows)==len(keys) and {(v["phase"],v["region"]) for v in rows}==keys
+        for v in rows:
+            assert all(math.isfinite(v[t]) for t in ("I_re_peak_A","I_im_peak_A","P_W_per_m","area_mm2"))
+            assert v["P_W_per_m"]>=0 and v["area_mm2"]>0
+        by={(v["phase"],v["region"]):v for v in rows}
+        def current(v):return complex(v["I_re_peak_A"],v["I_im_peak_A"])/math.sqrt(2)
+        currents=[current(by[p,"shell"]) for p in "ABC"]
+        kinds=["main","shell"]
+        if kind=="return":currents.append(current(by["G","return"]));kinds.append("return")
+        compare(sc.cv(currents),section["currents_rms_A" if kind=="return" else "shell_current_rms_A"])
+        assert sc.vnorm(sc.subtract(currents,cur))<max(.2,1e-5*sc.vnorm(cur))
+        P={s:sum(v["P_W_per_m"] for v in rows if v["region"]==s) for s in kinds};P["total"]=sum(P.values())
+        compare(P,section["losses_W_per_m"]);compare(l*P["total"],section["section_metal_loss_W"])
+        circuits={v["circuit"]:v for v in raw["result"]["circuits"]}
+        names=[f"prescribed_shell_{i}" for i in range(1,4)]+(["return_wire"] if kind=="return" else [])
+        def voltage(v):return complex(v["V_re_V"],v["V_im_V"])/math.sqrt(2)
+        volts=[voltage(circuits[n]) for n in names]
+        compare(sc.cv(volts),section["loop_conductor_voltage_rms_V_per_m" if kind=="return" else "shell_voltage_rms_V_per_m"])
+        main_names=[f"phase_{i}" for i in range(1,4)]
+        main_p=sum((voltage(circuits[n])*current(circuits[n]).conjugate()).real for n in main_names)
+        compare(main_p,section["main_terminal_power_W_per_m"])
+        f=raw["field"];assert f["schema"]=="ipb-field-grid-v1" and f["unit"]=="T"
+        assert f["metadata"]["quantity"]=="RMS vector magnitude of magnetic induction"
+        assert (f["nx"],f["ny"])==(121,61) and len(f["values"])==121*61
+        assert all(type(v) in (int,float) and math.isfinite(v) and v>=0 for v in f["values"])
+        compare(max(f["values"]),section["field_grid_peak_T"])
+        compare(raw["result"]["forces"],section["forces"])
+        metal+=l*P["total"];main+=l*main_p;I.append(currents);V.append(volts)
+    checks=sr.closure(model,L,R,G,I,V,metal) if kind=="return" else si.closure({"model":model},L,R,I,V,metal)
+    checks.update(main_source_power_W=main,complete_power_residual_W=main-checks["total_losses_W"])
+    assert abs(checks["complete_power_residual_W"])<.005*max(1,checks["total_losses_W"])
+    compare(r["checks"],checks);compare(e["total_losses_W"],checks["total_losses_W"])
+    return r,raws
+
+def publish(run,source,out,repo):
+    kind=check_run(run,repo);rid=run["id"];names=expected_cases(run,source)
+    out.mkdir(parents=True,exist_ok=True);ix=out/"index.json"
+    entries={e["id"]:e for e in check_index(gs.read(ix))} if ix.exists() else {}
+    pending=[]
+    for name in names:
+        raw=source/("network-"+name)
+        if not (raw/"requested-job.json").is_file():raw=raw/"network"
+        req=gs.read(source/"inputs"/(name+".json"))
+        r=(rn.verify(raw) if kind=="return" else sn.verify(raw))
+        assert req==r["requested_job"]==gs.read(raw/"requested-job.json")
+        ident=f"run-{rid}/{name}";target=out/ident;target.mkdir(parents=True,exist_ok=True)
+        shutil.copyfile(raw/"result.json",target/"result.json")
+        for k,s in enumerate(r["sections"],1):
+            p=raw/f"sections/{k:03d}/ipb_result.json"
+            assert digest(p)==s["source_sha256"]
+            shutil.copyfile(p,target/f"section-{k:03d}.json")
+        shutil.copyfile(raw/"REPORT.md",target/"REPORT.md")
+        e=dict(id=ident,path=ident+"/result.json",run_id=rid,case=name,kind=kind,status="validated",
+               source_commit_sha=run["head_sha"],created_at=run["created_at"],
+               result_sha256=digest(target/"result.json"),section_count=len(req["lengths_m"]),
+               length_m=sum(req["lengths_m"]),total_losses_W=r["checks"]["total_losses_W"])
+        read_publication(out,e);pending.append(e)
+    entries.update({e["id"]:e for e in pending})
+    gs.dump(ix,dict(schema=INDEX,entries=sorted(entries.values(),key=lambda e:(-e["run_id"],e["case"]))))
+    print(f"Published {len(pending)} networks from verified raw FEMM outputs; {len(entries)} archived.",flush=True)
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser();p.add_argument("--run",type=Path,required=True);p.add_argument("--source",type=Path,required=True)
+    p.add_argument("--out",type=Path,required=True);p.add_argument("--repo",required=True);a=p.parse_args()
+    publish(gs.read(a.run),a.source,a.out,a.repo)

@@ -38,11 +38,15 @@ on:
       - 'studies/**'
       - 'results/**'
       - 'femm/report_pdf.py'
+      - 'femm/report_network_pdf.py'
+      - 'network-results.html'
+      - 'network_results_ui.js'
+      - 'femm/publish_network.py'
       - 'femm/check_report_pdf.py'
       - 'tests/test_report_pdf.py'
       - '.github/workflows/pages.yml'
   workflow_run:
-    workflows: ["Publish validated FEMM results", "Publish Agrawal validation study", "Publish IPB field studies", "Publish IPB force study", "Publish IPB shell connection study", "Publish IPB shell length study", "Publish IPB unequal shell study", "Publish IPB intermediate shell study", "Publish IPB metallic return study", "Publish IPB segmented return study", "Publish IPB thermal field study", "Publish IPB coupled thermal field study", "Publish IPB thermal comparison", "Publish IPB user-defined thermal fields"]
+    workflows: ["Publish validated FEMM results", "Publish Agrawal validation study", "Publish IPB field studies", "Publish IPB force study", "Publish IPB shell connection study", "Publish IPB shell length study", "Publish IPB unequal shell study", "Publish IPB intermediate shell study", "Publish IPB metallic return study", "Publish IPB segmented return study", "Publish IPB thermal field study", "Publish IPB coupled thermal field study", "Publish IPB thermal comparison", "Publish IPB user-defined thermal fields", "Publish IPB user-defined networks"]
     types: [completed]
   workflow_dispatch:
 
@@ -93,6 +97,8 @@ jobs:
           cp thermal_field_ui.js _site/thermal_field_ui.js
           cp coupled-thermal-field.html _site/coupled-thermal-field.html
           cp coupled_thermal_field_ui.js _site/coupled_thermal_field_ui.js
+          cp network-results.html _site/network-results.html
+          cp network_results_ui.js _site/network_results_ui.js
           cp distributed-thermal.html _site/distributed-thermal.html
           cp distributed_thermal_ui.js _site/distributed_thermal_ui.js
           cp thermal-comparison.html _site/thermal-comparison.html
@@ -133,6 +139,8 @@ jobs:
           extra = site / 'thermal-field.html'
           extra.write_text(re.sub(r'(<script\b[^>]*\bsrc=")([.]/[^"?]+[.]js)(")', version_script, extra.read_text(encoding='utf-8')), encoding='utf-8')
           extra = site / 'coupled-thermal-field.html'
+          extra.write_text(re.sub(r'(<script\b[^>]*\bsrc=")([.]/[^"?]+[.]js)(")', version_script, extra.read_text(encoding='utf-8')), encoding='utf-8')
+          extra = site / 'network-results.html'
           extra.write_text(re.sub(r'(<script\b[^>]*\bsrc=")([.]/[^"?]+[.]js)(")', version_script, extra.read_text(encoding='utf-8')), encoding='utf-8')
           extra = site / 'distributed-thermal.html'
           extra.write_text(re.sub(r'(<script\b[^>]*\bsrc=")([.]/[^"?]+[.]js)(")', version_script, extra.read_text(encoding='utf-8')), encoding='utf-8')

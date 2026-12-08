@@ -244,12 +244,18 @@ def add_geometry(ax,g,d,centers,detail=False,field=False):
         if not detail and not field:ax.text(cx,cy+r*.48,PHASES[i],ha="center",va="center",fontsize=9,fontweight="bold")
     ax.set_aspect("equal",adjustable="box")
 
-def geometry_figure(g,d):
+def geometry_figure(g,d,ret=None):
     fig,ax=plt.subplots(1,2,figsize=(8,3.8),gridspec_kw={"width_ratios":[1.45,1]})
     centers=d["centers"];r=d["r"]
     add_geometry(ax[0],g,d,centers)
-    ax[0].set_xlim(min(x for x,y in centers)-1.12*r,max(x for x,y in centers)+1.12*r)
-    ax[0].set_ylim(min(y for x,y in centers)-1.12*r,max(y for x,y in centers)+1.12*r)
+    xs=[x for x,y in centers];ys=[y for x,y in centers]
+    if ret:
+        x,y=ret["center_mm"];a=ret["radius_mm"]
+        ax[0].add_patch(Circle((x,y),a,facecolor="#8F79AC",edgecolor="#263C4C",lw=.8))
+        ax[0].annotate("G",(x,y),xytext=(8,8),textcoords="offset points",fontsize=9)
+        xs.extend([x-a,x+a]);ys.extend([y-a,y+a])
+    ax[0].set_xlim(min(xs)-1.12*r,max(xs)+1.12*r)
+    ax[0].set_ylim(min(ys)-1.12*r,max(ys)+1.12*r)
     ax[0].set(title="Расположение фаз",xlabel="x, мм",ylabel="y, мм")
     add_geometry(ax[1],g,d,[(0.,0.)],detail=True)
     ax[1].set(xlim=(-1.18*r,1.18*r),ylim=(-1.15*r,1.48*r),title="Сечение одной фазы",xlabel="мм",ylabel="мм")
@@ -261,7 +267,7 @@ def geometry_figure(g,d):
     fig.tight_layout(pad=1.2)
     return figure(fig,93)
 
-def field_figure(f,g,d):
+def field_figure(f,g,d,ret=None,max_height_mm=115):
     v=np.asarray(f["values"]).reshape(f["ny"],f["nx"])*1000
     x=np.linspace(f["bounds_m"][0],f["bounds_m"][2],f["nx"])
     y=np.linspace(f["bounds_m"][1],f["bounds_m"][3],f["ny"])
@@ -272,10 +278,14 @@ def field_figure(f,g,d):
     norm=LogNorm(vmin=float(positive.min()),vmax=float(positive.max())) if use_log else None
     im=ax.pcolormesh(x,y,z,shading="nearest",cmap="viridis",norm=norm)
     add_geometry(ax,g,d,d["centers"],field=True)
+    if ret:
+        xg,yg=ret["center_mm"]
+        ax.add_patch(Circle((xg/1000,yg/1000),ret["radius_mm"]/1000,facecolor="none",edgecolor="white",lw=1))
+        ax.annotate("G",(xg/1000,yg/1000),xytext=(6,6),textcoords="offset points",color="white",fontsize=8)
     ax.set(xlim=(x[0],x[-1]),ylim=(y[0],y[-1]),xlabel="x, м",ylabel="y, м")
     c=fig.colorbar(im,ax=ax,shrink=.82);c.set_label("B RMS, мТл"+(" (лог. шкала)" if use_log else ""))
     fig.tight_layout()
-    return figure(fig,115)
+    return figure(fig,max_height_mm)
 
 def loss_figure(rows,key):
     fig,ax=plt.subplots(figsize=(7.1,2.4))
@@ -614,6 +624,20 @@ def build(root,out,generator_sha=None,only=None):
             render_report(d,source,relative,out/target,run,case,generator_sha)
             records.append(dict(kind="distributed",run_id=run,case=case,path=target,source=relative,source_sha256=digest(source),
                                 pdf_sha256=digest(out/target),total_loss_W_per_m=sum(x[d["loss_key"]] for x in d["rows"])))
+            print("PDF",target,flush=True)
+    base=root/"studies/networks"
+    if (base/"index.json").exists():
+        from publish_network import check_index,read_publication
+        from report_network_pdf import render as render_network
+        for e in check_index(read(base/"index.json")):
+            target="network/"+e["id"]+".pdf"
+            require(target not in seen,"Duplicate network report");seen.add(target)
+            if only and target not in only:continue
+            relative="studies/networks/"+e["path"];source=root/relative
+            result,raws=read_publication(base,e)
+            render_network(e,result,raws,source,relative,out/target,generator_sha)
+            records.append(dict(kind="network",run_id=e["run_id"],case=e["case"],path=target,source=relative,source_sha256=digest(source),
+                                pdf_sha256=digest(out/target),total_losses_W=result["checks"]["total_losses_W"]))
             print("PDF",target,flush=True)
     require(records and (not only or {x["path"] for x in records}==set(only)),"No matching report records")
     manifest=dict(schema="ipb-report-index-v1",generator_sha=generator_sha,entries=records)

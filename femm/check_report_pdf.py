@@ -14,6 +14,8 @@ def check(root,reports,previews):
     expected={"femm/run-"+str(x["run_id"])+".pdf" for x in json.loads((root/"results/index.json").read_text())["runs"]}
     dist=root/"studies/distributed-thermal/index.json"
     if dist.exists():expected|={"thermal/"+x["id"]+".pdf" for x in json.loads(dist.read_text())["entries"]}
+    nets=root/"studies/networks/index.json"
+    if nets.exists():expected|={"network/"+x["id"]+".pdf" for x in json.loads(nets.read_text())["entries"]}
     assert {x["path"] for x in idx["entries"]}==expected
     samples=set()
     for e in idx["entries"]:
@@ -42,7 +44,7 @@ def check(root,reports,previews):
             assert "норматив" in text.lower()
             if e["kind"]=="distributed":assert "Температурное поле" in text and "Баланс и согласование" in text
             obj=json.loads(source.read_text())
-            kind=("thermal-"+("angles" if "four-angles" in e.get("case","") else "circular")) if e["kind"]=="distributed" else (
+            kind=("network-return" if obj["schema"]=="ipb-return-network-result-v1" else "network-shell") if e["kind"]=="network" else ("thermal-"+("angles" if "four-angles" in e.get("case","") else "circular")) if e["kind"]=="distributed" else (
                 "femm-coupled" if obj["result"].get("thermal") else "femm-fault" if obj["job"].get("fault_case") else
                 "femm-angles" if obj["job"]["geometry"].get("conductor_shape")=="four_angles" else "femm-circular")
             if kind not in samples:
