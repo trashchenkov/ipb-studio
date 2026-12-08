@@ -267,3 +267,19 @@ test('independent material and density controls restore/export without modifying
  const half=copy(original);delete half.materials.shell_alpha_per_K;
  assert(ctx.validate(half).length>0);
 });
+
+test('network job uses current geometry and distinct materials with explicit physical lengths',()=>{
+ const b=fullBrowser([]),e=b.elements;
+ e.mShape.value='four_angles';e.mLayout.value='triangle';e.shellMaterialMode.value='separate';
+ e.shellRho.value='1.724e-8';e.shellAlpha.value='.00393';
+ e.networkLengths.value='[20,80]';e.networkLinks.value='[[0,10,20],[10,10,10],[20,10,0]]';
+ e.exportNetworkJob.onclick();
+ const r=JSON.parse(b.downloads.at(-1));
+ assert.equal(r.schema,'ipb-shell-network-job-v1');
+ assert.equal(r.electromagnetic_job.geometry.conductor_shape,'four_angles');
+ assert.equal(r.electromagnetic_job.materials.shell_rho20_ohm_m,1.724e-8);
+ assert.deepEqual(r.lengths_m,[20,80]);assert.equal(r.links_microohm.length,3);
+ const before=b.downloads.length;
+ e.networkLinks.value='[[0,0,0]]';e.exportNetworkJob.onclick();
+ assert.equal(b.downloads.length,before);assert.equal(e.networkJson.value,'');
+});
