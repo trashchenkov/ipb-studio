@@ -51,7 +51,7 @@
 <div class="controls"><button id="exportProject">Экспорт проекта JSON</button><label class="field">Открыть сохранённый проект<input type="file" id="importProject" accept=".json,application/json"></label></div></div></div>
 <div class="page" id="calculatePage"><h2>Расчёт</h2><p class="muted">Для штатного режима используется FEMM. Для аварийных режимов доступен отдельный приближённый расчёт токов, сил и адиабатического нагрева.</p><div class="controls" style="margin-bottom:14px"><a href="#faultModule" style="display:inline-block;padding:10px 15px;border:1px solid #65a3b6;border-radius:8px;text-decoration:none;color:#d4efff;background:#1d465a">Перейти к расчёту КЗ: силы и нагрев ↓</a></div><div class="card" style="border-color:#397586"><h3>Единый запуск расчёта</h3>
 <p class="note">Для запуска нужен аккаунт GitHub с правом <strong>записи в репозиторий trashchenkov/ipb-studio</strong>. Просматривать существующие результаты можно без входа. Это временный способ запуска без отдельного сервера и без передачи токена сайту.</p>
-<label class="field">Расчётная модель<select id="unifiedKind"><option value="femm">FEMM — текущая постановка (штатная, аварийная или сосредоточенный нагрев)</option><option value="distributed">Связанный распределённый нагрев</option><option value="network">Продольная сеть ABC / ABC + G</option></select></label>
+<label class="field">Расчётная модель<select id="unifiedKind"><option value="femm">FEMM — текущая постановка (штатная, аварийная или сосредоточенный нагрев)</option><option value="distributed">Связанный распределённый нагрев</option><option value="network">Продольная сеть ABC / ABC + G</option><option value="network-thermal">Продольная сеть ABC с распределённым нагревом</option></select></label>
 <p id="unifiedScope" class="note">Подготавливается текущая постановка FEMM. Для КЗ используйте генератор аварийных фазоров, для сосредоточенного нагрева — тепловую панель результата.</p>
 <ol style="line-height:1.7;padding-left:22px">
 <li>Уточните параметры выбранной модели. Нажмите «Скопировать JSON».</li>
@@ -114,7 +114,18 @@
 <div class="controls" id="networkReturnActions" hidden><button id="exportReturnNetworkJob" type="button" class="primary">Подготовить JSON с шиной G</button><a href="https://github.com/trashchenkov/ipb-studio/actions/workflows/unified-calculation.yml" target="_blank" rel="noopener noreferrer" style="color:#b5e7ff">Открыть запуск GitHub ↗</a></div>
 <p class="note" id="networkStatus" role="status">Отдельный вычислительный модуль; после проверки результаты публикуются в архиве продольных сетей.</p>
 <p><a href="./network-results.html" style="color:#b5e7ff">Просмотр проверенных продольных сетей и PDF ↗</a></p><textarea id="networkJson" readonly rows="5" spellcheck="false" style="width:100%;background:#1c3248;color:#edf8ff" aria-label="JSON расчёта связей"></textarea>
-</details><div class="card" id="faultModule"><h3>Оценка КЗ</h3><p class="note">Загружается расчётный модуль…</p></div>
+<details id="coupledNetworkPanel" style="margin-top:12px"><summary>Распределённый нагрев продольной сети ABC</summary>
+<p class="note">Используются длины и сопротивления из таблиц выше. Для каждого участка задаются собственные условия охлаждения; температуры проводников и оболочек пересчитываются совместно с токами оболочек. Тепло контактов и продольный перенос тепла не моделируются. Режим G пока не поддерживается.</p>
+<div class="controls"><button type="button" id="initCoupledNetworkThermal">Заполнить все участки настройками распределённого нагрева</button><button type="button" id="syncCoupledNetworkThermal">Применить настройки JSON к таблице</button></div>
+<div id="coupledNetworkTable"></div>
+<details><summary>Все параметры охлаждения и начальные температуры по участкам (JSON)</summary>
+<label class="field">Массив тепловых настроек — один объект на участок<textarea id="coupledSectionThermal" rows="6" style="width:100%;background:#1c3248;color:#edf8ff">[{},{}]</textarea></label>
+<label class="field">Необязательный массив начальных температур фаз A/B/C — пусто: материалы исходного FEMM<textarea id="coupledInitialTemperatures" rows="4" style="width:100%;background:#1c3248;color:#edf8ff"></textarea></label>
+</details>
+<div class="controls"><button id="exportCoupledNetworkJob" class="primary" type="button">Подготовить JSON электротепловой сети</button><a href="https://github.com/trashchenkov/ipb-studio/actions/workflows/unified-calculation.yml" target="_blank" rel="noopener noreferrer">Открыть единый запуск GitHub ↗</a></div>
+<p class="note" id="coupledNetworkStatus" role="status">Начальные настройки условны. Проверьте условия каждого участка.</p>
+<textarea id="coupledNetworkJson" readonly rows="6" spellcheck="false" style="width:100%;background:#1c3248;color:#edf8ff" aria-label="JSON электротепловой сети"></textarea>
+</details></details><div class="card" id="faultModule"><h3>Оценка КЗ</h3><p class="note">Загружается расчётный модуль…</p></div>
 </div>
 <div class="page" id="resultsPage"><div class="row space"><div><h2>Результаты</h2><p class="muted">Выбери сохранённый расчёт. Поле и потери будут показаны только для него.</p></div><button id="toCompare">Сравнить с другим</button></div><div class="card"><h3>Выбрать расчёт</h3><p class="note">Сначала показаны расчёты, соответствующие текущему заданию: геометрии, схеме оболочек, токам, материалам и настройкам FEMM. Остальные доступны ниже. Названия сохраняются только в этом браузере.</p><div id="resultCards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(265px,1fr));gap:10px;margin:12px 0"></div><div class="controls"><button id="restoreSelectedJob">Восстановить конструкцию из расчёта</button> <a id="downloadResultPdf" style="color:#b5e7ff" hidden download>Скачать расчётный отчёт (PDF) ↓</a></div><details style="margin-top:10px"><summary style="cursor:pointer;color:#abc9dc">Технический список расчётов</summary><label class="field">Расчёт<select id="resultSelect"></select></label></details><div id="resultInfo" class="note" style="margin-top:12px"></div></div>
 <div class="card"><h3>Исследование внешнего магнитного поля</h3><p class="note">Отдельный раздел с опубликованными сериями FEMM: измерения в контрольных точках на 3, 4 и 5 м, сравнение конструкций и чувствительность к сетке и границе.</p><a href="./external-field.html" style="color:#b5e7ff">Открыть графики внешнего поля ↗</a></div><div class="grid3" id="resultMetrics"></div><div class="card"><h3>Карта магнитной индукции |B|, мТ</h3><div id="singleMapHolder"><canvas class="singlemap" id="resultMap" width="900" height="450"></canvas></div><p id="singleMapNote" class="note"></p><div class="legendbar"></div><div class="legendticks" id="resultTicks"></div></div><div class="card"><h3>Токи и потери по фазам</h3><div id="resultTable"></div></div><div class="card"><h3>Соединение оболочек и параметры цепей FEMM</h3><div id="resultCircuitAssumption" class="note">Для архивного расчёта электрическая схема представлена идеализированно.</div></div><div class="card"><h3>Электродинамические силы FEMM</h3><div id="resultFEMMForces" class="note">Для этого расчёта силы не загружены.</div><p class="note">Распределение нагрузок по конечным элементам и отдельным профилям исследуется в специальной серии реальных расчётов FEMM.</p><a href="./forces.html" style="color:#b5e7ff">Открыть эпюры электромагнитных сил ↗</a></div><div class="card"><h3>Пользовательские распределённые температурные поля</h3><p class="note">Проверенные результаты связанного расчёта для собственных конструкций. Архив отделён от обычных гармонических FEMM-результатов.</p><a href="./distributed-thermal.html" style="color:#b5e7ff">Просмотр и сравнение температурных полей ↗</a></div><div id="thermalPanel" class="card"><h3>Тепловая оценка</h3><p class="note">Загрузка модели охлаждения…</p></div><section class="card" id="agrawalValidation"><h3>Пример 31.1 Агравала: проверка модели</h3>
@@ -233,11 +244,12 @@ function workflowUpdated(){$('shellMaterialFields').hidden=$('shellMaterialMode'
  renderJobCheck();
 }
 function preparedBaseMatches(text,j){
- try{const parsed=JSON.parse(text);return same(canonical(parsed.electromagnetic_job||parsed),canonical(j));}catch(e){return false;}
+ try{const parsed=JSON.parse(text);return same(canonical(parsed.network?.electromagnetic_job||parsed.electromagnetic_job||parsed),canonical(j));}catch(e){return false;}
 }
 function renderJobCheck(){const j=job(),errs=validate(j),d=j.geometry;const {air,sep}=IPBGeometry.clearances(d);
  if($('distributedJson').value&&(errs.length||!preparedBaseMatches($('distributedJson').value,j)))invalidateDistributedJob();
  if($('networkJson').value&&(errs.length||!preparedBaseMatches($('networkJson').value,j)))invalidateNetworkJob();
+ if($('coupledNetworkJson').value&&(errs.length||!preparedBaseMatches($('coupledNetworkJson').value,j)))invalidateCoupledNetworkJob();
  $('jobCheck').innerHTML=`<div class="${errs.length?'error':'success'}"><strong>${errs.length?'Исправьте параметры':'Геометрия и базовые ограничения проходят проверку'}</strong></div><p>Минимальный воздушный зазор: <strong>${fmt(air,2)} мм</strong><br>Зазор между оболочками: <strong>${fmt(sep,2)} мм</strong><br>Частота: ${fmt(j.electrical.frequency_hz,0)} Гц · ток: ${fmt(j.electrical.phase_current_rms_A,0)} А RMS</p>${errs.map(x=>'<p class="error">'+x+'</p>').join('')}<p class="note">Это только геометрическая и формальная проверка, не расчёт электропрочности и нагрева.</p>`;
  if(j.thermal){const p=document.createElement('p');p.className='insight';p.textContent='Самосогласованный номинальный нагрев: FEMM пересчитывает потери при температурах каждой фазы до сходимости. Охлаждение: воздух '+fmt(j.thermal.ambient_C,1)+' °C; теплоотдача в зазоре / снаружи '+fmt(j.thermal.h_gap_W_m2K,1)+' / '+fmt(j.thermal.h_out_W_m2K,1)+' Вт/(м²·К). JSON содержит исходные температуры и условия охлаждения. Выполняется через GitHub Actions.';$('jobCheck').append(p);}
  if(j.materials.phase_temperatures_C){const p=document.createElement('p');p.className='note';p.textContent='Индивидуальные температуры из восстановленного задания: '+Object.entries(j.materials.phase_temperatures_C).map(([ph,t])=>ph+': проводник '+fmt(t.conductor_C,1)+' °C, оболочка '+fmt(t.shell_C,1)+' °C').join('; ')+'. Изменение поля температуры выше задаст одинаковые начальные температуры для всех фаз.';$('jobCheck').append(p);}
@@ -252,7 +264,7 @@ function renderJobCheck(){const j=job(),errs=validate(j),d=j.geometry;const {air
    else if(unifiedKind()==='femm')githubText.value=JSON.stringify(j,null,2);
    else if(githubText.value){
      try{
-       const prepared=JSON.parse(githubText.value),schema=unifiedKind()==='distributed'?'ipb-distributed-thermal-job-v1':$('networkMode').value==='return'?'ipb-return-network-job-v1':'ipb-shell-network-job-v1';
+       const prepared=JSON.parse(githubText.value),schema=unifiedKind()==='distributed'?'ipb-distributed-thermal-job-v1':unifiedKind()==='network-thermal'?'ipb-shell-network-thermal-job-v1':$('networkMode').value==='return'?'ipb-return-network-job-v1':'ipb-shell-network-job-v1';
        if(prepared.schema!==schema||!preparedBaseMatches(githubText.value,j))githubText.value='';
      }catch(e){githubText.value='';}
    }
@@ -461,7 +473,7 @@ function networkJob(j,lengths,links){
  if(!Array.isArray(links)||links.length!==lengths.length+1||links.some(row=>!Array.isArray(row)||row.length!==3||row.some(v=>!Number.isFinite(v)||v<0||v>1e8)))throw Error('Три конечных неотрицательных сопротивления ABC на каждом узле, число узлов = число участков + 1.');
  return {schema:'ipb-shell-network-job-v1',electromagnetic_job:copy(j),lengths_m:copy(lengths),links_microohm:copy(links)};
 }
-function invalidateNetworkJob(){$('networkJson').value='';if(unifiedKind()==='network')$('githubJobJson').value='';$('networkStatus').textContent='Исходные данные изменились. Подготовьте новое задание.';}
+function invalidateNetworkJob(){$('networkJson').value='';if(unifiedKind()==='network'||unifiedKind()==='network-thermal')$('githubJobJson').value='';invalidateCoupledNetworkJob();$('networkStatus').textContent='Исходные данные изменились. Подготовьте новое задание.';}
 for(const id of ['networkLengths','networkLinks','networkReturnPath','networkReturnLinks'])$(id).addEventListener('input',invalidateNetworkJob);
 $('exportNetworkJob').onclick=()=>{
  $('networkJson').value='';
@@ -494,6 +506,77 @@ $('exportReturnNetworkJob').onclick=()=>{
  }catch(e){$('networkStatus').textContent='Ошибка: '+e.message;}
 };
 
+function coupledNetworkJob(net,settings,initials){
+ if(net.schema!=='ipb-shell-network-job-v1')throw Error('Нагрев возвратной шины G пока не поддерживается.');
+ const j=net.electromagnetic_job,n=net.lengths_m.length;
+ if(!Array.isArray(settings)||settings.length!==n)throw Error('Задайте тепловые параметры для каждого из '+n+' участков.');
+ settings.forEach(t=>distributedJob(j,t));
+ if(new Set(settings.map(t=>t.max_iterations??DIST_DEFAULTS.max_iterations)).size!==1)throw Error('Число итераций должно совпадать для всех участков.');
+ const result={schema:'ipb-shell-network-thermal-job-v1',network:copy(net),section_thermal:copy(settings)};
+ if(initials!==undefined){
+  if(!Array.isArray(initials)||initials.length!==n)throw Error('Требуется один набор начальных температур на участок.');
+  for(const map of initials){
+   if(!map||Object.keys(map).sort().join(',')!=='A,B,C')throw Error('Начальные температуры задаются для фаз A, B, C.');
+   for(const t of Object.values(map))if(!t||Object.keys(t).sort().join(',')!=='conductor_C,shell_C'||Object.values(t).some(v=>!Number.isFinite(v)||v<=-273.15||v>=200))throw Error('Некорректные начальные температуры участка.');
+   window.IPBElectrothermal.validateMaterials({...j.materials,phase_temperatures_C:map});
+  }
+  result.section_initial_temperatures_C=copy(initials);
+ }
+ return result;
+}
+function readCoupledNetworkRequest(j){
+ if($('networkMode').value==='return')throw Error('Выберите сеть ABC без G.');
+ if($('exportNetworkJob').disabled)throw Error('Проверьте таблицы сети и примените ручные правки JSON.');
+ const net=networkJob(j,JSON.parse($('networkLengths').value),JSON.parse($('networkLinks').value));
+ const raw=$('coupledInitialTemperatures').value.trim();
+ return coupledNetworkJob(net,JSON.parse($('coupledSectionThermal').value),raw?JSON.parse(raw):undefined);
+}
+function invalidateCoupledNetworkJob(){
+ $('coupledNetworkJson').value='';
+ if(unifiedKind()==='network-thermal')$('githubJobJson').value='';
+ $('coupledNetworkStatus').textContent='Проверьте условия всех участков и подготовьте новое задание.';
+}
+function renderCoupledThermalTable(){
+ const host=$('coupledNetworkTable');host.replaceChildren();
+ try{
+  const L=JSON.parse($('networkLengths').value),settings=JSON.parse($('coupledSectionThermal').value);
+  if(!Array.isArray(settings)||settings.length!==L.length||settings.some(t=>!t||typeof t!=='object'||Array.isArray(t)))throw Error('Число тепловых настроек должно совпадать с числом участков.');
+  const table=document.createElement('table');table.className='table';
+  const head=document.createElement('thead');head.innerHTML='<tr><th>Участок, м</th><th>Воздух, °C</th><th>Наружная теплоотдача, Вт/(м²·К)</th></tr>';table.append(head);
+  const body=document.createElement('tbody');
+  for(let i=0;i<L.length;i++){
+   const row=document.createElement('tr'),label=document.createElement('td');label.textContent=(i+1)+' / '+L[i];row.append(label);
+   for(const [key,id] of [['ambient_C','Ambient'],['h_out_W_m2K','H']]){
+    const td=document.createElement('td'),input=document.createElement('input');input.type='number';input.step='any';input.id='coupled'+id+i;
+    input.value=settings[i][key]??DIST_DEFAULTS[key];
+    input.oninput=()=>{const value=input.value.trim()===''?null:Number(input.value);settings[i][key]=value;$('coupledSectionThermal').value=JSON.stringify(settings,null,2);invalidateCoupledNetworkJob();};
+    td.append(input);row.append(td);
+   }
+   body.append(row);
+  }
+  table.append(body);host.append(table);
+ }catch(e){host.textContent=e.message;}
+}
+$('initCoupledNetworkThermal').onclick=()=>{
+ try{
+  const L=JSON.parse($('networkLengths').value),t=readDistributedSettings();distributedJob(job(),t);
+  if(!Array.isArray(L)||L.length<1||L.length>6)throw Error('Проверьте число участков.');
+  $('coupledSectionThermal').value=JSON.stringify(L.map(()=>copy(t)),null,2);
+  invalidateCoupledNetworkJob();renderCoupledThermalTable();
+ }catch(e){$('coupledNetworkStatus').textContent='Ошибка: '+e.message;}
+};
+$('syncCoupledNetworkThermal').onclick=()=>{invalidateCoupledNetworkJob();renderCoupledThermalTable();};
+for(const id of ['coupledSectionThermal','coupledInitialTemperatures'])$(id).addEventListener('input',()=>{invalidateCoupledNetworkJob();$('coupledNetworkTable').replaceChildren();});
+$('exportCoupledNetworkJob').onclick=()=>{
+ invalidateCoupledNetworkJob();
+ try{
+  const request=readCoupledNetworkRequest(job());
+  $('coupledNetworkJson').value=JSON.stringify(request,null,2);selectUnifiedRequest('network-thermal',request);
+  download('ipb_shell_network_thermal_job.json',$('coupledNetworkJson').value);
+  $('coupledNetworkStatus').textContent='Задание подготовлено. FEMM-решений на итерацию: '+5*request.network.lengths_m.length+'.';
+ }catch(e){$('coupledNetworkStatus').textContent='Ошибка: '+e.message;}
+};
+
 function restoreCalculationRequest(request){
  if(!request||typeof request!=='object')throw Error('Требуется исходное расчётное задание.');
  const schema=request.schema;let base,checked;
@@ -501,8 +584,12 @@ function restoreCalculationRequest(request){
   if(validate(request).length)throw Error('Некорректное задание FEMM: '+validate(request).join('; '));
   base=request;checked=copy(request);
  }else{
-  base=request.electromagnetic_job;
-  if(schema==='ipb-distributed-thermal-job-v1')checked=distributedJob(base,request.thermal);
+  base=request.network?.electromagnetic_job||request.electromagnetic_job;
+  if(schema==='ipb-shell-network-thermal-job-v1'){
+   const net=networkJob(base,request.network.lengths_m,request.network.links_microohm);
+   checked=coupledNetworkJob(net,request.section_thermal,request.section_initial_temperatures_C);
+  }
+  else if(schema==='ipb-distributed-thermal-job-v1')checked=distributedJob(base,request.thermal);
   else if(schema==='ipb-shell-network-job-v1')checked=networkJob(base,request.lengths_m,request.links_microohm);
   else if(schema==='ipb-return-network-job-v1')checked=returnNetworkJob(base,request.lengths_m,request.links_microohm,request.return_path,request.return_links_microohm);
   else throw Error('Неизвестная схема исходного задания.');
@@ -514,18 +601,25 @@ function restoreCalculationRequest(request){
   for(const [k,id] of Object.entries(DIST_FIELDS))$(id).value=request.thermal[k]??DIST_DEFAULTS[k];
   $('distributedPanel').open=true;invalidateDistributedJob();
   $('distributedStatus').textContent='Восстановлены исходные параметры нагрева, включая численные настройки.';
- }else if(schema==='ipb-shell-network-job-v1'||schema==='ipb-return-network-job-v1'){
+ }else if(schema==='ipb-shell-network-job-v1'||schema==='ipb-return-network-job-v1'||schema==='ipb-shell-network-thermal-job-v1'){
+  const net=request.network||request;
   const ret=schema==='ipb-return-network-job-v1';
   $('networkMode').value=ret?'return':'shell';
-  $('networkLengths').value=JSON.stringify(request.lengths_m);
-  $('networkLinks').value=JSON.stringify(request.links_microohm);
-  $('networkReturnLinks').value=JSON.stringify(ret?request.return_links_microohm:Array(request.links_microohm.length).fill(null));
+  $('networkLengths').value=JSON.stringify(net.lengths_m);
+  $('networkLinks').value=JSON.stringify(net.links_microohm);
+  $('networkReturnLinks').value=JSON.stringify(ret?net.return_links_microohm:Array(net.links_microohm.length).fill(null));
   if(ret)$('networkReturnPath').value=JSON.stringify(request.return_path);
   window.IPBNetworkEditor?.sync();
   $('networkPanel').open=true;invalidateNetworkJob();
   $('networkStatus').textContent='Восстановлены исходные длины, связи и материалы.';
+  if(schema==='ipb-shell-network-thermal-job-v1'){
+   $('coupledSectionThermal').value=JSON.stringify(request.section_thermal,null,2);
+   $('coupledInitialTemperatures').value=request.section_initial_temperatures_C?JSON.stringify(request.section_initial_temperatures_C,null,2):'';
+   $('coupledNetworkPanel').open=true;renderCoupledThermalTable();
+   $('coupledNetworkStatus').textContent='Восстановлены индивидуальные условия участков.';
+  }
  }
- selectUnifiedRequest(schema==='ipb-femm-job-v1'?'femm':schema==='ipb-distributed-thermal-job-v1'?'distributed':'network',checked);
+ selectUnifiedRequest(schema==='ipb-femm-job-v1'?'femm':schema==='ipb-distributed-thermal-job-v1'?'distributed':schema==='ipb-shell-network-thermal-job-v1'?'network-thermal':'network',checked);
  $('restoreCalculationStatus').textContent='Исходное задание восстановлено. Для нового расчёта подготовьте JSON выбранной модели. Архивные результаты не изменены.';
  return checked;
 }
@@ -540,24 +634,28 @@ async function restoreFromArchive(){
  const key=new URLSearchParams(query).get('restore');if(!key)return;
  show('calculate');
  const status=$('restoreCalculationStatus');
- const start=JSON.stringify(canonical(job())),inputs=()=>JSON.stringify([$('networkLengths').value,$('networkLinks').value,$('networkReturnPath').value,$('networkReturnLinks').value,$('networkMode').value,readDistributedSettings()]),originalInputs=inputs();
+ const start=JSON.stringify(canonical(job())),inputs=()=>JSON.stringify([$('networkLengths').value,$('networkLinks').value,$('networkReturnPath').value,$('networkReturnLinks').value,$('networkMode').value,readDistributedSettings(),$('coupledSectionThermal').value,$('coupledInitialTemperatures').value]),originalInputs=inputs();
  try{
-  const match=/^(network|thermal):(run-[1-9]\d*\/[a-z0-9-]{1,80})$/.exec(key);
+  const match=/^(network-thermal|network|thermal):(run-[1-9]\d*\/[a-z0-9-]{1,80})$/.exec(key);
   if(!match)throw Error('Неверный идентификатор архива');
-  const isnet=match[1]==='network',id=match[2],root='./studies/'+(isnet?'networks':'distributed-thermal')+'/';
+  const isnet=match[1]==='network',iscoupled=match[1]==='network-thermal',id=match[2],root='./studies/'+(iscoupled?'shell-network-thermal':isnet?'networks':'distributed-thermal')+'/';
   status.textContent='Загрузка проверенного исходного задания из архива…';
   const i=await fetch(root+'index.json',{cache:'no-cache'});if(!i.ok)throw Error('Индекс недоступен');
   const index=await i.json(),entry=index.entries?.find(e=>e.id===id);
-  if(index.schema!==(isnet?'ipb-network-index-v1':'ipb-distributed-thermal-index-v1')||!entry||entry.path!==id+'/result.json')throw Error('Запись не найдена в индексе');
+  if(index.schema!==(iscoupled?'ipb-shell-network-thermal-index-v1':isnet?'ipb-network-index-v1':'ipb-distributed-thermal-index-v1')||!entry||entry.path!==id+'/result.json')throw Error('Запись не найдена в индексе');
   const r=await fetch(root+entry.path,{cache:'no-cache'});if(!r.ok)throw Error('Исходные данные недоступны');
   const bytes=await r.arrayBuffer();
-  if(isnet){
-   if(entry.status!=='validated'||!/^[a-f0-9]{64}$/.test(entry.result_sha256)||!crypto.subtle)throw Error('Нет проверяемого происхождения сети');
+  if(isnet||iscoupled){
+   const expectedHash=iscoupled?entry.files_sha256?.['result.json']:entry.result_sha256;
+   if(entry.status!=='validated'||!/^[a-f0-9]{64}$/.test(expectedHash)||!crypto.subtle)throw Error('Нет проверяемого происхождения сети');
    const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).map(v=>v.toString(16).padStart(2,'0')).join('');
-   if(hash!==entry.result_sha256)throw Error('Хэш результата сети не совпадает');
+   if(hash!==expectedHash)throw Error('Хэш результата сети не совпадает');
   }
   const obj=JSON.parse(new TextDecoder().decode(bytes));let request;
-  if(isnet){
+  if(iscoupled){
+   if(obj.schema!=='ipb-shell-network-thermal-result-v1'||obj.converged!==true||entry.kind!=='femm_shell_network_thermal')throw Error('Не подтверждён тип электротепловой сети');
+   request=obj.requested_job;
+  }else if(isnet){
    if(obj.schema!==(entry.kind==='return'?'ipb-return-network-result-v1':'ipb-shell-network-result-v1'))throw Error('Тип результата не совпадает');
    request=obj.requested_job;
   }else{
@@ -570,7 +668,7 @@ async function restoreFromArchive(){
 }
 function unifiedKind(){return $('unifiedKind')?.value||'femm';}
 function describeUnifiedScope(j){
- const k=unifiedKind(),text=k==='distributed'?'Распределённые потери и температуры; параметры охлаждения и итераций берутся из блока распределённого нагрева.':k==='network'?'Продольные связи: длины и сопротивления берутся из редактора сети, включая выбранный режим G.':j.thermal?'Сосредоточенный связанный нагрев; используются восстановленные тепловые настройки.':j.fault_case||j.electrical?.fault_phasors_rms_A?'Гармонический расчёт аварийного сечения; не переходный процесс.':'Номинальный гармонический расчёт FEMM. Для КЗ и сосредоточенного нагрева подготовьте специальное задание в соответствующем модуле.';
+ const k=unifiedKind(),text=k==='distributed'?'Распределённые потери и температуры; параметры охлаждения и итераций берутся из блока распределённого нагрева.':k==='network-thermal'?'Продольная сеть ABC: индивидуальные условия нагрева и охлаждения по участкам из редактора сети.':k==='network'?'Продольные связи: длины и сопротивления берутся из редактора сети, включая выбранный режим G.':j.thermal?'Сосредоточенный связанный нагрев; используются восстановленные тепловые настройки.':j.fault_case||j.electrical?.fault_phasors_rms_A?'Гармонический расчёт аварийного сечения; не переходный процесс.':'Номинальный гармонический расчёт FEMM. Для КЗ и сосредоточенного нагрева подготовьте специальное задание в соответствующем модуле.';
  $('unifiedScope').textContent=text;
 }
 function selectUnifiedRequest(kind,request){
@@ -582,6 +680,7 @@ function buildUnifiedRequest(){
  if(errs.length)throw Error(errs.join('; '));
  if(k==='femm')return j;
  if(k==='distributed')return distributedJob(j,readDistributedSettings());
+ if(k==='network-thermal')return readCoupledNetworkRequest(j);
  if(k==='network'){
   const ret=$('networkMode').value==='return';
   if($(ret?'exportReturnNetworkJob':'exportNetworkJob').disabled)throw Error('Проверьте таблицы сети и примените ручные правки JSON.');
@@ -594,6 +693,7 @@ $('unifiedKind').onchange=()=>{
  const k=unifiedKind();
  if(k==='distributed')$('distributedPanel').open=true;
  if(k==='network')$('networkPanel').open=true;
+ if(k==='network-thermal'){$('networkPanel').open=true;$('coupledNetworkPanel').open=true;renderCoupledThermalTable();}
  renderJobCheck();
 };
 $('copyJobGitHub').onclick=async()=>{
@@ -684,7 +784,11 @@ function renderTrackedRun(runs,published,apiError=''){
   const entry=published.find(r=>r.run_id===run.id);
   if(entry){
     report(prefix+'успешно завершён; результат найден в опубликованном архиве.');
-    if(entry.archive==='network'||entry.archive==='thermal'){
+    if(entry.archive==='network-thermal'){
+       const base='./studies/shell-network-thermal/'+entry.id+'/';
+       link.append(document.createTextNode(' · '));addLink(base+'report.pdf','PDF');
+       link.append(document.createTextNode(' · '));addLink('./index.html?restore=network-thermal:'+encodeURIComponent(entry.id)+'#calculate','Восстановить задание');
+     }else if(entry.archive==='network'||entry.archive==='thermal'){
       link.append(document.createTextNode(' · '));
       addLink('./'+(entry.archive==='network'?'network-results.html':'distributed-thermal.html')+'?id='+encodeURIComponent(entry.id),'Открыть расчёт');
       link.append(document.createTextNode(' · '));addLink('./reports/'+entry.archive+'/'+entry.id+'.pdf','PDF');
@@ -732,7 +836,7 @@ async function checkRunAndResults(){
   }
 }
 async function loadExtendedArchives(){
- const specs=[['network','networks','ipb-network-index-v1'],['thermal','distributed-thermal','ipb-distributed-thermal-index-v1']];
+ const specs=[['network','networks','ipb-network-index-v1'],['thermal','distributed-thermal','ipb-distributed-thermal-index-v1'],['network-thermal','shell-network-thermal','ipb-shell-network-thermal-index-v1']];
  const out=await Promise.allSettled(specs.map(async([archive,folder,schema])=>{
   const r=await fetch('./studies/'+folder+'/index.json',{cache:'no-store'});if(r.status===404)return [];if(!r.ok)throw Error('HTTP '+r.status);
   const x=await r.json();if(x.schema!==schema||!Array.isArray(x.entries))throw Error('Unknown archive');

@@ -8,7 +8,8 @@ const server=http.createServer((req,res)=>{const p=path.resolve(root,'.'+new URL
  for(const [name,button,field] of [
  ['femm/network_cases/circular-custom.json','exportNetworkJob','networkJson'],
  ['femm/return_network_cases/angles-one-attachment.json','exportReturnNetworkJob','networkJson'],
- ['femm/distributed_cases/four-angles-mixed.json','exportDistributedJob','distributedJson']]){
+ ['femm/distributed_cases/four-angles-mixed.json','exportDistributedJob','distributedJson'],
+ ['femm/network_thermal_cases/circular-custom.json','exportCoupledNetworkJob','coupledNetworkJson']]){
   await p.goto(base+'index.html?smoke='+encodeURIComponent(name)+'#calculate');
   const request=JSON.parse(fs.readFileSync(path.join(root,name)));
   await p.locator('#importCalculationJob').setInputFiles(path.join(root,name));
@@ -17,6 +18,18 @@ const server=http.createServer((req,res)=>{const p=path.resolve(root,'.'+new URL
   assert.deepEqual(JSON.parse(await p.locator('#'+field).inputValue()),request);
   assert.deepEqual(JSON.parse(await p.locator('#githubJobJson').inputValue()),request);
  }
+ await p.goto(base+'index.html?smoke=coupled#calculate');
+ await p.locator('#importCalculationJob').setInputFiles(path.join(root,'femm/network_thermal_cases/circular-custom.json'));
+ await p.waitForFunction(()=>document.getElementById('restoreCalculationStatus').textContent.includes('восстановлено'));
+ assert.equal(await p.locator('#unifiedKind').inputValue(),'network-thermal');
+ await p.locator('#coupledAmbient1').fill('42');
+ assert.equal(await p.locator('#githubJobJson').inputValue(),'');
+ await p.locator('#exportCoupledNetworkJob').click();
+ let coupled=JSON.parse(await p.locator('#githubJobJson').inputValue());
+ assert.equal(coupled.section_thermal[1].ambient_C,42);assert.equal(coupled.section_thermal[1].h_out_W_m2K,7);
+ await p.locator('#networkMode').selectOption('return');
+ await p.locator('#copyJobGitHub').click();assert.equal(await p.locator('#githubJobJson').inputValue(),'');
+ assert.match(await p.locator('#githubRunHelp').textContent(),/без G/);
  await p.goto(base+'index.html?smoke=editor#calculate');
  if(!await p.locator('#networkPanel').evaluate(el=>el.open))await p.locator('#networkPanel summary').first().click();
  await p.locator('#networkMode').selectOption('return');
