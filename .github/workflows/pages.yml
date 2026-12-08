@@ -47,7 +47,7 @@ on:
       - 'tests/test_report_pdf.py'
       - '.github/workflows/pages.yml'
   workflow_run:
-    workflows: ["Publish validated FEMM results", "Publish Agrawal validation study", "Publish IPB field studies", "Publish IPB force study", "Publish IPB shell connection study", "Publish IPB shell length study", "Publish IPB unequal shell study", "Publish IPB intermediate shell study", "Publish IPB metallic return study", "Publish IPB segmented return study", "Publish IPB thermal field study", "Publish IPB coupled thermal field study", "Publish IPB thermal comparison", "Publish IPB user-defined thermal fields", "Publish IPB user-defined networks"]
+    workflows: ["Publish validated FEMM results", "Publish Agrawal validation study", "Publish IPB field studies", "Publish IPB force study", "Publish IPB shell connection study", "Publish IPB shell length study", "Publish IPB unequal shell study", "Publish IPB intermediate shell study", "Publish IPB metallic return study", "Publish IPB segmented return study", "Publish IPB thermal field study", "Publish IPB coupled thermal field study", "Publish IPB thermal comparison", "Publish IPB user-defined thermal fields", "Publish IPB user-defined networks", "Publish IPB unified calculation"]
     types: [completed]
   workflow_dispatch:
 

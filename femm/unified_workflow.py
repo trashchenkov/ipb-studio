@@ -7,6 +7,7 @@ then checked independently by the verification and publication jobs.
 """
 import argparse
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -35,7 +36,11 @@ def parse_request(raw):
             d[k]=v
         return d
     def bad_constant(value):raise ValueError("Nonfinite JSON constant: "+value)
-    return json.loads(raw,object_pairs_hook=unique,parse_constant=bad_constant)
+    def finite_float(value):
+        x=float(value)
+        if not math.isfinite(x):raise ValueError("Nonfinite JSON number")
+        return x
+    return json.loads(raw,object_pairs_hook=unique,parse_constant=bad_constant,parse_float=finite_float)
 
 def prepare(out):
     event=os.environ["GITHUB_EVENT_NAME"]

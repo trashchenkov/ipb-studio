@@ -112,6 +112,7 @@ function mount(doc){
  (async()=>{try{const ix=await fetch(BASE+'index.json',{cache:'no-cache'});if(ix.status===404){status.textContent='Проверенных продольных расчётов пока нет.';return;}if(!ix.ok)throw Error('HTTP '+ix.status);entries=validateIndex(await ix.json()).entries;
   if(!entries.length){status.textContent='Проверенных продольных расчётов пока нет.';return;}
   for(const e of entries){const o=make('option','#'+e.run_id+' / '+e.case+' · '+fmt(e.length_m)+' м · '+(e.kind==='return'?'ABC + G':'ABC'),select);o.value=e.id;}
+  const wanted=new URLSearchParams(globalThis.location?.search||'').get('id');if(entries.some(e=>e.id===wanted))select.value=wanted;
   select.onchange=refresh;await refresh();
  }catch(e){status.textContent='Архив недоступен: '+e.message;}})();
 }

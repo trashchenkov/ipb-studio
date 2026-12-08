@@ -49,19 +49,20 @@
 <div class="card"><div class="row space"><h3>Результаты для текущей конструкции</h3><span id="designRunStatus" class="badge">—</span></div><p class="note" id="designRunInfo"></p><button id="viewApplicable">Открыть результаты</button> <button id="saveNewVariant">Сохранить конструкцию как вариант</button>
 <div class="record"><h3>Сохранённые конструкции</h3><div id="draftList" class="note">Пока нет сохранённых вариантов</div></div>
 <div class="controls"><button id="exportProject">Экспорт проекта JSON</button><label class="field">Открыть сохранённый проект<input type="file" id="importProject" accept=".json,application/json"></label></div></div></div>
-<div class="page" id="calculatePage"><h2>Расчёт</h2><p class="muted">Для штатного режима используется FEMM. Для аварийных режимов доступен отдельный приближённый расчёт токов, сил и адиабатического нагрева.</p><div class="controls" style="margin-bottom:14px"><a href="#faultModule" style="display:inline-block;padding:10px 15px;border:1px solid #65a3b6;border-radius:8px;text-decoration:none;color:#d4efff;background:#1d465a">Перейти к расчёту КЗ: силы и нагрев ↓</a></div><div class="card" style="border-color:#397586"><h3>Как выполнить расчёт</h3>
+<div class="page" id="calculatePage"><h2>Расчёт</h2><p class="muted">Для штатного режима используется FEMM. Для аварийных режимов доступен отдельный приближённый расчёт токов, сил и адиабатического нагрева.</p><div class="controls" style="margin-bottom:14px"><a href="#faultModule" style="display:inline-block;padding:10px 15px;border:1px solid #65a3b6;border-radius:8px;text-decoration:none;color:#d4efff;background:#1d465a">Перейти к расчёту КЗ: силы и нагрев ↓</a></div><div class="card" style="border-color:#397586"><h3>Единый запуск расчёта</h3>
 <p class="note">Для запуска нужен аккаунт GitHub с правом <strong>записи в репозиторий trashchenkov/ipb-studio</strong>. Просматривать существующие результаты можно без входа. Это временный способ запуска без отдельного сервера и без передачи токена сайту.</p>
-<ol style="line-height:1.85;padding-left:22px">
-<li><strong>Проверьте параметры</strong> ниже. Изменения конструкции с предыдущего экрана учитываются автоматически.</li>
-<li><strong>Скопируйте JSON задания</strong> кнопкой или вручную из поля. Файл скачивать не обязательно.</li>
-<li><strong>Откройте GitHub Actions</strong>, нажмите <strong>Run workflow</strong>, выберите ветку <code>main</code> и вставьте JSON в поле <code>job_json</code>. Параметры <code>mode</code> и <code>mesh_mm</code> на GitHub игнорируются, если указан JSON. Нажмите зелёную кнопку <strong>Run workflow</strong>.</li>
-<li><strong>Дождитесь зелёной отметки</strong> у запуска «Calculate IPB using FEMM (Windows)». Затем автоматически выполняются «Publish validated FEMM results» и публикация GitHub Pages.</li>
-<li><strong>Вернитесь сюда и нажмите «Обновить результаты»</strong>. Новый расчёт появится на вкладках «Результаты» и «Сравнение». Обновление возможно только после завершения всей цепочки.</li>
+<label class="field">Расчётная модель<select id="unifiedKind"><option value="femm">FEMM — текущая постановка (штатная, аварийная или сосредоточенный нагрев)</option><option value="distributed">Связанный распределённый нагрев</option><option value="network">Продольная сеть ABC / ABC + G</option></select></label>
+<p id="unifiedScope" class="note">Подготавливается текущая постановка FEMM. Для КЗ используйте генератор аварийных фазоров, для сосредоточенного нагрева — тепловую панель результата.</p>
+<ol style="line-height:1.7;padding-left:22px">
+<li>Уточните параметры выбранной модели. Нажмите «Скопировать JSON».</li>
+<li>В едином GitHub Actions workflow выберите <code>main</code> и вставьте задание в <code>job_json</code>.</li>
+<li>Чтобы включить проверенный результат в архив сайта, явно отметьте <code>publish_result</code>. Запустите расчёт. После успешной проверки PDF и данные доступны в артефактах запуска независимо от этой отметки.</li>
 </ol>
-<div class="controls"><button class="primary" id="copyJobGitHub">1. Скопировать JSON</button><a href="https://github.com/trashchenkov/ipb-studio/actions/workflows/femm.yml" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:10px 15px;color:#d1eef7;border:1px solid #446177;border-radius:8px;text-decoration:none;background:#223a50">2. Открыть запуск в GitHub ↗</a><button id="refreshGitHubResults">3. Проверить состояние и результаты</button></div><div id="githubQuickStatus" class="statusline" role="status" aria-live="polite" style="margin-top:10px;border:1px solid #3f6277;border-radius:8px;padding:11px;background:#1b3448">Статус расчёта будет показан здесь, сразу после нажатия.</div>
+<p class="note"><strong>Не вводите закрытые данные:</strong> репозиторий и материалы GitHub Actions публичны. Отсутствие отметки публикации не делает их конфиденциальными.</p>
+<div class="controls"><button class="primary" id="copyJobGitHub">1. Скопировать JSON</button><a href="https://github.com/trashchenkov/ipb-studio/actions/workflows/unified-calculation.yml" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:10px 15px;color:#d1eef7;border:1px solid #446177;border-radius:8px;text-decoration:none;background:#223a50">2. Открыть запуск в GitHub ↗</a><button id="refreshGitHubResults">3. Проверить состояние и результаты</button></div><div id="githubQuickStatus" class="statusline" role="status" aria-live="polite" style="margin-top:10px;border:1px solid #3f6277;border-radius:8px;padding:11px;background:#1b3448">Здесь можно проверить статус выбранного запуска.</div>
 <label class="field" for="githubJobJson">Полный JSON текущего задания — можно выделить и скопировать вручную<textarea id="githubJobJson" readonly spellcheck="false" style="display:block;background:#1c3248;color:#edf8ff;border:1px solid #48647a;border-radius:7px;padding:10px;margin-top:6px;width:100%;min-height:140px;resize:vertical;font:12px/1.45 monospace"></textarea></label>
 <div class="statusline" id="githubRunHelp" aria-live="polite">После копирования откройте GitHub Actions. Сайт не отправляет задание самостоятельно.</div><div class="card" style="margin-top:14px;background:#172d40;border-color:#3f6277"><h3>Состояние расчёта в GitHub</h3><p class="note">Это общедоступные запуски репозитория, не обязательно ваши. Если выполняются несколько заданий, выберите нужный запуск по номеру. Точный состав исходных данных подтверждается только после публикации результата.</p><label class="field">Отслеживаемый запуск GitHub Actions<select id="githubRunSelect"><option value="">Последние запуски ещё не загружены</option></select></label><div id="githubRunState" class="statusline" role="status" aria-live="polite">Нажмите «Проверить состояние», чтобы получить сведения о расчётах.</div><div id="githubRunLink" class="note"></div></div>
-<p class="note">Расчёты выполняются на GitHub-hosted Windows runner с FEMM 4.2. Двумерная гармоническая постановка не рассчитывает переходные процессы короткого замыкания и механические деформации. Самосогласованный номинальный нагрев запускается из тепловой панели выбранного результата. Публично опубликованные результаты и параметры доступны всем посетителям сайта.</p>
+<p class="note">Расчёты выполняются на GitHub-hosted Windows runner с FEMM 4.2. Двумерная гармоническая постановка не рассчитывает переходные процессы короткого замыкания и механические деформации. Самосогласованный номинальный нагрев подготавливается из тепловой панели выбранного результата. Программа определяет один из шести режимов по исходному JSON. Публикация на сайте — отдельная операция после успешной проверки.</p>
 </div><div class="grid2"><div class="card"><h3>Условия задачи</h3>
 <label class="field">Схема оболочек<select id="runShellMode"><option value="bonded">Соединены на концах (bonded)</option><option value="isolated">Нулевой продольный ток каждой оболочки (isolated)</option></select></label>
 <label class="field">Частота, Гц<input id="freq" type="number" min="1" max="1000" step="1" value="50"></label>
@@ -96,7 +97,7 @@
 </div></div>
 <details style="margin:12px 0"><summary>Дополнительные численные параметры нагрева</summary>
 <div class="grid2"><div><label class="field">Теплопроводность неподвижного воздуха, Вт/(м·К)<input id="distCavityK" type="number" step="any" value="0.026"></label><label class="field">Допуск по температуре, К<input id="distTTol" type="number" step="any" value="0.05"></label><label class="field">Относительный допуск потерь<input id="distPTol" type="number" step="any" value="0.001"></label></div><div><label class="field">Относительный допуск k зазора<input id="distKTol" type="number" step="any" value="0.002"></label><label class="field">Коэффициент релаксации<input id="distRelax" type="number" step="any" value="0.85"></label><label class="field">Максимум итераций<input id="distMaxIter" type="number" min="2" max="20" value="12"></label></div></div></details>
-<div class="controls"><button class="primary" id="exportDistributedJob" type="button">Подготовить и скачать JSON</button><a href="https://github.com/trashchenkov/ipb-studio/actions/workflows/distributed-thermal.yml" target="_blank" rel="noopener noreferrer" style="color:#b5e7ff">Открыть отдельный запуск GitHub ↗</a></div>
+<div class="controls"><button class="primary" id="exportDistributedJob" type="button">Подготовить и скачать JSON</button><a href="https://github.com/trashchenkov/ipb-studio/actions/workflows/unified-calculation.yml" target="_blank" rel="noopener noreferrer" style="color:#b5e7ff">Открыть единый запуск GitHub ↗</a></div>
 <p id="distributedStatus" class="statusline" role="status">Используются текущие геометрия и электрические параметры выше.</p>
 <label class="field">Скопируйте JSON в job_json через Run workflow<textarea id="distributedJson" readonly spellcheck="false" style="width:100%;min-height:140px;background:#1c3248;color:#edf8ff"></textarea></label>
 <p class="note">После завершения проверенный результат публикуется в отдельном архиве температурных полей; карты, отчёт и исходные данные доступны через <a href="./distributed-thermal.html">просмотр и сравнение расчётов</a>. Поле NPZ и сырые результаты сохраняются в артефактах GitHub Actions. Параметры расчёта общедоступны в репозитории.</p></details>
@@ -109,8 +110,8 @@
 <details><summary>Редактирование исходных массивов JSON</summary><label class="field">Длины участков, м<textarea id="networkLengths" rows="2" style="width:100%;background:#1c3248;color:#edf8ff">[30,70]</textarea></label>
 <label class="field">Связи ABC по узлам, мкОм<textarea id="networkLinks" rows="4" style="width:100%;background:#1c3248;color:#edf8ff">[[10,500,10],[0,0,0],[10,10,10]]</textarea></label>
 <label class="field">Описание шины G (JSON)</label><textarea id="networkReturnPath" rows="4" style="width:100%;background:#1c3248;color:#edf8ff">{"center_mm":[0,-2200],"radius_mm":25,"rho20_ohm_m":1.724e-8,"alpha_per_K":0.00393,"temperature_C":75}</textarea><label class="field">Связи G по узлам, мкОм (null — отсутствующая связь)</label><textarea id="networkReturnLinks" rows="2" style="width:100%;background:#1c3248;color:#edf8ff">[10,null,10]</textarea><button type="button" id="networkApplyRaw">Применить JSON к таблицам</button></details>
-<div class="controls" id="networkShellActions"><button id="exportNetworkJob" type="button" class="primary">Подготовить и скачать JSON</button><a href="https://github.com/trashchenkov/ipb-studio/actions/workflows/shell-network.yml" target="_blank" rel="noopener noreferrer" style="color:#b5e7ff">Открыть запуск GitHub ↗</a></div>
-<div class="controls" id="networkReturnActions" hidden><button id="exportReturnNetworkJob" type="button" class="primary">Подготовить JSON с шиной G</button><a href="https://github.com/trashchenkov/ipb-studio/actions/workflows/return-network.yml" target="_blank" rel="noopener noreferrer" style="color:#b5e7ff">Открыть запуск GitHub ↗</a></div>
+<div class="controls" id="networkShellActions"><button id="exportNetworkJob" type="button" class="primary">Подготовить и скачать JSON</button><a href="https://github.com/trashchenkov/ipb-studio/actions/workflows/unified-calculation.yml" target="_blank" rel="noopener noreferrer" style="color:#b5e7ff">Открыть запуск GitHub ↗</a></div>
+<div class="controls" id="networkReturnActions" hidden><button id="exportReturnNetworkJob" type="button" class="primary">Подготовить JSON с шиной G</button><a href="https://github.com/trashchenkov/ipb-studio/actions/workflows/unified-calculation.yml" target="_blank" rel="noopener noreferrer" style="color:#b5e7ff">Открыть запуск GitHub ↗</a></div>
 <p class="note" id="networkStatus" role="status">Отдельный вычислительный модуль; после проверки результаты публикуются в архиве продольных сетей.</p>
 <p><a href="./network-results.html" style="color:#b5e7ff">Просмотр проверенных продольных сетей и PDF ↗</a></p><textarea id="networkJson" readonly rows="5" spellcheck="false" style="width:100%;background:#1c3248;color:#edf8ff" aria-label="JSON расчёта связей"></textarea>
 </details><div class="card" id="faultModule"><h3>Оценка КЗ</h3><p class="note">Загружается расчётный модуль…</p></div>
@@ -241,8 +242,9 @@ function renderJobCheck(){if($('distributedJson').value)invalidateDistributedJob
  $('exportJob').disabled=!!errs.length;$('exportLua').disabled=!!errs.length||!!j.thermal||!!j.fault_case||!!j.electrical.fault_phasors_rms_A||IPBGeometry.custom(d);
  $('exportLua').title=IPBGeometry.custom(d)?'Для новой геометрии используйте JSON и GitHub Actions':j.thermal?'Самосогласованный нагрев выполняется последовательностью расчётов через GitHub Actions':j.fault_case?'Для аварийного задания используйте JSON и GitHub Actions':'';
  $('singlePassJob').hidden=!j.thermal&&!j.fault_case&&!j.electrical.fault_phasors_rms_A;
- const githubText=$('githubJobJson');if(githubText) githubText.value=JSON.stringify(j,null,2);
+ const githubText=$('githubJobJson');if(githubText)githubText.value=!(errs.length)&&unifiedKind()==='femm'?JSON.stringify(j,null,2):'';
  const copyButton=$('copyJobGitHub');if(copyButton)copyButton.disabled=!!errs.length;
+ describeUnifiedScope(j);
 }
 function regionsTable(rec){let sum=0;const phases=['A','B','C'].map(p=>{
  const a=rec.regions.find(r=>r.phase===p&&r.region==='main');const b=rec.regions.find(r=>r.phase===p&&r.region==='shell');if(!a||!b)return '';
@@ -429,11 +431,12 @@ $('exportDistributedJob').onclick=()=>{
  try{
   const request=distributedJob(job(),readDistributedSettings());
   box.value=JSON.stringify(request,null,2);
+  selectUnifiedRequest('distributed',request);
   download('ipb_distributed_thermal_job.json',box.value);
   $('distributedStatus').textContent='Задание подготовлено. Скопируйте JSON ниже в отдельный запуск GitHub. Перед вычислением будет выполнена полная проверка.';
  }catch(e){$('distributedStatus').textContent='Ошибка: '+e.message;}
 };
-function invalidateDistributedJob(){ $('distributedJson').value='';$('distributedStatus').textContent='Исходные данные изменились. Подготовьте новое задание.'; }
+function invalidateDistributedJob(){ $('distributedJson').value='';if(unifiedKind()==='distributed')$('githubJobJson').value='';$('distributedStatus').textContent='Исходные данные изменились. Подготовьте новое задание.'; }
 for(const id of Object.values(DIST_FIELDS))$(id).addEventListener('input',invalidateDistributedJob);
 
 function networkJob(j,lengths,links){
@@ -444,12 +447,13 @@ function networkJob(j,lengths,links){
  if(!Array.isArray(links)||links.length!==lengths.length+1||links.some(row=>!Array.isArray(row)||row.length!==3||row.some(v=>!Number.isFinite(v)||v<0||v>1e8)))throw Error('Три конечных неотрицательных сопротивления ABC на каждом узле, число узлов = число участков + 1.');
  return {schema:'ipb-shell-network-job-v1',electromagnetic_job:copy(j),lengths_m:copy(lengths),links_microohm:copy(links)};
 }
-function invalidateNetworkJob(){$('networkJson').value='';$('networkStatus').textContent='Исходные данные изменились. Подготовьте новое задание.';}
+function invalidateNetworkJob(){$('networkJson').value='';if(unifiedKind()==='network')$('githubJobJson').value='';$('networkStatus').textContent='Исходные данные изменились. Подготовьте новое задание.';}
 for(const id of ['networkLengths','networkLinks','networkReturnPath','networkReturnLinks'])$(id).addEventListener('input',invalidateNetworkJob);
 $('exportNetworkJob').onclick=()=>{
  $('networkJson').value='';
  try{const j=networkJob(job(),JSON.parse($('networkLengths').value),JSON.parse($('networkLinks').value));
   $('networkJson').value=JSON.stringify(j,null,2);
+  $('networkMode').value='shell';selectUnifiedRequest('network',j);
   download('ipb_shell_network_job.json',$('networkJson').value);
   $('networkStatus').textContent='Задание подготовлено. Вставьте JSON в job_json отдельного workflow. Число FEMM-расчётов: '+(4+j.lengths_m.length)+'.';
  }catch(e){$('networkStatus').textContent='Ошибка: '+e.message;}
@@ -471,7 +475,7 @@ function returnNetworkJob(j,lengths,links,ret,G){
 $('exportReturnNetworkJob').onclick=()=>{
  $('networkJson').value='';
  try{const j=returnNetworkJob(job(),JSON.parse($('networkLengths').value),JSON.parse($('networkLinks').value),JSON.parse($('networkReturnPath').value),JSON.parse($('networkReturnLinks').value));
-  $('networkJson').value=JSON.stringify(j,null,2);download('ipb_return_network_job.json',$('networkJson').value);
+  $('networkJson').value=JSON.stringify(j,null,2);$('networkMode').value='return';selectUnifiedRequest('network',j);download('ipb_return_network_job.json',$('networkJson').value);
   $('networkStatus').textContent='Задание с шиной G подготовлено. Число FEMM-расчётов: '+(6+j.lengths_m.length)+'.';
  }catch(e){$('networkStatus').textContent='Ошибка: '+e.message;}
 };
@@ -507,6 +511,7 @@ function restoreCalculationRequest(request){
   $('networkPanel').open=true;invalidateNetworkJob();
   $('networkStatus').textContent='Восстановлены исходные длины, связи и материалы.';
  }
+ selectUnifiedRequest(schema==='ipb-femm-job-v1'?'femm':schema==='ipb-distributed-thermal-job-v1'?'distributed':'network',checked);
  $('restoreCalculationStatus').textContent='Исходное задание восстановлено. Для нового расчёта подготовьте JSON выбранной модели. Архивные результаты не изменены.';
  return checked;
 }
@@ -549,13 +554,42 @@ async function restoreFromArchive(){
   restoreCalculationRequest(request);
  }catch(e){status.textContent='Архив не восстановлен: '+e.message;}
 }
+function unifiedKind(){return $('unifiedKind')?.value||'femm';}
+function describeUnifiedScope(j){
+ const k=unifiedKind(),text=k==='distributed'?'Распределённые потери и температуры; параметры охлаждения и итераций берутся из блока распределённого нагрева.':k==='network'?'Продольные связи: длины и сопротивления берутся из редактора сети, включая выбранный режим G.':j.thermal?'Сосредоточенный связанный нагрев; используются восстановленные тепловые настройки.':j.fault_case||j.electrical?.fault_phasors_rms_A?'Гармонический расчёт аварийного сечения; не переходный процесс.':'Номинальный гармонический расчёт FEMM. Для КЗ и сосредоточенного нагрева подготовьте специальное задание в соответствующем модуле.';
+ $('unifiedScope').textContent=text;
+}
+function selectUnifiedRequest(kind,request){
+ $('unifiedKind').value=kind;describeUnifiedScope(job());
+ $('githubJobJson').value=JSON.stringify(request,null,2);
+}
+function buildUnifiedRequest(){
+ const j=job(),k=unifiedKind(),errs=validate(j);
+ if(errs.length)throw Error(errs.join('; '));
+ if(k==='femm')return j;
+ if(k==='distributed')return distributedJob(j,readDistributedSettings());
+ if(k==='network'){
+  const ret=$('networkMode').value==='return';
+  if($(ret?'exportReturnNetworkJob':'exportNetworkJob').disabled)throw Error('Проверьте таблицы сети и примените ручные правки JSON.');
+  const L=JSON.parse($('networkLengths').value),R=JSON.parse($('networkLinks').value);
+  return ret?returnNetworkJob(j,L,R,JSON.parse($('networkReturnPath').value),JSON.parse($('networkReturnLinks').value)):networkJob(j,L,R);
+ }
+ throw Error('Неизвестная модель');
+}
+$('unifiedKind').onchange=()=>{
+ const k=unifiedKind();
+ if(k==='distributed')$('distributedPanel').open=true;
+ if(k==='network')$('networkPanel').open=true;
+ renderJobCheck();
+};
 $('copyJobGitHub').onclick=async()=>{
+  const box=$('githubJobJson');box.value='';
+  try{box.value=JSON.stringify(buildUnifiedRequest(),null,2);}
+  catch(e){$('githubRunHelp').textContent='Задание не подготовлено: '+e.message;return;}
   trackedRunId=null;lastRuns=[];lastPublished=[];
   try{localStorage.removeItem('ipb_studio_tracked_run');}catch(e){}
   $('githubRunState').textContent='Задание подготовлено. После запуска в GitHub нажмите «Проверить состояние и результаты» и выберите новый запуск из списка.';
-  $('githubQuickStatus').textContent='Задание подготовлено. После запуска через GitHub нажмите кнопку проверки.';
-  const j=job();if(validate(j).length){$('githubRunHelp').textContent='Исправьте ошибки постановки перед запуском.';return;}
-  const box=$('githubJobJson');box.value=JSON.stringify(j,null,2);
+  $('githubQuickStatus').textContent='Задание подготовлено, но не отправлено. Запустите его через GitHub.';
   try{
     if(!navigator.clipboard?.writeText)throw Error('No clipboard API');
     await navigator.clipboard.writeText(box.value);
@@ -580,14 +614,14 @@ for(const id of ['mapLeft','mapRight'])$(id).addEventListener('click',e=>{const 
 for(const id of ['resultMap'])$(id).addEventListener('click',e=>{const b=e.currentTarget.getBoundingClientRect(),v=e.currentTarget._ipbView;if(!v)return;probe.x=v.x+(e.clientX-b.left)/b.width*v.w;probe.y=v.y+(1-(e.clientY-b.top)/b.height)*v.h;renderResults();});
 for(const id of [...DIM_IDS,...IPBGeometry.controls,'runShellMode','freq','currentA','rho','alphaT','shellMaterialMode','shellRho','shellAlpha','conductorDensity','shellDensity','tCond','tShell','meshMM','boundMM'])$(id).addEventListener('input',()=>{if((id==='tCond'||id==='tShell')&&preservedJob.materials)delete preservedJob.materials.phase_temperatures_C;workflowUpdated();});
 $('mReset').addEventListener('click',()=>setTimeout(workflowUpdated,1));
-loadSaved();refreshSelects();updateDrafts();workflowUpdated();window.IPBNetworkEditor?.mount(document,invalidateNetworkJob);show(window.location?.hash==='#studies'?'studies':window.location?.hash==='#calculate'?'calculate':'design');restoreFromArchive();
+loadSaved();refreshSelects();updateDrafts();workflowUpdated();window.IPBNetworkEditor?.mount(document,invalidateNetworkJob);show(['studies','calculate','results','compare'].includes(window.location?.hash?.slice(1))?window.location.hash.slice(1):'design');restoreFromArchive();
 
 // GitHub status is public, read-only; no credentials are stored in IPB Studio.
-const FEMM_WORKFLOW_API='https://api.github.com/repos/trashchenkov/ipb-studio/actions/workflows/femm.yml/runs?event=workflow_dispatch&per_page=15';
+const WORKFLOW_APIS=['unified-calculation.yml','femm.yml'].map(name=>'https://api.github.com/repos/trashchenkov/ipb-studio/actions/workflows/'+name+'/runs?event=workflow_dispatch&per_page=15');
 let lastRuns=[],lastPublished=[],trackedRunId=null;
 try{const n=Number(localStorage.getItem('ipb_studio_tracked_run'));if(Number.isSafeInteger(n)&&n>0)trackedRunId=n;}catch(e){}
 function runDescription(r){
-  const n='#'+r.run_number+' · '+new Date(r.created_at).toLocaleString('ru-RU');
+  const n='#'+r.id+' · '+(r.workflow==='unified'?'Единый':'Прежний FEMM')+' · '+new Date(r.created_at).toLocaleString('ru-RU');
   const state=r.status==='completed'?(r.conclusion==='success'?'успешен':r.conclusion==='failure'?'ошибка':r.conclusion==='cancelled'?'отменён':r.conclusion||'завершён'):'выполняется';
   return n+' · '+state;
 }
@@ -599,7 +633,7 @@ function renderTrackedRun(runs,published,apiError=''){
   select.add(new Option('Выберите запуск',''));
   for(const run of runs)select.add(new Option(runDescription(run),String(run.id)));
   if(previous && !runs.some(r=>r.id===previous))
-    select.add(new Option('#'+previous+' · вне последних 15 запусков',String(previous)));
+    select.add(new Option('#'+previous+' · вне последних 30 запусков',String(previous)));
   const selected=runs.find(r=>r.id===previous);
   const run=selected||(!previous?runs[0]:null);
   select.value=run?String(run.id):(previous?String(previous):'');
@@ -610,37 +644,46 @@ function renderTrackedRun(runs,published,apiError=''){
   };
   if(apiError){
     report('Не удалось получить статус GitHub Actions: '+apiError+'. Проверьте доступ к GitHub и повторите запрос.');
-    addLink('https://github.com/trashchenkov/ipb-studio/actions/workflows/femm.yml','Открыть GitHub Actions');
+    addLink('https://github.com/trashchenkov/ipb-studio/actions/workflows/unified-calculation.yml','Открыть GitHub Actions');
     return;
   }
   if(!runs.length){
-    report('Запуски FEMM не найдены. Запустите расчёт в GitHub Actions, затем проверьте состояние ещё раз.');
-    addLink('https://github.com/trashchenkov/ipb-studio/actions/workflows/femm.yml','Открыть GitHub Actions');
+    report('Запуски расчётов не найдены. Запустите расчёт в GitHub Actions, затем проверьте состояние ещё раз.');
+    addLink('https://github.com/trashchenkov/ipb-studio/actions/workflows/unified-calculation.yml','Открыть GitHub Actions');
     return;
   }
   if(!run){
-    report('Выбранный запуск отсутствует среди последних 15. Можно открыть его в GitHub либо выбрать другой.');
+    report('Выбранный запуск отсутствует среди последних 30. Можно открыть его в GitHub либо выбрать другой.');
     addLink('https://github.com/trashchenkov/ipb-studio/actions/runs/'+previous,'Открыть выбранный запуск');
     return;
   }
-  addLink(run.html_url,'Открыть журнал запуска #'+run.run_number);
-  const prefix=previous?'Выбранный расчёт #'+run.run_number+': ':'Последний запуск #'+run.run_number+' (возможно, не ваш): ';
+  addLink('https://github.com/trashchenkov/ipb-studio/actions/runs/'+run.id,'Открыть журнал и артефакты #'+run.id);
+  const prefix=previous?'Выбранный расчёт #'+run.id+': ':'Последний запуск #'+run.id+' (возможно, не ваш): ';
   if(run.status!=='completed'){
-    report(prefix+(run.status==='queued'||run.status==='waiting'?'ожидает запуска.':'FEMM ещё выполняется.')+' Результатов пока нет, повторите проверку позже.');
+    report(prefix+(run.status==='queued'||run.status==='waiting'?'ожидает запуска.':'Расчёт или проверка ещё выполняется.')+' Результатов пока нет, повторите проверку позже.');
     return;
   }
   if(run.conclusion!=='success'){
     report(prefix+'завершился с состоянием «'+(run.conclusion||'неизвестно')+'». Новый результат не опубликован.');
     return;
   }
-  const isPublished=published.some(r=>r.run_id===run.id);
-  if(isPublished){
-    const record=records.find(r=>r.id==='github-'+run.id);
-    report(prefix+(record?'успешно завершён, результат опубликован и загружен. Откройте вкладку «Результаты».':'успешно завершён и опубликован, но файл не загрузился. Проверьте сообщение импорта ниже.'));
+  const entry=published.find(r=>r.run_id===run.id);
+  if(entry){
+    report(prefix+'успешно завершён; результат найден в опубликованном архиве.');
+    if(entry.archive==='network'||entry.archive==='thermal'){
+      link.append(document.createTextNode(' · '));
+      addLink('./'+(entry.archive==='network'?'network-results.html':'distributed-thermal.html')+'?id='+encodeURIComponent(entry.id),'Открыть расчёт');
+      link.append(document.createTextNode(' · '));addLink('./reports/'+entry.archive+'/'+entry.id+'.pdf','PDF');
+    }else{
+      link.append(document.createTextNode(' · '));addLink('./index.html?run='+run.id+'#results','Открыть расчёт');
+      link.append(document.createTextNode(' · '));addLink('./reports/femm/run-'+run.id+'.pdf','PDF');
+    }
+  }else if(run.workflow==='unified'){
+    report(prefix+'вычисление и проверка завершены; PDF и данные доступны в артефактах ipb-verified и ipb-raw. В архиве сайта запись не найдена: публикация могла быть не запрошена или ещё не завершена.');
+    link.append(document.createTextNode(' · '));addLink('https://github.com/trashchenkov/ipb-studio/actions/workflows/publish-unified.yml','Публикация (если запрошена)');
   }else{
-    report(prefix+'FEMM завершён, но новый результат пока не опубликован на сайте. Проверьте ещё раз после публикации GitHub Pages.');
-    link.append(document.createTextNode(' · '));
-    addLink('https://github.com/trashchenkov/ipb-studio/actions/workflows/publish-results.yml','Публикация результатов');
+    report(prefix+'FEMM завершён, но запись пока не найдена в опубликованном архиве. Смотрите артефакты запуска.');
+    link.append(document.createTextNode(' · '));addLink('https://github.com/trashchenkov/ipb-studio/actions/workflows/publish-results.yml','Публикация результатов');
   }
 }
 async function checkRunAndResults(){
@@ -652,24 +695,36 @@ async function checkRunAndResults(){
   $('githubRunState').textContent='Проверка GitHub Actions…';
   let apiError='';
   try{
-    const response=await fetch(FEMM_WORKFLOW_API,{cache:'no-store',headers:{Accept:'application/vnd.github+json'}});
-    if(!response.ok){
-      if(response.status===403||response.status===429)throw Error('лимит публичного GitHub API; повторите позже');
-      throw Error('HTTP '+response.status);
-    }
-    const body=await response.json();
-    if(!Array.isArray(body.workflow_runs))throw Error('неожиданный ответ API GitHub');
-    lastRuns=body.workflow_runs.map(r=>({id:r.id,run_number:r.run_number,status:r.status,conclusion:r.conclusion,created_at:r.created_at,html_url:r.html_url}));
+    const responses=await Promise.allSettled(WORKFLOW_APIS.map(async(url,i)=>{
+      const response=await fetch(url,{cache:'no-store',headers:{Accept:'application/vnd.github+json'}});
+      if(!response.ok){if(response.status===403||response.status===429)throw Error('лимит публичного GitHub API');throw Error('HTTP '+response.status);}
+      const body=await response.json();
+      if(!Array.isArray(body.workflow_runs))throw Error('неожиданный ответ API GitHub');
+      return body.workflow_runs.filter(r=>Number.isSafeInteger(r.id)&&r.id>0).map(r=>({id:r.id,run_number:r.run_number,status:r.status,conclusion:r.conclusion,created_at:r.created_at,workflow:i===0?'unified':'legacy'}));
+    }));
+    const good=responses.filter(r=>r.status==='fulfilled');
+    if(!good.length)throw Error(responses[0].reason?.message||'API недоступен');
+    lastRuns=good.flatMap(r=>r.value).sort((a,b)=>b.id-a.id).slice(0,30);
   }catch(e){apiError=e.message||String(e);}
   try{
     await loadPublished();
-    renderTrackedRun(lastRuns,lastPublished,apiError);
+    const others=await loadExtendedArchives();
+    renderTrackedRun(lastRuns,[...lastPublished,...others],apiError);
   }catch(e){
     const message='Не удалось обновить результаты: '+(e.message||String(e));
     quick.textContent=message;$('githubRunState').textContent=message;
   }finally{
     b.disabled=false;b.textContent=previousLabel;
   }
+}
+async function loadExtendedArchives(){
+ const specs=[['network','networks','ipb-network-index-v1'],['thermal','distributed-thermal','ipb-distributed-thermal-index-v1']];
+ const out=await Promise.allSettled(specs.map(async([archive,folder,schema])=>{
+  const r=await fetch('./studies/'+folder+'/index.json',{cache:'no-store'});if(r.status===404)return [];if(!r.ok)throw Error('HTTP '+r.status);
+  const x=await r.json();if(x.schema!==schema||!Array.isArray(x.entries))throw Error('Unknown archive');
+  return x.entries.filter(e=>Number.isSafeInteger(e.run_id)&&e.run_id>0&&typeof e.case==='string'&&/^[a-z0-9-]{1,80}$/.test(e.case)&&e.id==='run-'+e.run_id+'/'+e.case&&e.path===e.id+'/result.json').map(e=>({...e,archive}));
+ }));
+ return out.flatMap(x=>x.status==='fulfilled'?x.value:[]);
 }
 async function loadPublished(){
   const status=$('publishedStatus');
@@ -680,7 +735,10 @@ async function loadPublished(){
     if(manifest.schema!=='ipb-results-index-v1'||!Array.isArray(manifest.runs))throw Error('Неподдерживаемый формат перечня расчётов');
     lastPublished=manifest.runs;
     let loaded=0,errors=0;
-    for(const entry of manifest.runs.slice(0,12)){
+    const wanted=window.location?.search?Number(new URLSearchParams(window.location.search).get('run')):null;
+    const entries=manifest.runs.slice(0,12);
+    if(Number.isSafeInteger(wanted)&&wanted>0&&!entries.some(e=>e.run_id===wanted)){const item=manifest.runs.find(e=>e.run_id===wanted);if(item)entries.push(item);}
+    for(const entry of entries){
       if(!Number.isSafeInteger(entry.run_id)||!/^\bresults\/run-[0-9]+\.json$/.test(entry.path)||entry.path!=='results/run-'+entry.run_id+'.json'){errors++;continue;}
       const id='github-'+entry.run_id;
       if(records.some(r=>r.id===id))continue;
@@ -696,6 +754,7 @@ async function loadPublished(){
       }catch(err){console.warn('Failed to load FEMM run',entry.run_id,err);errors++;}
     }
     refreshSelects();workflowUpdated();
+    if(Number.isSafeInteger(wanted)&&wanted>0&&records.some(r=>r.id==='github-'+wanted)){selectedId='github-'+wanted;refreshSelects();}
     if(activePage==='results')renderResults();
     if(activePage==='compare')renderCompare();
     status.textContent=loaded?('Загружено расчётов FEMM из GitHub Actions: '+loaded+'. Открой «Результаты» или «Сравнение».'+(errors?' Ошибок загрузки: '+errors+'.':'')):(errors?'Не удалось загрузить '+errors+' опубликованных расчётов.':'Список опубликованных результатов проверен: новых записей пока нет. Это не означает, что FEMM завершился.');

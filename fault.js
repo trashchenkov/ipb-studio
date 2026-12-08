@@ -238,7 +238,7 @@ function exportFaultJobs(list,which){
  const target=$('scFemmExport');target.replaceChildren();
  const head=document.createElement('h3');head.textContent='Рассчитать это сечение в FEMM';target.append(head);
  const help=document.createElement('p');help.className='note';
- help.textContent='Сформируйте отдельное задание для выбранного прямолинейного участка. После копирования откройте workflow FEMM в GitHub Actions, вставьте JSON в поле job_json и запустите его. Результаты появятся на вкладке «Результаты» после публикации. Для GT направление продольного тока противоположно G. FEMM рассчитает гармонические токи оболочек, потери, карту поля и среднюю/2f составляющие сил; не пик силы КЗ и не нагрев во времени.';
+ help.textContent='Сформируйте отдельное задание для выбранного прямолинейного участка. После копирования откройте workflow FEMM в GitHub Actions, вставьте JSON в поле job_json и запустите его. Для архива сайта отметьте publish_result; PDF и данные будут доступны в артефактах запуска. Для GT направление продольного тока противоположно G. FEMM рассчитает гармонические токи оболочек, потери, карту поля и среднюю/2f составляющие сил; не пик силы КЗ и не нагрев во времени.';
  target.append(help);
  for(const entry of list){
    const row=document.createElement('div');row.className='controls';
@@ -261,8 +261,8 @@ function exportFaultJobs(list,which){
    };
    row.append(label,button,note);target.append(row);
  }
- const link=document.createElement('a');link.href='https://github.com/trashchenkov/ipb-studio/actions/workflows/femm.yml';
- link.target='_blank';link.rel='noopener noreferrer';link.textContent='Открыть FEMM в GitHub Actions ↗';link.style.color='#b5e7ff';target.append(link);
+ const link=document.createElement('a');link.href='https://github.com/trashchenkov/ipb-studio/actions/workflows/unified-calculation.yml';
+ link.target='_blank';link.rel='noopener noreferrer';link.textContent='Открыть единый запуск GitHub ↗';link.style.color='#b5e7ff';target.append(link);
 }
 
 function run(){

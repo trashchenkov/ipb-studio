@@ -296,3 +296,13 @@ test('restoring all three extended job schemas preserves exact request and advan
   e[button].onclick();assert.deepEqual(JSON.parse(e[field].value),request);
  }
 });
+
+test('unified preparation routes restored extended requests to the same exact JSON',async()=>{
+ for(const name of ['femm/parameter_cases/custom-centers.json','femm/distributed_cases/four-angles-mixed.json','femm/network_cases/circular-custom.json','femm/return_network_cases/angles-one-attachment.json']){
+  const request=JSON.parse(fs.readFileSync(name,'utf8')),b=fullBrowser([]),e=b.elements;
+  await e.importCalculationJob.onchange({target:{files:[{text:async()=>JSON.stringify(request)}],value:name}});
+  assert.match(e.restoreCalculationStatus.textContent,/восстановлено/);
+  assert.deepEqual(JSON.parse(e.githubJobJson.value),request);
+  assert.equal(e.unifiedKind.value,request.schema==='ipb-femm-job-v1'?'femm':request.schema==='ipb-distributed-thermal-job-v1'?'distributed':'network');
+ }
+});

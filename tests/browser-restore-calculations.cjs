@@ -15,6 +15,7 @@ const server=http.createServer((req,res)=>{const p=path.resolve(root,'.'+new URL
   await p.waitForFunction(()=>document.getElementById('restoreCalculationStatus').textContent.includes('восстановлено'));
   await p.locator('#'+button).click();
   assert.deepEqual(JSON.parse(await p.locator('#'+field).inputValue()),request);
+  assert.deepEqual(JSON.parse(await p.locator('#githubJobJson').inputValue()),request);
  }
  await p.goto(base+'index.html#calculate');
  await p.locator('#networkPanel summary').first().click();
@@ -29,8 +30,14 @@ const server=http.createServer((req,res)=>{const p=path.resolve(root,'.'+new URL
  await p.locator('#exportReturnNetworkJob').click();
  let j=JSON.parse(await p.locator('#networkJson').inputValue());
  assert.deepEqual(j.lengths_m,[30,70,42]);assert.deepEqual(j.return_links_microohm,[10,null,12,10]);
+ assert.deepEqual(JSON.parse(await p.locator('#githubJobJson').inputValue()),j);
+ await p.locator('#unifiedKind').selectOption('network');
+ await p.locator('#copyJobGitHub').click();
+ assert.deepEqual(JSON.parse(await p.locator('#githubJobJson').inputValue()),j);
  await p.locator('#networkG2').fill('');
  assert.equal(await p.locator('#exportReturnNetworkJob').isDisabled(),true);
+ await p.locator('#copyJobGitHub').click();assert.equal(await p.locator('#githubJobJson').inputValue(),'');
+ assert.match(await p.locator('#githubRunHelp').textContent(),/не подготовлено/);
  await p.locator('#networkG2').fill('12');
  assert.equal(await p.locator('#exportReturnNetworkJob').isDisabled(),false);
  await p.screenshot({path:path.join(out,'network-editor.png'),fullPage:true});

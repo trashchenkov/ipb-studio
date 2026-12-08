@@ -20,7 +20,7 @@ on:
       - 'distributed-thermal.html'
       - 'thermal-comparison.html'
   workflow_run:
-    workflows: ["Publish IPB metallic return study", "Publish IPB segmented return study", "Publish IPB thermal field study", "Publish IPB coupled thermal field study", "Publish IPB thermal comparison", "Publish IPB user-defined thermal fields", "Publish IPB user-defined networks"]
+    workflows: ["Publish IPB metallic return study", "Publish IPB segmented return study", "Publish IPB thermal field study", "Publish IPB coupled thermal field study", "Publish IPB thermal comparison", "Publish IPB user-defined thermal fields", "Publish IPB user-defined networks", "Publish IPB unified calculation"]
     types: [completed]
 permissions:
   contents: read

@@ -92,7 +92,8 @@ function mount(doc){
   const ix=validateIndex(await res.json()),entries=ix.entries;
   if(!entries.length){status.textContent='Проверенных пользовательских расчётов пока нет.';return;}
   for(const side of ['A','B'])for(const e of entries){const opt=el('option',label(e),$('dist'+side));opt.value=e.id;}
-  $('distB').value=entries[Math.min(1,entries.length-1)].id;
+  const wanted=new URLSearchParams(globalThis.location?.search||'').get('id');if(entries.some(e=>e.id===wanted))$('distA').value=wanted;
+  $('distB').value=entries.find(e=>e.id!==$('distA').value)?.id||entries[0].id;
   async function refresh(){const token=++generation;status.textContent='Загрузка выбранных полей…';
    // Keep selectors available but clear stale displayed results during fetch.
    $('distViewA').replaceChildren();$('distViewB').replaceChildren();$('distCompare').replaceChildren();$('distCompareNote').textContent='';
