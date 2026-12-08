@@ -12,7 +12,7 @@
     "current_rms_A": 9000,
     "frequency_hz": 50,
     "run_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/47518746235",
-    "final_field_replay_max_K": 8.242295734817162e-12,
+    "final_field_replay_max_K": 6.323830348264892e-12,
     "verification": "raw electromagnetic outputs, complete iteration history and final thermal field replay"
   },
   "result": {
