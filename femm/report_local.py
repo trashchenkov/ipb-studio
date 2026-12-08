@@ -21,7 +21,7 @@ def tree_state(info):
 def check_pdf(path,request_sha,result_sha,ident,kind,previews=None):
     import fitz
     with fitz.open(path) as doc:
-        assert 3<=len(doc)<=18 and not doc.is_encrypted
+        assert 3<=len(doc)<=(30 if kind=="femm_shell_network_thermal" else 18) and not doc.is_encrypted
         pages=[]
         for i,page in enumerate(doc,1):
             assert abs(page.rect.width-595.28)<1 and abs(page.rect.height-841.89)<1

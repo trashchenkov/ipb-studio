@@ -40,10 +40,29 @@ class UnifiedWorkflowTests(unittest.TestCase):
             self.assertIsNone(p.publish(run,Path("unused"),Path("unused"),Path("unused"),"a/b"))
             route.assert_not_called()
 
-    def test_local_pilot_cannot_enter_unified_cloud_workflow(self):
-        import shell_network_thermal as nt
-        raw=json.dumps({"schema":nt.SCHEMA})
-        with tempfile.TemporaryDirectory() as d,patch.dict("os.environ",{"GITHUB_EVENT_NAME":"workflow_dispatch","IPB_JOB_JSON":raw,"IPB_PUBLISH":"true"}):
-            out=Path(d)/"bundle"
-            with self.assertRaisesRegex(ValueError,"local-only"):u.prepare(out)
-            self.assertFalse(out.exists())
+    def test_coupled_mode_manual_prepare_and_consent(self):
+        raw=(ROOT/u.COUPLED_EXAMPLE).read_text(encoding="utf-8")
+        for consent in ("true","false"):
+            with tempfile.TemporaryDirectory() as d,patch.dict("os.environ",{"GITHUB_EVENT_NAME":"workflow_dispatch","IPB_JOB_JSON":raw,"IPB_PUBLISH":consent,"GITHUB_RUN_ID":"123","GITHUB_RUN_ATTEMPT":"1","GITHUB_SHA":"a"*40}):
+                out=Path(d)/"bundle";u.prepare(out)
+                intent,request=u.validate_intent(out,u.identity(123,1,"a"*40))
+                self.assertEqual(request,json.loads(raw))
+                self.assertEqual(intent["kind"],"femm_shell_network_thermal")
+                self.assertEqual(intent["publish_result"],consent=="true")
+
+    def test_coupled_push_never_publishes(self):
+        with tempfile.TemporaryDirectory() as d,patch.dict("os.environ",{"GITHUB_EVENT_NAME":"push","IPB_COUPLED_SMOKE":"true","IPB_JOB_JSON":"","IPB_PUBLISH":"true","GITHUB_RUN_ID":"123","GITHUB_RUN_ATTEMPT":"1","GITHUB_SHA":"a"*40}):
+            out=Path(d)/"bundle";u.prepare(out)
+            intent,request=u.validate_intent(out,u.identity(123,1,"a"*40))
+            self.assertEqual(intent["kind"],"femm_shell_network_thermal")
+            self.assertFalse(intent["publish_result"])
+
+    def test_coupled_archive_route(self):
+        run=dict(id=123,head_sha="a"*40)
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);calc=root/"calculation";calc.mkdir()
+            req=json.loads((ROOT/u.COUPLED_EXAMPLE).read_text())
+            u.cli.gs.dump(calc/"request.json",req)
+            with patch.object(p.pnt,"publish_cases") as publish:
+                self.assertEqual(p.publish_verified(run,root,calc,p.pnt.KIND,req,"a/b"),"network-thermal")
+                publish.assert_called_once_with(run,[("user",calc)],root/"studies/shell-network-thermal","a/b")

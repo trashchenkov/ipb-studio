@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       job_json:
-        description: "Complete JSON from IPB Studio (one of six public calculation modes)"
+        description: "Complete JSON from IPB Studio (one of seven public calculation modes)"
         type: string
         required: true
       publish_result:
@@ -24,6 +24,7 @@ jobs:
     env:
       IPB_JOB_JSON: ${{ inputs.job_json }}
       IPB_PUBLISH: ${{ inputs.publish_result }}
+      IPB_COUPLED_SMOKE: 'true'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -103,7 +104,7 @@ jobs:
   verify:
     needs: solve
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 60
     env:
       MPLBACKEND: Agg
       OPENBLAS_NUM_THREADS: '1'

@@ -19,6 +19,7 @@ NAME="IPB unified user calculation"
 SCHEMA="ipb-unified-workflow-intent-v1"
 PROOF="ipb-unified-workflow-verification-v1"
 EXAMPLE="femm/parameter_cases/custom-centers.json"
+COUPLED_EXAMPLE="femm/network_thermal_cases/circular-custom.json"
 
 def identity(run,attempt,sha):
     run=int(run);attempt=int(attempt)
@@ -51,7 +52,7 @@ def prepare(out):
         raw=supplied.encode("utf-8")
         publish=consent=="true"
     elif event=="push":
-        raw=(cli.REPO/EXAMPLE).read_bytes();publish=False
+        raw=(cli.REPO/(COUPLED_EXAMPLE if os.environ.get("IPB_COUPLED_SMOKE")=="true" else EXAMPLE)).read_bytes();publish=False
     else:raise ValueError("Unexpected event")
     request=parse_request(raw)
     if cli.dispatch(request) in cli.LOCAL_ONLY:raise ValueError("This mode is local-only until cloud publication is verified")

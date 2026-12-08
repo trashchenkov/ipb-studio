@@ -62,7 +62,7 @@ class UnifiedCliTests(unittest.TestCase):
                 self.assertEqual(m["kind"],"femm_shell_network_thermal")
                 self.assertEqual(m["result_path"],"payload/final/result.json")
             with self.assertRaises(ValueError):nt.validate({**req,"section_thermal":[]})
-        self.assertIn("femm_shell_network_thermal",cli.describe()["local_only_modes"])
+        self.assertNotIn("femm_shell_network_thermal",cli.describe()["local_only_modes"])
 
     def test_coupled_verification_rejects_mismatched_nested_request(self):
         import shell_network_thermal as nt
