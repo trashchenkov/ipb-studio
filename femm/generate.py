@@ -30,7 +30,7 @@ custom=shape!="circular" or "phase_centers_mm" in g
 heat_export=s.get("heat_field_export",False)
 if type(heat_export) is not bool:
     raise ValueError("heat_field_export must be boolean")
-if heat_export and (ret or mode not in ("bonded","isolated","prescribed_shells") or "thermal" in job or "fault_case" in job or "fault_phasors_rms_A" in e):
+if heat_export and (mode not in ("bonded","isolated","prescribed_shells","prescribed_return") or "thermal" in job or "fault_case" in job or "fault_phasors_rms_A" in e):
     raise ValueError("Heat-field export requires nominal bonded, isolated or prescribed balanced shell currents with fixed material temperatures")
 if "heat_air_mesh_mm" in s and not heat_export:
     raise ValueError("heat_air_mesh_mm requires heat_field_export")
@@ -286,10 +286,10 @@ if heat_export:
     add('write(he,"element,group,n1,n2,n3,area_mm2,q1_W_m3,q2_W_m3,q3_W_m3,jq1_W_m3,jq2_W_m3,jq3_W_m3\\n")')
     add('for k=1,mo_numelements() do')
     add('  local p1,p2,p3,xc,yc,ar,grp=mo_getelement(k)')
-    add('  if (grp>=1 and grp<=3) or (grp>=11 and grp<=13) or (grp>=31 and grp<=33) or (grp>=41 and grp<=43) then')
+    add('  if (grp>=1 and grp<=3) or (grp>=11 and grp<=13) or (grp>=31 and grp<=33) or (grp>=41 and grp<=43)'+(' or grp==20' if ret else '')+' then')
     add('    local q1,q2,q3,jq1,jq2,jq3=0,0,0,0,0,0')
-    add('    if grp<20 then')
-    add('      local sigma;if grp<10 then sigma=conductivity[grp] else sigma=shellconductivity[grp-10] end')
+    add('    if grp<'+('21' if ret else '20')+' then')
+    add('      local sigma;if grp<10 then sigma=conductivity[grp]'+(f' elseif grp==20 then sigma={n(sigma)}' if ret else '')+' else sigma=shellconductivity[grp-10] end')
     add('      local x1,y1=mo_getnode(p1);local x2,y2=mo_getnode(p2);local x3,y3=mo_getnode(p3)')
     add('      q1,jq1=heat_sample((4*x1+x2+x3)/6,(4*y1+y2+y3)/6,sigma)')
     add('      q2,jq2=heat_sample((x1+4*x2+x3)/6,(y1+4*y2+y3)/6,sigma)')

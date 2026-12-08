@@ -1,0 +1,115 @@
+{
+  "schema": "ipb-return-network-thermal-job-v1",
+  "network": {
+    "schema": "ipb-return-network-job-v1",
+    "electromagnetic_job": {
+      "schema": "ipb-femm-job-v1",
+      "geometry": {
+        "conductor_outer_diameter_mm": 808.775,
+        "conductor_wall_mm": 9.265,
+        "shell_outer_diameter_mm": 1273.81,
+        "shell_wall_mm": 5.831,
+        "phase_pitch_mm": 1468.12,
+        "display_length_m": 300,
+        "conductor_shape": "four_angles",
+        "conductor_width_mm": 722.5,
+        "conductor_height_mm": 722.5,
+        "conductor_profile_thickness_mm": 8.666037957546203,
+        "conductor_gap_x_mm": 42.5,
+        "conductor_gap_y_mm": 42.5,
+        "phase_centers_mm": [
+          [
+            -734.06,
+            -423.8097386013366
+          ],
+          [
+            734.06,
+            -423.8097386013366
+          ],
+          [
+            0,
+            847.6194772026732
+          ]
+        ]
+      },
+      "electrical": {
+        "frequency_hz": 50,
+        "phase_current_rms_A": 4000,
+        "mode": "isolated"
+      },
+      "materials": {
+        "rho20_ohm_m": 1.724e-8,
+        "alpha_per_K": 0.00393,
+        "conductor_C": 60,
+        "shell_C": 45,
+        "shell_rho20_ohm_m": 2.826e-8,
+        "shell_alpha_per_K": 0.00403,
+        "conductor_density_kg_m3": 8960,
+        "shell_density_kg_m3": 2700
+      },
+      "solver": {
+        "mesh_mm": 4,
+        "outer_radius_mm": 12000,
+        "software": "FEMM 4.2"
+      }
+    },
+    "lengths_m": [
+      30,
+      70
+    ],
+    "links_microohm": [
+      [
+        100,
+        10,
+        10
+      ],
+      [
+        10,
+        100,
+        10
+      ],
+      [
+        10,
+        10,
+        10
+      ]
+    ],
+    "return_path": {
+      "center_mm": [
+        0,
+        -2200
+      ],
+      "radius_mm": 25,
+      "rho20_ohm_m": 2.826e-8,
+      "alpha_per_K": 0.00403,
+      "temperature_C": 65
+    },
+    "return_links_microohm": [
+      null,
+      10,
+      null
+    ]
+  },
+  "section_thermal": [
+    {
+      "ambient_C": 25,
+      "h_out_W_m2K": 10
+    },
+    {
+      "ambient_C": 35,
+      "h_out_W_m2K": 7
+    }
+  ],
+  "return_thermal": [
+    {
+      "k_W_mK": 380,
+      "h_out_W_m2K": 12,
+      "emissivity": 0.65
+    },
+    {
+      "k_W_mK": 380,
+      "h_out_W_m2K": 8,
+      "emissivity": 0.65
+    }
+  ]
+}

@@ -156,7 +156,8 @@ def thermal_solve(xy,tri,k,q,edges,ambient,h,eps,exchange=None):
             "conv_W_per_m":conv,"rad_W_per_m":rad,"edge_length_m":edge_length,
             "iterations":iteration,"residual_W_per_m":float(np.linalg.norm(res,np.inf))}
 
-def load_mesh(folder,job):
+def load_mesh(folder,job,*,domain="abc"):
+    """Read and validate all exported groups before selecting one thermal domain."""
     import numpy as np
     mode=job["electrical"]["mode"]
     nodes=np.loadtxt(folder/f"heat_nodes_{mode}.csv",delimiter=",",skiprows=1,ndmin=2)
@@ -165,10 +166,18 @@ def load_mesh(folder,job):
     assert np.array_equal(nodes[:,0],np.arange(1,len(nodes)+1))
     assert np.array_equal(e[:,:5],e[:,:5].astype(np.int64)) and len(np.unique(e[:,0]))==len(e)
     grp=e[:,1].astype(int);ids=e[:,2:5].astype(int)-1
-    assert np.all(ids>=0) and np.all(ids<len(nodes)) and set(grp)<=set(GROUPS)
+    ret=job.get("return_path") is not None
+    assert domain in ("abc","abc_return","return") and (ret==(domain!="abc"))
+    assert np.all(ids>=0) and np.all(ids<len(nodes)) and set(grp)<=set(GROUPS)|({20} if ret else set())
     expected_groups=set(range(1,4))|set(range(11,14))|set(range(41,44))
     if job["geometry"].get("conductor_shape","circular")=="circular":expected_groups|=set(range(31,34))
+    if ret:expected_groups.add(20)
     assert set(grp)==expected_groups,"Missing interior regions"
+    if ret:
+        abc_ids=np.unique(ids[grp!=20]);g_ids=np.unique(ids[grp==20])
+        assert not np.intersect1d(abc_ids,g_ids).size,"Return and phase thermal meshes share nodes"
+        keep=(grp==20) if domain=="return" else (grp!=20)
+        e=e[keep];grp=grp[keep];ids=ids[keep]
     used,inv=np.unique(ids.ravel(),return_inverse=True);xy=nodes[used,1:]*.001;tri=inv.reshape(-1,3)
     area,*_=mesh_geometry(xy,tri);assert np.allclose(area,e[:,5]*1e-6,rtol=1e-7,atol=1e-14)
     q=e[:,6:9];jq=e[:,9:12]

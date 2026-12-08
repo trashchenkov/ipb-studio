@@ -66,11 +66,11 @@ def load_source():
     assert a["provenance"]["workflow_run_id"]==BASE_RUN and a["provenance"]["source_commit_sha"]==BASE_SHA
     return a
 
-def checked_fields(folder,job):
+def checked_fields(folder,job,*,mesh_domain="abc"):
     import numpy as np
     subprocess.run([sys.executable,str(gs.HERE/"process.py"),"--dir",str(folder),"--check-only"],check=True)
     raw=gs.read(folder/"ipb_result.json");assert raw["job"]==job
-    xy,tri,grp,area,q,jq=tf.load_mesh(folder,job);edges,eg=tf.exterior_edges(tri,grp)
+    xy,tri,grp,area,q,jq=tf.load_mesh(folder,job,domain=mesh_domain);edges,eg=tf.exterior_edges(tri,grp)
     assert set(eg)=={11,12,13}
     refs={(r["region"],r["phase"]):r for r in raw["result"]["regions"]};rows=[]
     node_phase=np.zeros(len(xy),int)
@@ -89,9 +89,9 @@ def checked_fields(folder,job):
     assert np.all(node_phase>0)
     return xy,tri,grp,area,q,edges,eg,rows
 
-def heat_step(folder,job,used,cooling,ray=None,*,settings=None,gap_override=None):
+def heat_step(folder,job,used,cooling,ray=None,*,settings=None,gap_override=None,mesh_domain="abc"):
     import numpy as np
-    xy,tri,grp,area,q,edges,eg,rows=checked_fields(folder,job)
+    xy,tri,grp,area,q,edges,eg,rows=checked_fields(folder,job,mesh_domain=mesh_domain)
     g=job["geometry"];exchange=None
     s=tf.SETTINGS if settings is None else settings
     if cooling=="fixed":
