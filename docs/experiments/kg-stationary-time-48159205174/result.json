@@ -1,0 +1,831 @@
+{
+  "schema": "ipb-kg-stationary-time-check-v1",
+  "source_run_id": 48114650856,
+  "source_commit_sha": "25dd17253e3aee613c705402a2ed62ea91567788",
+  "source_result_sha256": "d5cd64802c2965b43b541258fe2d661e034bffc019330edb88a43e604a857616",
+  "copied_input_sha256": {
+    "56.272665563282295/T": "9a320babae7974cebddff8e28a9919b3697ce435ca2eb365c55e4769e1463f5f",
+    "56.272665563282295/U": "46adf515735e1a1da0db0921e67e7f56ad730c9038434512dba5e669c005dc3e",
+    "56.272665563282295/grad(T)": "27133d5abd0c4d4680dba9acbfd5035098370644eafa6f0e91001fdee272f0a7",
+    "56.272665563282295/p": "be66a46cc6ffe9d508911e50599a5c93804141f09f06933195a75d892e273c89",
+    "56.272665563282295/p_rgh": "3579e6ec7b84b7216ead38fefca2489b053170db0ca612a58e3d267adc51a9b6",
+    "56.272665563282295/phi": "054e186600671bf03f869848259482dc1c2c0fa35b56b0a3a52b22874430f955",
+    "56.272665563282295/uniform/cumulativeContErr": "25a5959b8553f449ce949d7f136fefb6e55835d2537f81eb3cd167879a00fac5",
+    "56.272665563282295/uniform/functionObjects/functionObjectProperties": "572755f075aedaf1ffd06a8d9a03bcc8dfabaf58279a7397c0c38273b8fa7bd9",
+    "56.272665563282295/uniform/time": "434bf666589f4a178f7e60f8b2769dcc91a219107ff7f1e305de136ca18d6786",
+    "constant/g": "98941bd6060214fbc9cb2adf2e4b554fe690712a9aee828c27486109b93fc04c",
+    "constant/polyMesh/boundary": "4574defecfab258fc3fd5cf97661cc0020e42b660800d8419ec6771487089eed",
+    "constant/polyMesh/faces": "d9863c425fe6e9dec104d25ef837dec31193deb8471c268eabe632dbdc552e69",
+    "constant/polyMesh/neighbour": "afcecbb41d5935a50f0ae0cace24330a274c1425de2e1f3ea4feb75d694e5baf",
+    "constant/polyMesh/owner": "a0930a5f9e7c7d166e81ca2db9c1c7b6a628e2a7cb7dc98590cb63a4d0f3e80a",
+    "constant/polyMesh/points": "c8a3681b588fe5454a88a72ee8076d3f655778ba0568851bac5784e927a416bb",
+    "constant/radiationProperties": "1dcaffc6a21e47880719c3fd823f382de4d9aeb32a65aa94bc864a71cc72cead",
+    "constant/thermophysicalProperties": "43b22591ca7d814276dbf00ca3025771482d0ca87f8b63cc72f73e1d5676a4d5",
+    "constant/turbulenceProperties": "6d76f16c336a4a0e8412e2e3a54010403ab0a0d47e3024e871944ce29f2c3173",
+    "job.json": "7be77e1c10344ea04ac24131707f8e8c95db8876920401ea2a265e7bd91f0776",
+    "mesh.npz": "eab6eb36009a5fb7bdf58558f90bdfc8157de281b1bf6d3c64d92edb205eb17c",
+    "system/controlDict": "e78567929a4b3a46e780840e97aef0400944c5195eb0ebbd402f80442b39e467",
+    "system/fvSchemes": "13a6f69dd3a4bd2a2966f54051fd31169ef2c001a4e748de21fa025d38b0248e",
+    "system/fvSolution": "b9d42c62537470f6c00f1f82d84407770bdb110ad5dd7122747f42ecacf5585b"
+  },
+  "source": {
+    "schema": "ipb-kg-pressure-sensitivity-v1",
+    "source_run": 48092636028,
+    "job": {
+      "schema": "ipb-kg-dimensional-job-v1",
+      "case": "air-95600-variable",
+      "solver": "buoyantPimpleFoam",
+      "openfoam_version": "2512",
+      "conditions": {
+        "reference": {
+          "id": "air-95600",
+          "kind": "experiment",
+          "Ra": 95600,
+          "Pr": 0.702,
+          "keq": 3.62,
+          "delta_T_K": 69.27,
+          "mean_T_C": 55.13,
+          "source": "Table 1, p.702"
+        },
+        "Tmean_K": 328.28,
+        "Thot_K": 362.91499999999996,
+        "Tcold_K": 293.645,
+        "delta_T_K": 69.27,
+        "nominal_pressure_Pa": 101325.0,
+        "rho_mean_kg_m3": 1.0752551602086866,
+        "mu_mean_Pa_s": 1.9768618770825486e-05,
+        "k_mean_W_mK": 0.028778629803001388,
+        "nu_mean_m2_s": 1.838504896548348e-05,
+        "alpha_mean_m2_s": 2.6631309106893557e-05,
+        "Pr_mean": 0.6903546833424152,
+        "Ra_mean": 97355.22753753414,
+        "beta_deltaT": 0.2110088948458633,
+        "freefall_m_s": 0.2426755488353921,
+        "gap_m": 0.02845,
+        "radii_m": [
+          0.0178,
+          0.04625
+        ]
+      },
+      "transport": "sutherland",
+      "gas_model": "perfectGas",
+      "cp_J_kgK": 1005.0,
+      "molar_mass_kg_kmol": 28.965,
+      "gas_constant_J_kgK": 287.0520496514152,
+      "sutherland_As": 1.458e-06,
+      "sutherland_Ts_K": 110.4,
+      "radial_intervals": 24,
+      "angular_intervals": 288,
+      "radial_grading_beta": 1.5,
+      "g_m_s2": 9.81,
+      "cells": 6912,
+      "points_2d": 7200,
+      "internal_faces": 13536,
+      "patches": {
+        "hot": {
+          "start": 13536,
+          "count": 288
+        },
+        "cold": {
+          "start": 13824,
+          "count": 288
+        },
+        "frontAndBack": {
+          "start": 14112,
+          "count": 13824
+        }
+      },
+      "area_normalized": 0.0057228644947198305,
+      "depth_virtual_m": 0.05,
+      "initial_pressure_Pa": 105047.34052779924,
+      "initial_mass_kg_per_m": 0.006379599976505102,
+      "reference_conduction_W_per_m": 13.117591444725292,
+      "analytic_variable_conduction_W_per_m": 13.108454361375074
+    },
+    "baseline": {
+      "time_s": 56.272665563282295,
+      "time_freefall": 480.0,
+      "hot_W_per_m": 44.442942236482395,
+      "cold_W_per_m": 44.44293864722159,
+      "keq_hot": 3.388041350712544,
+      "keq_cold": 3.3880410770906053,
+      "keq_mean": 3.3880412139015745,
+      "wall_balance_relative": 8.076109785199501e-08,
+      "temperature_min_K": 293.686636572,
+      "temperature_max_K": 362.367931073,
+      "mass_kg_per_m": 0.006153539579122416,
+      "mass_relative_error": 2.453592884421596e-14,
+      "mean_pressure_Pa": 96849.51963542795,
+      "max_Mach": 0.0003424095340762411,
+      "max_velocity_m_s": 0.12575330873942736,
+      "Ra_based_on_mean_pressure": 88944.88814910037
+    },
+    "target_Ra": 95600.0,
+    "Ra_relative_error": 0.0005895695067733575,
+    "Ra_tolerance": 0.01,
+    "Ra_matched": true,
+    "stages": [
+      {
+        "end_freefall": 480,
+        "snapshots": [
+          {
+            "time_s": 53.9279711648122,
+            "time_freefall": 460.0,
+            "hot_W_per_m": 45.17145076741047,
+            "cold_W_per_m": 45.17144726776486,
+            "keq_hot": 3.4435781109476724,
+            "keq_cold": 3.443577844157414,
+            "keq_mean": 3.443577977552543,
+            "wall_balance_relative": 7.747472238590916e-08,
+            "temperature_min_K": 293.68635496,
+            "temperature_max_K": 362.361710122,
+            "mass_kg_per_m": 0.0063795999765052765,
+            "mass_relative_error": 2.731148640577885e-14,
+            "mean_pressure_Pa": 100377.84308296436,
+            "max_Mach": 0.0003413097255561166,
+            "max_velocity_m_s": 0.125347558038465,
+            "Ra_based_on_mean_pressure": 95543.63715518799
+          },
+          {
+            "time_s": 55.10031836404725,
+            "time_freefall": 470.00000000000006,
+            "hot_W_per_m": 45.171450766083986,
+            "cold_W_per_m": 45.17144726279725,
+            "keq_hot": 3.4435781108465497,
+            "keq_cold": 3.4435778437787157,
+            "keq_mean": 3.443577977312633,
+            "wall_balance_relative": 7.755532919734488e-08,
+            "temperature_min_K": 293.686354961,
+            "temperature_max_K": 362.361710127,
+            "mass_kg_per_m": 0.0063795999765051525,
+            "mass_relative_error": 7.993605777301127e-15,
+            "mean_pressure_Pa": 100377.84308295485,
+            "max_Mach": 0.0003413096980149411,
+            "max_velocity_m_s": 0.12534754856874092,
+            "Ra_based_on_mean_pressure": 95543.63715516988
+          },
+          {
+            "time_s": 56.272665563282295,
+            "time_freefall": 480.0,
+            "hot_W_per_m": 45.17145074027693,
+            "cold_W_per_m": 45.17144726158881,
+            "keq_hot": 3.4435781088791875,
+            "keq_cold": 3.443577843686592,
+            "keq_mean": 3.4435779762828895,
+            "wall_balance_relative": 7.701076818547203e-08,
+            "temperature_min_K": 293.686354961,
+            "temperature_max_K": 362.361710123,
+            "mass_kg_per_m": 0.006379599976505012,
+            "mass_relative_error": 1.4099832412739488e-14,
+            "mean_pressure_Pa": 100377.84308294569,
+            "max_Mach": 0.00034130967995541834,
+            "max_velocity_m_s": 0.12534754219768798,
+            "Ra_based_on_mean_pressure": 95543.63715515246
+          }
+        ],
+        "checks": {
+          "wall_or_mean_drift": 6.006788400014784e-10,
+          "temperature_change_relative": 1.3376642134245058e-07,
+          "velocity_change_relative": 2.931993971575348e-07,
+          "max_wall_balance_relative": 7.755532919734488e-08,
+          "max_mass_relative_error": 2.731148640577885e-14,
+          "bounded_temperature": true,
+          "low_Mach": true,
+          "velocity_screen": true,
+          "accepted": true
+        }
+      }
+    ],
+    "pressure_anchors": [],
+    "snapshots": [
+      {
+        "time_s": 53.9279711648122,
+        "time_freefall": 460.0,
+        "hot_W_per_m": 45.17145076741047,
+        "cold_W_per_m": 45.17144726776486,
+        "keq_hot": 3.4435781109476724,
+        "keq_cold": 3.443577844157414,
+        "keq_mean": 3.443577977552543,
+        "wall_balance_relative": 7.747472238590916e-08,
+        "temperature_min_K": 293.68635496,
+        "temperature_max_K": 362.361710122,
+        "mass_kg_per_m": 0.0063795999765052765,
+        "mass_relative_error": 2.731148640577885e-14,
+        "mean_pressure_Pa": 100377.84308296436,
+        "max_Mach": 0.0003413097255561166,
+        "max_velocity_m_s": 0.125347558038465,
+        "Ra_based_on_mean_pressure": 95543.63715518799
+      },
+      {
+        "time_s": 55.10031836404725,
+        "time_freefall": 470.00000000000006,
+        "hot_W_per_m": 45.171450766083986,
+        "cold_W_per_m": 45.17144726279725,
+        "keq_hot": 3.4435781108465497,
+        "keq_cold": 3.4435778437787157,
+        "keq_mean": 3.443577977312633,
+        "wall_balance_relative": 7.755532919734488e-08,
+        "temperature_min_K": 293.686354961,
+        "temperature_max_K": 362.361710127,
+        "mass_kg_per_m": 0.0063795999765051525,
+        "mass_relative_error": 7.993605777301127e-15,
+        "mean_pressure_Pa": 100377.84308295485,
+        "max_Mach": 0.0003413096980149411,
+        "max_velocity_m_s": 0.12534754856874092,
+        "Ra_based_on_mean_pressure": 95543.63715516988
+      },
+      {
+        "time_s": 56.272665563282295,
+        "time_freefall": 480.0,
+        "hot_W_per_m": 45.17145074027693,
+        "cold_W_per_m": 45.17144726158881,
+        "keq_hot": 3.4435781088791875,
+        "keq_cold": 3.443577843686592,
+        "keq_mean": 3.4435779762828895,
+        "wall_balance_relative": 7.701076818547203e-08,
+        "temperature_min_K": 293.686354961,
+        "temperature_max_K": 362.361710123,
+        "mass_kg_per_m": 0.006379599976505012,
+        "mass_relative_error": 1.4099832412739488e-14,
+        "mean_pressure_Pa": 100377.84308294569,
+        "max_Mach": 0.00034130967995541834,
+        "max_velocity_m_s": 0.12534754219768798,
+        "Ra_based_on_mean_pressure": 95543.63715515246
+      }
+    ],
+    "checks": {
+      "wall_or_mean_drift": 6.006788400014784e-10,
+      "temperature_change_relative": 1.3376642134245058e-07,
+      "velocity_change_relative": 2.931993971575348e-07,
+      "max_wall_balance_relative": 7.755532919734488e-08,
+      "max_mass_relative_error": 2.731148640577885e-14,
+      "bounded_temperature": true,
+      "low_Mach": true,
+      "velocity_screen": true,
+      "accepted": true
+    },
+    "native_wall_gradient": {
+      "status": "compared",
+      "flux_W_per_m": {
+        "hot": 45.17145074027713,
+        "cold": 45.17144726164046
+      },
+      "max_relative_difference": 1.1433076707589862e-12,
+      "passed": true
+    },
+    "comparison_error": 0.048735365667710084,
+    "comparison_tolerance": 0.05,
+    "comparison_passed": true
+  },
+  "source_actual_steps": {
+    "end_time": 56.272665563282295,
+    "window": 2.3446943984700956,
+    "samples": 2700,
+    "median_dt": 0.000868405332766,
+    "max_dt": 0.000868405332767,
+    "min_dt": 0.00086840533276,
+    "window_freefall": 20.0,
+    "median_dt_freefall": 0.007407407407401419
+  },
+  "branches": {
+    "normal": {
+      "job": {
+        "schema": "ipb-kg-dimensional-job-v1",
+        "case": "air-95600-variable",
+        "solver": "buoyantPimpleFoam",
+        "openfoam_version": "2512",
+        "conditions": {
+          "reference": {
+            "id": "air-95600",
+            "kind": "experiment",
+            "Ra": 95600,
+            "Pr": 0.702,
+            "keq": 3.62,
+            "delta_T_K": 69.27,
+            "mean_T_C": 55.13,
+            "source": "Table 1, p.702"
+          },
+          "Tmean_K": 328.28,
+          "Thot_K": 362.91499999999996,
+          "Tcold_K": 293.645,
+          "delta_T_K": 69.27,
+          "nominal_pressure_Pa": 101325.0,
+          "rho_mean_kg_m3": 1.0752551602086866,
+          "mu_mean_Pa_s": 1.9768618770825486e-05,
+          "k_mean_W_mK": 0.028778629803001388,
+          "nu_mean_m2_s": 1.838504896548348e-05,
+          "alpha_mean_m2_s": 2.6631309106893557e-05,
+          "Pr_mean": 0.6903546833424152,
+          "Ra_mean": 97355.22753753414,
+          "beta_deltaT": 0.2110088948458633,
+          "freefall_m_s": 0.2426755488353921,
+          "gap_m": 0.02845,
+          "radii_m": [
+            0.0178,
+            0.04625
+          ]
+        },
+        "transport": "sutherland",
+        "gas_model": "perfectGas",
+        "cp_J_kgK": 1005.0,
+        "molar_mass_kg_kmol": 28.965,
+        "gas_constant_J_kgK": 287.0520496514152,
+        "sutherland_As": 1.458e-06,
+        "sutherland_Ts_K": 110.4,
+        "radial_intervals": 24,
+        "angular_intervals": 288,
+        "radial_grading_beta": 1.5,
+        "g_m_s2": 9.81,
+        "cells": 6912,
+        "points_2d": 7200,
+        "internal_faces": 13536,
+        "patches": {
+          "hot": {
+            "start": 13536,
+            "count": 288
+          },
+          "cold": {
+            "start": 13824,
+            "count": 288
+          },
+          "frontAndBack": {
+            "start": 14112,
+            "count": 13824
+          }
+        },
+        "area_normalized": 0.0057228644947198305,
+        "depth_virtual_m": 0.05,
+        "initial_pressure_Pa": 105047.34052779924,
+        "initial_mass_kg_per_m": 0.006379599976505102,
+        "reference_conduction_W_per_m": 13.117591444725292,
+        "analytic_variable_conduction_W_per_m": 13.108454361375074
+      },
+      "time_limits": [
+        0.25,
+        0.05
+      ],
+      "pressure_anchors": [
+        {
+          "time_s": 56.272665563282295,
+          "cell": 0,
+          "previous_reference_Pa": 105047.3405277992,
+          "saved_cell_pressure_Pa": 100377.833121,
+          "new_reference_Pa": 100377.833121
+        }
+      ],
+      "stages": [
+        {
+          "end_freefall": 540.0,
+          "snapshots": [
+            {
+              "time_s": 60.96205436022249,
+              "time_freefall": 520.0,
+              "hot_W_per_m": 45.17145076306912,
+              "cold_W_per_m": 45.171447259709126,
+              "keq_hot": 3.443578110616716,
+              "keq_cold": 3.4435778435432973,
+              "keq_mean": 3.4435779770800066,
+              "wall_balance_relative": 7.755695095596982e-08,
+              "temperature_min_K": 293.686354961,
+              "temperature_max_K": 362.361710128,
+              "mass_kg_per_m": 0.006379599976505149,
+              "mass_relative_error": 7.327471962526033e-15,
+              "mean_pressure_Pa": 100377.84308295406,
+              "max_Mach": 0.0003413096659550094,
+              "max_velocity_m_s": 0.12534753719392444,
+              "Ra_based_on_mean_pressure": 95543.6371551684
+            },
+            {
+              "time_s": 62.13440155945754,
+              "time_freefall": 530.0000000000001,
+              "hot_W_per_m": 45.17145076306912,
+              "cold_W_per_m": 45.171447259709126,
+              "keq_hot": 3.443578110616716,
+              "keq_cold": 3.4435778435432973,
+              "keq_mean": 3.4435779770800066,
+              "wall_balance_relative": 7.755695095596982e-08,
+              "temperature_min_K": 293.686354961,
+              "temperature_max_K": 362.361710128,
+              "mass_kg_per_m": 0.006379599976505138,
+              "mass_relative_error": 5.551115123125783e-15,
+              "mean_pressure_Pa": 100377.84308295387,
+              "max_Mach": 0.00034130966530103934,
+              "max_velocity_m_s": 0.12534753694449205,
+              "Ra_based_on_mean_pressure": 95543.63715516803
+            },
+            {
+              "time_s": 63.306748758692585,
+              "time_freefall": 540.0,
+              "hot_W_per_m": 45.17145076306912,
+              "cold_W_per_m": 45.171447259709126,
+              "keq_hot": 3.443578110616716,
+              "keq_cold": 3.4435778435432973,
+              "keq_mean": 3.4435779770800066,
+              "wall_balance_relative": 7.755695095596982e-08,
+              "temperature_min_K": 293.686354961,
+              "temperature_max_K": 362.361710128,
+              "mass_kg_per_m": 0.006379599976505147,
+              "mass_relative_error": 7.105427357601002e-15,
+              "mean_pressure_Pa": 100377.84308295406,
+              "max_Mach": 0.00034130966493800346,
+              "max_velocity_m_s": 0.1253475368580099,
+              "Ra_based_on_mean_pressure": 95543.6371551684
+            }
+          ],
+          "checks": {
+            "wall_or_mean_drift": 0.0,
+            "temperature_change_relative": 0.0,
+            "velocity_change_relative": 4.588522192910597e-09,
+            "max_wall_balance_relative": 7.755695095596982e-08,
+            "max_mass_relative_error": 7.327471962526033e-15,
+            "bounded_temperature": true,
+            "low_Mach": true,
+            "velocity_screen": true,
+            "accepted": true
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "time_s": 60.96205436022249,
+          "time_freefall": 520.0,
+          "hot_W_per_m": 45.17145076306912,
+          "cold_W_per_m": 45.171447259709126,
+          "keq_hot": 3.443578110616716,
+          "keq_cold": 3.4435778435432973,
+          "keq_mean": 3.4435779770800066,
+          "wall_balance_relative": 7.755695095596982e-08,
+          "temperature_min_K": 293.686354961,
+          "temperature_max_K": 362.361710128,
+          "mass_kg_per_m": 0.006379599976505149,
+          "mass_relative_error": 7.327471962526033e-15,
+          "mean_pressure_Pa": 100377.84308295406,
+          "max_Mach": 0.0003413096659550094,
+          "max_velocity_m_s": 0.12534753719392444,
+          "Ra_based_on_mean_pressure": 95543.6371551684
+        },
+        {
+          "time_s": 62.13440155945754,
+          "time_freefall": 530.0000000000001,
+          "hot_W_per_m": 45.17145076306912,
+          "cold_W_per_m": 45.171447259709126,
+          "keq_hot": 3.443578110616716,
+          "keq_cold": 3.4435778435432973,
+          "keq_mean": 3.4435779770800066,
+          "wall_balance_relative": 7.755695095596982e-08,
+          "temperature_min_K": 293.686354961,
+          "temperature_max_K": 362.361710128,
+          "mass_kg_per_m": 0.006379599976505138,
+          "mass_relative_error": 5.551115123125783e-15,
+          "mean_pressure_Pa": 100377.84308295387,
+          "max_Mach": 0.00034130966530103934,
+          "max_velocity_m_s": 0.12534753694449205,
+          "Ra_based_on_mean_pressure": 95543.63715516803
+        },
+        {
+          "time_s": 63.306748758692585,
+          "time_freefall": 540.0,
+          "hot_W_per_m": 45.17145076306912,
+          "cold_W_per_m": 45.171447259709126,
+          "keq_hot": 3.443578110616716,
+          "keq_cold": 3.4435778435432973,
+          "keq_mean": 3.4435779770800066,
+          "wall_balance_relative": 7.755695095596982e-08,
+          "temperature_min_K": 293.686354961,
+          "temperature_max_K": 362.361710128,
+          "mass_kg_per_m": 0.006379599976505147,
+          "mass_relative_error": 7.105427357601002e-15,
+          "mean_pressure_Pa": 100377.84308295406,
+          "max_Mach": 0.00034130966493800346,
+          "max_velocity_m_s": 0.1253475368580099,
+          "Ra_based_on_mean_pressure": 95543.6371551684
+        }
+      ],
+      "checks": {
+        "wall_or_mean_drift": 0.0,
+        "temperature_change_relative": 0.0,
+        "velocity_change_relative": 4.588522192910597e-09,
+        "max_wall_balance_relative": 7.755695095596982e-08,
+        "max_mass_relative_error": 7.327471962526033e-15,
+        "bounded_temperature": true,
+        "low_Mach": true,
+        "velocity_screen": true,
+        "accepted": true
+      },
+      "actual_steps": {
+        "end_time": 63.306748758692585,
+        "window": 2.3446943984700956,
+        "samples": 2700,
+        "median_dt": 0.000868405332766,
+        "max_dt": 0.000868405332767,
+        "min_dt": 0.000868405332762,
+        "window_freefall": 20.0,
+        "median_dt_freefall": 0.007407407407401419
+      },
+      "native_wall_gradient": {
+        "status": "compared",
+        "flux_W_per_m": {
+          "hot": 45.17145076307538,
+          "cold": 45.17144725974811
+        },
+        "max_relative_difference": 8.630873793435967e-13,
+        "passed": true
+      },
+      "source_field_reproduction": {
+        "relative_velocity_L2": 8.316112484899285e-08,
+        "temperature_RMS_over_deltaT": 2.9380387456973703e-09,
+        "relative_pressure_L2": 9.107351529629345e-13,
+        "passed": true
+      }
+    },
+    "refined": {
+      "job": {
+        "schema": "ipb-kg-dimensional-job-v1",
+        "case": "air-95600-variable",
+        "solver": "buoyantPimpleFoam",
+        "openfoam_version": "2512",
+        "conditions": {
+          "reference": {
+            "id": "air-95600",
+            "kind": "experiment",
+            "Ra": 95600,
+            "Pr": 0.702,
+            "keq": 3.62,
+            "delta_T_K": 69.27,
+            "mean_T_C": 55.13,
+            "source": "Table 1, p.702"
+          },
+          "Tmean_K": 328.28,
+          "Thot_K": 362.91499999999996,
+          "Tcold_K": 293.645,
+          "delta_T_K": 69.27,
+          "nominal_pressure_Pa": 101325.0,
+          "rho_mean_kg_m3": 1.0752551602086866,
+          "mu_mean_Pa_s": 1.9768618770825486e-05,
+          "k_mean_W_mK": 0.028778629803001388,
+          "nu_mean_m2_s": 1.838504896548348e-05,
+          "alpha_mean_m2_s": 2.6631309106893557e-05,
+          "Pr_mean": 0.6903546833424152,
+          "Ra_mean": 97355.22753753414,
+          "beta_deltaT": 0.2110088948458633,
+          "freefall_m_s": 0.2426755488353921,
+          "gap_m": 0.02845,
+          "radii_m": [
+            0.0178,
+            0.04625
+          ]
+        },
+        "transport": "sutherland",
+        "gas_model": "perfectGas",
+        "cp_J_kgK": 1005.0,
+        "molar_mass_kg_kmol": 28.965,
+        "gas_constant_J_kgK": 287.0520496514152,
+        "sutherland_As": 1.458e-06,
+        "sutherland_Ts_K": 110.4,
+        "radial_intervals": 24,
+        "angular_intervals": 288,
+        "radial_grading_beta": 1.5,
+        "g_m_s2": 9.81,
+        "cells": 6912,
+        "points_2d": 7200,
+        "internal_faces": 13536,
+        "patches": {
+          "hot": {
+            "start": 13536,
+            "count": 288
+          },
+          "cold": {
+            "start": 13824,
+            "count": 288
+          },
+          "frontAndBack": {
+            "start": 14112,
+            "count": 13824
+          }
+        },
+        "area_normalized": 0.0057228644947198305,
+        "depth_virtual_m": 0.05,
+        "initial_pressure_Pa": 105047.34052779924,
+        "initial_mass_kg_per_m": 0.006379599976505102,
+        "reference_conduction_W_per_m": 13.117591444725292,
+        "analytic_variable_conduction_W_per_m": 13.108454361375074
+      },
+      "time_limits": [
+        0.125,
+        0.025
+      ],
+      "pressure_anchors": [
+        {
+          "time_s": 56.272665563282295,
+          "cell": 0,
+          "previous_reference_Pa": 105047.3405277992,
+          "saved_cell_pressure_Pa": 100377.833121,
+          "new_reference_Pa": 100377.833121
+        }
+      ],
+      "stages": [
+        {
+          "end_freefall": 540.0,
+          "snapshots": [
+            {
+              "time_s": 60.96205436022249,
+              "time_freefall": 520.0,
+              "hot_W_per_m": 45.17266556462312,
+              "cold_W_per_m": 45.17277976954509,
+              "keq_hot": 3.443670719199558,
+              "keq_cold": 3.4436794254412835,
+              "keq_mean": 3.4436750723204206,
+              "wall_balance_relative": 2.5281800799845988e-06,
+              "temperature_min_K": 293.686358652,
+              "temperature_max_K": 362.361693031,
+              "mass_kg_per_m": 0.006379599976505317,
+              "mass_relative_error": 3.375077994860476e-14,
+              "mean_pressure_Pa": 100377.72125604548,
+              "max_Mach": 0.00034133777229714777,
+              "max_velocity_m_s": 0.12535806591834678,
+              "Ra_based_on_mean_pressure": 95543.40523588166
+            },
+            {
+              "time_s": 62.13440155945754,
+              "time_freefall": 530.0000000000001,
+              "hot_W_per_m": 45.17267213275581,
+              "cold_W_per_m": 45.17277873008055,
+              "keq_hot": 3.443671219911348,
+              "keq_cold": 3.4436793461992563,
+              "keq_mean": 3.443675283055302,
+              "wall_balance_relative": 2.3597690410387806e-06,
+              "temperature_min_K": 293.686358732,
+              "temperature_max_K": 362.36169301,
+              "mass_kg_per_m": 0.006379599976505161,
+              "mass_relative_error": 9.325873406851315e-15,
+              "mean_pressure_Pa": 100377.72079205156,
+              "max_Mach": 0.00034133775898680574,
+              "max_velocity_m_s": 0.12535806070738403,
+              "Ra_based_on_mean_pressure": 95543.40435258688
+            },
+            {
+              "time_s": 63.306748758692585,
+              "time_freefall": 540.0,
+              "hot_W_per_m": 45.17267348002795,
+              "cold_W_per_m": 45.17277848061976,
+              "keq_hot": 3.4436713226186284,
+              "keq_cold": 3.4436793271819854,
+              "keq_mean": 3.4436753249003074,
+              "wall_balance_relative": 2.3244218164241052e-06,
+              "temperature_min_K": 293.686358749,
+              "temperature_max_K": 362.361693015,
+              "mass_kg_per_m": 0.006379599976504677,
+              "mass_relative_error": 6.661338147750939e-14,
+              "mean_pressure_Pa": 100377.72069774188,
+              "max_Mach": 0.00034133772443438936,
+              "max_velocity_m_s": 0.12535804780536802,
+              "Ra_based_on_mean_pressure": 95543.40417305165
+            }
+          ],
+          "checks": {
+            "wall_or_mean_drift": 1.7522551198911884e-07,
+            "temperature_change_relative": 3.7554496915943956e-07,
+            "velocity_change_relative": 8.292828202751724e-07,
+            "max_wall_balance_relative": 2.5281800799845988e-06,
+            "max_mass_relative_error": 6.661338147750939e-14,
+            "bounded_temperature": true,
+            "low_Mach": true,
+            "velocity_screen": true,
+            "accepted": true
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "time_s": 60.96205436022249,
+          "time_freefall": 520.0,
+          "hot_W_per_m": 45.17266556462312,
+          "cold_W_per_m": 45.17277976954509,
+          "keq_hot": 3.443670719199558,
+          "keq_cold": 3.4436794254412835,
+          "keq_mean": 3.4436750723204206,
+          "wall_balance_relative": 2.5281800799845988e-06,
+          "temperature_min_K": 293.686358652,
+          "temperature_max_K": 362.361693031,
+          "mass_kg_per_m": 0.006379599976505317,
+          "mass_relative_error": 3.375077994860476e-14,
+          "mean_pressure_Pa": 100377.72125604548,
+          "max_Mach": 0.00034133777229714777,
+          "max_velocity_m_s": 0.12535806591834678,
+          "Ra_based_on_mean_pressure": 95543.40523588166
+        },
+        {
+          "time_s": 62.13440155945754,
+          "time_freefall": 530.0000000000001,
+          "hot_W_per_m": 45.17267213275581,
+          "cold_W_per_m": 45.17277873008055,
+          "keq_hot": 3.443671219911348,
+          "keq_cold": 3.4436793461992563,
+          "keq_mean": 3.443675283055302,
+          "wall_balance_relative": 2.3597690410387806e-06,
+          "temperature_min_K": 293.686358732,
+          "temperature_max_K": 362.36169301,
+          "mass_kg_per_m": 0.006379599976505161,
+          "mass_relative_error": 9.325873406851315e-15,
+          "mean_pressure_Pa": 100377.72079205156,
+          "max_Mach": 0.00034133775898680574,
+          "max_velocity_m_s": 0.12535806070738403,
+          "Ra_based_on_mean_pressure": 95543.40435258688
+        },
+        {
+          "time_s": 63.306748758692585,
+          "time_freefall": 540.0,
+          "hot_W_per_m": 45.17267348002795,
+          "cold_W_per_m": 45.17277848061976,
+          "keq_hot": 3.4436713226186284,
+          "keq_cold": 3.4436793271819854,
+          "keq_mean": 3.4436753249003074,
+          "wall_balance_relative": 2.3244218164241052e-06,
+          "temperature_min_K": 293.686358749,
+          "temperature_max_K": 362.361693015,
+          "mass_kg_per_m": 0.006379599976504677,
+          "mass_relative_error": 6.661338147750939e-14,
+          "mean_pressure_Pa": 100377.72069774188,
+          "max_Mach": 0.00034133772443438936,
+          "max_velocity_m_s": 0.12535804780536802,
+          "Ra_based_on_mean_pressure": 95543.40417305165
+        }
+      ],
+      "checks": {
+        "wall_or_mean_drift": 1.7522551198911884e-07,
+        "temperature_change_relative": 3.7554496915943956e-07,
+        "velocity_change_relative": 8.292828202751724e-07,
+        "max_wall_balance_relative": 2.5281800799845988e-06,
+        "max_mass_relative_error": 6.661338147750939e-14,
+        "bounded_temperature": true,
+        "low_Mach": true,
+        "velocity_screen": true,
+        "accepted": true
+      },
+      "actual_steps": {
+        "end_time": 63.306748758692585,
+        "window": 2.3446943984700956,
+        "samples": 5398,
+        "median_dt": 0.000434363541768,
+        "max_dt": 0.000434363541769,
+        "min_dt": 0.000434363541766,
+        "window_freefall": 20.0,
+        "median_dt_freefall": 0.0037050759540468953
+      },
+      "native_wall_gradient": {
+        "status": "compared",
+        "flux_W_per_m": {
+          "hot": 45.172673480030355,
+          "cold": 45.172778480663574
+        },
+        "max_relative_difference": 9.698908343125368e-13,
+        "passed": true
+      }
+    }
+  },
+  "comparison": {
+    "normal_to_source_relative_flux": {
+      "keq_hot": 5.045706075179623e-10,
+      "keq_cold": 4.161215816367303e-11,
+      "keq_mean": 2.314792801882959e-10
+    },
+    "normal_to_source_relative_pressure": 8.326672684688674e-14,
+    "normal_to_source_relative_mass": 2.1316282072803006e-14,
+    "source_reproduced": true,
+    "refined_to_normal_relative_flux": {
+      "keq_hot": 2.7068357074666594e-05,
+      "keq_cold": 2.9470406448961484e-05,
+      "keq_mean": 2.8269381715295694e-05
+    },
+    "median_step_ratio": 0.5001852537967352,
+    "actual_step_reduced": true,
+    "temporal_screen_passed": true,
+    "reference_errors": {
+      "source": 0.048735365667710084,
+      "normal": 0.048735365447512,
+      "refined": 0.04870847378444554
+    },
+    "reference_screen_passed": true,
+    "Ra_relative_errors": {
+      "source": 0.0005895695067733575,
+      "normal": 0.000589569506606713,
+      "refined": 0.0005920065580371503
+    },
+    "Ra_matched": true,
+    "source_threshold_margin_keq": 0.0045779762828895045,
+    "source_threshold_margin_relative_to_keq": 0.001329424312276245,
+    "maximum_mean_shift_from_source_keq": 9.734861741783618e-05,
+    "maximum_stationary_mean_excursion_keq": 2.5257988678362153e-07,
+    "observed_threshold_guard_passed": true,
+    "stationary_time_check_passed": true
+  },
+  "scope": "stationary solution at the same grid and gas mass",
+  "spatial_check_included": false,
+  "transient_accuracy_checked": false,
+  "tolerances": {
+    "experiment": 0.05,
+    "time": 0.01,
+    "baseline_flux": 0.0005,
+    "median_step_ratio": 0.8
+  }
+}

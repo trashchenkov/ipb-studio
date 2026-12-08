@@ -1,0 +1,44 @@
+{
+  "schema": "ipb-study-report-provenance-v1",
+  "run_id": 48159205174,
+  "run_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48159205174",
+  "head_sha": "a8c8a79fb90afaeca6e75c5ae279d48e0b79a57f",
+  "event": "push",
+  "status": "completed",
+  "conclusion": "success",
+  "workflow_path": ".github/workflows/openfoam-kg-stationary-time.yml",
+  "run_started_at": "2026-12-08T20:55:01Z",
+  "report_artifact": {
+    "id": 16217542172,
+    "sha256": "274b25e70c2d36fb3257f2d7699177d09d895272b6a9cacd81a8c14870ae469c",
+    "url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48159205174/artifacts/16217542172"
+  },
+  "raw_artifact": {
+    "id": 16216952612,
+    "sha256": "1424959f72a47924d719d38b19d3e63264a85a6def8f1e235cad94334fa85c6a",
+    "url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48159205174/artifacts/16216952612"
+  },
+  "files": [
+    {
+      "name": "REPORT.md",
+      "sha256": "d96fafa5f8c8e7363f470c7752d5364f5a72d93f4d0ad31c691c5a573760970b",
+      "retained_in_repository": true
+    },
+    {
+      "name": "normal-field.npz",
+      "sha256": "fa9a679499ccd91ef25686a9941e9eaf48a8535cffb105f362181c4203e42413",
+      "retained_in_repository": false
+    },
+    {
+      "name": "refined-field.npz",
+      "sha256": "ab5ce8339efbadde031b1468e09b307a6657dc65e7c7b970e8e3445c3100f6e7",
+      "retained_in_repository": false
+    },
+    {
+      "name": "result.json",
+      "sha256": "707ed00588a05591c6aa291e3aba959e8d58d3f1634c048200669610d4d330ad",
+      "retained_in_repository": true
+    }
+  ],
+  "scope": "Immutable numeric report retained; NPZ fields and raw solver files remain in Actions artifacts with 30-day retention."
+}
