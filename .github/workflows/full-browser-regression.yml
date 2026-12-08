@@ -8,6 +8,7 @@ on:
       - 'tests/browser-*.cjs'
       - '*_ui.js'
       - 'index.html'
+      - 'fault.js'
       - 'network-results.html'
       - 'network_results_ui.js'
       - 'tests/browser-network-results.cjs'
@@ -54,6 +55,7 @@ jobs:
           - {label: distributed-thermal, script: "tests/browser-distributed-thermal.cjs browser/distributed-thermal"}
           - {label: networks, script: "tests/browser-network-results.cjs . browser/networks"}
           - {label: restore-calculations, script: "tests/browser-restore-calculations.cjs browser/restore-calculations"}
+          - {label: fault-export, script: "tests/browser-fault-export.cjs"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

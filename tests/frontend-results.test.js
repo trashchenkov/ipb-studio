@@ -306,3 +306,17 @@ test('unified preparation routes restored extended requests to the same exact JS
   assert.equal(e.unifiedKind.value,request.schema==='ipb-femm-job-v1'?'femm':request.schema==='ipb-distributed-thermal-job-v1'?'distributed':'network');
  }
 });
+
+test('comparison identifies shell modes and complex fault phasors',()=>{
+ const ctx=browserRecords(),a=JSON.parse(fs.readFileSync('femm/fault_smoke_job.json','utf8')),b=copy(a);
+ b.electrical.mode='isolated';
+ assert.deepEqual(copy(ctx.comparisonDifferences(a,b)),['схема оболочек']);
+ b.electrical.fault_phasors_rms_A=[{re:0,im:20000},{re:0,im:-20000},{re:0,im:0}];
+ assert.deepEqual(copy(ctx.comparisonDifferences(a,b)),['схема оболочек','фазоры аварийных токов']);
+});
+test('untraceable embedded results are never registered',()=>{
+ const b=fullBrowser([]);
+ b.elements.exportProject.onclick();
+ assert.equal(JSON.parse(b.downloads.at(-1)).results.length,0);
+ assert(!html.includes("makeRecord('builtin-"));
+});

@@ -1,0 +1,24 @@
+const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
+const root=path.resolve(__dirname,'..'),types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json'};
+const server=http.createServer((req,res)=>{const p=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname);if(!p.startsWith(root+path.sep)||!fs.existsSync(p)||!fs.statSync(p).isFile()){res.writeHead(404);return res.end();}res.setHeader('Content-Type',types[path.extname(p)]||'application/octet-stream');fs.createReadStream(p).pipe(res);});
+(async()=>{let b;try{
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));b=await chromium.launch({headless:true});
+ const page=await b.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.addInitScript(()=>{Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.copiedJob=text;}}});});
+ await page.route('https://api.github.com/**',r=>r.fulfill({json:{workflow_runs:[]}}));
+ await page.goto('http://127.0.0.1:'+server.address().port+'/index.html#calculate');
+ await page.locator('#shellMaterialMode').selectOption('separate');
+ await page.locator('#shellRho').fill('1.724e-8');await page.locator('#shellAlpha').fill('.00393');
+ await page.locator('#scScenario').selectOption('test');
+ await page.locator('#scTestType').selectOption('AB');
+ await page.locator('#scCalculate').click();
+ await page.getByRole('button',{name:'Копировать FEMM JSON'}).first().click();
+ await page.waitForFunction(()=>typeof window.copiedJob==='string');
+ const j=await page.evaluate(()=>JSON.parse(window.copiedJob));
+ assert.equal(j.materials.shell_rho20_ohm_m,1.724e-8);assert.equal(j.materials.shell_alpha_per_K,.00393);
+ assert.equal(j.fault_case.type,'harmonic_section');
+ assert.equal(j.electrical.fault_phasors_rms_A[2].re,0);
+ assert.equal(j.electrical.fault_phasors_rms_A.reduce((a,b)=>a+b.re,0),0);
+ assert.deepEqual(errors,[]);
+ console.log('Fault export button produced balanced FEMM JSON with independent materials');
+ }finally{await b?.close();server.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -47,3 +47,13 @@ class ReturnNetworkTests(unittest.TestCase):
         self.assertLess(abs(C["power_balance_residual_W"]),1e-8)
         J=sr.solve(m,L,R,[None,0,None])
         self.assertTrue(all(abs(i[3])<1e-10 for i in J))
+
+    def test_manual_workflow_preparation(self):
+        import tempfile
+        import prepare_return_network as prep
+        with tempfile.TemporaryDirectory() as d:
+            out=Path(d)/"jobs"
+            self.assertEqual(prep.prepare(json.dumps(CASE),out),["user"])
+            self.assertEqual(json.loads((out/"user.json").read_text()),CASE)
+            with self.assertRaises(ValueError):prep.prepare(json.dumps({**CASE,"schema":"ipb-shell-network-job-v1"}),Path(d)/"bad")
+            self.assertFalse((Path(d)/"bad").exists())

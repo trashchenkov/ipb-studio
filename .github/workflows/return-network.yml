@@ -11,6 +11,7 @@ on:
     branches: [main]
     paths:
       - 'femm/return_network.py'
+      - 'femm/prepare_return_network.py'
       - 'femm/return_network_cases/**'
       - 'tests/test_return_network.py'
       - '.github/workflows/return-network.yml'
@@ -31,22 +32,7 @@ jobs:
       - run: python -m unittest discover -s tests -p 'test_return_network.py' -v
       - id: prepare
         run: |
-          python - <<'PY'
-          import json,os,sys,shutil
-          from pathlib import Path
-          sys.path.insert(0,"femm")
-          import return_network as n
-          raw=os.environ.get("IPB_JOB_JSON","").strip()
-          if raw:
-              j=json.loads(raw);n.preflight(j);Path("jobs").mkdir()
-              Path("jobs/user.json").write_text(json.dumps(j,allow_nan=False),encoding="utf-8")
-              cases=["user"]
-          else:
-              shutil.copytree("femm/return_network_cases","jobs")
-              cases=sorted(p.stem for p in Path("jobs").glob("*.json"))
-              for name in cases:n.preflight(json.loads(Path("jobs",name+".json").read_text()))
-          with open(os.environ["GITHUB_OUTPUT"],"a") as f:f.write("matrix="+json.dumps(cases)+"\n")
-          PY
+          python femm/prepare_return_network.py
       - uses: actions/upload-artifact@v4
         with:
           name: network-inputs
