@@ -1,0 +1,113 @@
+name: IPB KG dimensional grid checkpoint stage
+on:
+  workflow_call:
+    inputs:
+      level:
+        required: true
+        type: string
+      end:
+        required: true
+        type: number
+      previous_artifact:
+        required: false
+        type: string
+        default: ''
+    outputs:
+      complete:
+        description: Two consecutive stationary screens have passed
+        value: ${{ jobs.solve.outputs.complete }}
+      checkpoint_artifact:
+        description: Exact checkpoint artifact for the next stage
+        value: ${{ jobs.solve.outputs.checkpoint_artifact }}
+      report_artifact:
+        description: Numeric report for this stage
+        value: ${{ jobs.solve.outputs.report_artifact }}
+permissions:
+  contents: read
+  actions: read
+jobs:
+  solve:
+    name: ${{ inputs.level }} to t*=${{ inputs.end }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    outputs:
+      complete: ${{ steps.result.outputs.complete }}
+      checkpoint_artifact: ${{ steps.names.outputs.checkpoint_artifact }}
+      report_artifact: ${{ steps.names.outputs.report_artifact }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      IPB_OPENFOAM_VERSION: '2512'
+      OPENBLAS_NUM_THREADS: '1'
+      GRID_LEVEL: ${{ inputs.level }}
+      GRID_END: ${{ inputs.end }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate stage coordinates and name immutable artifacts
+        id: names
+        run: |
+          python - <<'PYTHON'
+          import os
+          level=os.environ['GRID_LEVEL']
+          end=int(os.environ['GRID_END'])
+          assert level in ('coarse','fine')
+          assert 30<=end<=510 and end%30==0
+          suffix=f"{level}-{end}-a{os.environ['GITHUB_RUN_ATTEMPT']}"
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+              f.write(f"checkpoint_artifact=kg-dimensional-checkpoint-{suffix}\n")
+              f.write(f"report_artifact=kg-dimensional-report-{suffix}\n")
+          PYTHON
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 triangle==20250106
+      - name: Check immutable medium-grid evidence
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/48159205174" > baseline-meta.json
+          python femm/openfoam_kg_dimensional_grid.py validate --baseline docs/experiments/kg-stationary-time-48159205174/result.json --metadata baseline-meta.json
+      - name: Retrieve the preceding stage without changing saved fields
+        if: inputs.previous_artifact != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.previous_artifact }}
+          path: case
+      - name: Install the pinned physical OpenFOAM runtime
+        run: bash .github/scripts/openfoam-v2512-physical.sh
+      - name: Advance one checkpoint interval and replay its physical checks
+        timeout-minutes: 270
+        run: python femm/openfoam_kg_dimensional_grid.py run-stage --level "$GRID_LEVEL" --end "$GRID_END" --baseline docs/experiments/kg-stationary-time-48159205174/result.json --metadata baseline-meta.json --root case --out report
+      - name: Expose the checked completion state
+        id: result
+        run: |
+          python - <<'PYTHON'
+          import json,math,os
+          r=json.load(open('report/result.json'))
+          assert r['level']==os.environ['GRID_LEVEL']
+          assert math.isclose(r['end_freefall'],float(os.environ['GRID_END']),abs_tol=1e-6)
+          assert isinstance(r['complete'],bool)
+          assert r['state'] in ('running','converged','unresolved')
+          assert r['complete']==(r['state']=='converged')
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+              f.write('complete='+str(r['complete']).lower()+'\n')
+          PYTHON
+      - name: Preserve the stage checkpoint, including diagnostics after failure
+        if: always() && steps.names.outputs.checkpoint_artifact != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.names.outputs.checkpoint_artifact }}
+          path: case/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve the numerical report
+        if: always() && steps.names.outputs.report_artifact != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.names.outputs.report_artifact }}
+          path: report/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Show the numerical state separately from workflow execution
+        if: always()
+        run: |
+          if [ -f report/REPORT.md ]; then
+            cat report/REPORT.md >> "$GITHUB_STEP_SUMMARY"
+          fi

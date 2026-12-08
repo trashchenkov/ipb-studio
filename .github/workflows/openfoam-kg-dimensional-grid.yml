@@ -1,0 +1,418 @@
+name: IPB KG dimensional three-grid convergence
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'femm/openfoam_kg_dimensional_grid.py'
+      - 'tests/test_openfoam_kg_dimensional_grid.py'
+      - '.github/workflows/openfoam-kg-dimensional-grid.yml'
+      - '.github/workflows/openfoam-kg-dimensional-grid-stage.yml'
+permissions:
+  contents: read
+  actions: read
+# A new commit must not cancel a long integration between saved checkpoints.
+concurrency:
+  group: ipb-kg-dimensional-grid-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 triangle==20250106
+      - run: python -m unittest discover -s tests -p 'test_openfoam_kg_dimensional_grid.py' -v
+      - run: python -m unittest discover -s tests -p 'test_openfoam_kg_grid_study.py' -v
+      - run: python -m unittest discover -s tests -p 'test_openfoam_kg_stationary_time.py' -v
+      - run: python -m unittest discover -s tests -p 'test_openfoam_kg_restart_validation.py' -v
+      - name: Verify the pinned successful medium-grid run
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/48159205174" > baseline-meta.json
+          python - <<'PYTHON'
+          import json,os
+          r=json.load(open('baseline-meta.json'))
+          assert r['id']==48159205174
+          assert r['head_sha']=='a8c8a79fb90afaeca6e75c5ae279d48e0b79a57f'
+          assert r['name']=='IPB KG stationary time-step control'
+          assert r['status']=='completed' and r['conclusion']=='success'
+          assert r['head_branch']=='main'
+          assert r['head_repository']['full_name']==os.environ['GITHUB_REPOSITORY']
+          PYTHON
+          python femm/openfoam_kg_dimensional_grid.py validate --baseline docs/experiments/kg-stationary-time-48159205174/result.json --metadata baseline-meta.json
+  # Independent chains let the inexpensive coarse calculation finish while the
+  # fine grid continues. Every reusable call has one level and unambiguous outputs.
+  # Confirmation at t*=510 is allowed if the first passing screen is at 480.
+  coarse_030:
+    needs: prepare
+    uses: ./.github/workflows/openfoam-kg-dimensional-grid-stage.yml
+    with:
+      level: coarse
+      end: 30
+  coarse_060:
+    needs: coarse_030
+    if: ${{ !cancelled() && needs.coarse_030.result == 'success' && needs.coarse_030.outputs.complete != 'true' }}
+    uses: ./.github/workflows/openfoam-kg-dimensional-grid-stage.yml
+    with:
+      level: coarse
+      end: 60
+      previous_artifact: ${{ needs.coarse_030.outputs.checkpoint_artifact }}
+  coarse_090:
+    needs: coarse_060
+    if: ${{ !cancelled() && needs.coarse_060.result == 'success' && needs.coarse_060.outputs.complete != 'true' }}
+    uses: ./.github/workflows/openfoam-kg-dimensional-grid-stage.yml
+    with:
+      level: coarse
+      end: 90
+      previous_artifact: ${{ needs.coarse_060.outputs.checkpoint_artifact }}
+  coarse_120:
+    needs: coarse_090
+    if: ${{ !cancelled() && needs.coarse_090.result == 'success' && needs.coarse_090.outputs.complete != 'true' }}
+    uses: ./.github/workflows/openfoam-kg-dimensional-grid-stage.yml
+    with:
+      level: coarse
+      end: 120
+      previous_artifact: ${{ needs.coarse_090.outputs.checkpoint_artifact }}
+  coarse_150:
+    needs: coarse_120
+    if: ${{ !cancelled() && needs.coarse_120.result == 'success' && needs.coarse_120.outputs.complete != 'true' }}
+    uses: ./.github/workflows/openfoam-kg-dimensional-grid-stage.yml
+    with:
+      level: coarse
+      end: 150
+      previous_artifact: ${{ needs.coarse_120.outputs.checkpoint_artifact }}
+  coarse_180:
+    needs: coarse_150
+    if: ${{ !cancelled() && needs.coarse_150.result == 'success' && needs.coarse_150.outputs.complete != 'true' }}
+    uses: ./.github/workflows/openfoam-kg-dimensional-grid-stage.yml
+    with:
+      level: coarse
+      end: 180
+      previous_artifact: ${{ needs.coarse_150.outputs.checkpoint_artifact }}
+  coarse_210:
+    needs: coarse_180
+    if: ${{ !cancelled() && needs.coarse_180.result == 'success' && needs.coarse_180.outputs.complete != 'true' }}
+    uses: ./.github/workflows/openfoam-kg-dimensional-grid-stage.yml
+    with:
+      level: coarse
+      end: 210
+      previous_artifact: ${{ needs.coarse_180.outputs.checkpoint_artifact }}
+  coarse_240:
+    needs: coarse_210
+    if: ${{ !cancelled() && needs.coarse_210.result == 'success' && needs.coarse_210.outputs.complete != 'true' }}
+    uses: ./.github/workflows/openfoam-kg-dimensional-grid-stage.yml
+    with:
+      level: coarse
+      end: 240
+      previous_artifact: ${{ needs.coarse_210.outputs.checkpoint_artifact }}
+  coarse_270:
+    needs: coarse_240
+    if: ${{ !cancelled() && needs.coarse_240.result == 'success' && needs.coarse_240.outputs.complete != 'true' }}
+    uses: ./.github/workflows/openfoam-kg-dimensional-grid-stage.yml
+    with:
+      level: coarse
+      end: 270
+      previous_artifact: ${{ needs.coarse_240.outputs.checkpoint_artifact }}
+  coarse_300:
+    needs: coarse_270
+    if: ${{ !cancelled() && needs.coarse_270.result == 'success' && needs.coarse_270.outputs.complete != 'true' }}
+    uses: ./.github/workflows/openfoam-kg-dimensional-grid-stage.yml
+    with:
+      level: coarse
+      end: 300
+      previous_artifact: ${{ needs.coarse_270.outputs.checkpoint_artifact }}
+  coarse_330:
+    needs: coarse_300
+    if: ${{ !cancelled() && needs.coarse_300.result == 'success' && needs.coarse_300.outputs.complete != 'true' }}
+    uses: ./.github/workflows/openfoam-kg-dimensional-grid-stage.yml
+    with:
+      level: coarse
+      end: 330
+      previous_artifact: ${{ needs.coarse_300.outputs.checkpoint_artifact }}
+  coarse_360:
+    needs: coarse_330
+    if: ${{ !cancelled() && needs.coarse_330.result == 'success' && needs.coarse_330.outputs.complete != 'true' }}
+    uses: ./.github/workflows/openfoam-kg-dimensional-grid-stage.yml
+    with:
+      level: coarse
+      end: 360
+      previous_artifact: ${{ needs.coarse_330.outputs.checkpoint_artifact }}
+  coarse_390:
+    needs: coarse_360
+    if: ${{ !cancelled() && needs.coarse_360.result == 'success' && needs.coarse_360.outputs.complete != 'true' }}
+    uses: ./.github/workflows/openfoam-kg-dimensional-grid-stage.yml
+    with:
+      level: coarse
+      end: 390
+      previous_artifact: ${{ needs.coarse_360.outputs.checkpoint_artifact }}
+  coarse_420:
+    needs: coarse_390
+    if: ${{ !cancelled() && needs.coarse_390.result == 'success' && needs.coarse_390.outputs.complete != 'true' }}
+    uses: ./.github/workflows/openfoam-kg-dimensional-grid-stage.yml
+    with:
+      level: coarse
+      end: 420
+      previous_artifact: ${{ needs.coarse_390.outputs.checkpoint_artifact }}
+  coarse_450:
+    needs: coarse_420
+    if: ${{ !cancelled() && needs.coarse_420.result == 'success' && needs.coarse_420.outputs.complete != 'true' }}
+    uses: ./.github/workflows/openfoam-kg-dimensional-grid-stage.yml
+    with:
+      level: coarse
+      end: 450
+      previous_artifact: ${{ needs.coarse_420.outputs.checkpoint_artifact }}
+  coarse_480:
+    needs: coarse_450
+    if: ${{ !cancelled() && needs.coarse_450.result == 'success' && needs.coarse_450.outputs.complete != 'true' }}
+    uses: ./.github/workflows/openfoam-kg-dimensional-grid-stage.yml
+    with:
+      level: coarse
+      end: 480
+      previous_artifact: ${{ needs.coarse_450.outputs.checkpoint_artifact }}
+  coarse_510:
+    needs: coarse_480
+    if: ${{ !cancelled() && needs.coarse_480.result == 'success' && needs.coarse_480.outputs.complete != 'true' }}
+    uses: ./.github/workflows/openfoam-kg-dimensional-grid-stage.yml
+    with:
+      level: coarse
+      end: 510
+      previous_artifact: ${{ needs.coarse_480.outputs.checkpoint_artifact }}
+  fine_030:
+    needs: prepare
+    uses: ./.github/workflows/openfoam-kg-dimensional-grid-stage.yml
+    with:
+      level: fine
+      end: 30
+  fine_060:
+    needs: fine_030
+    if: ${{ !cancelled() && needs.fine_030.result == 'success' && needs.fine_030.outputs.complete != 'true' }}
+    uses: ./.github/workflows/openfoam-kg-dimensional-grid-stage.yml
+    with:
+      level: fine
+      end: 60
+      previous_artifact: ${{ needs.fine_030.outputs.checkpoint_artifact }}
+  fine_090:
+    needs: fine_060
+    if: ${{ !cancelled() && needs.fine_060.result == 'success' && needs.fine_060.outputs.complete != 'true' }}
+    uses: ./.github/workflows/openfoam-kg-dimensional-grid-stage.yml
+    with:
+      level: fine
+      end: 90
+      previous_artifact: ${{ needs.fine_060.outputs.checkpoint_artifact }}
+  fine_120:
+    needs: fine_090
+    if: ${{ !cancelled() && needs.fine_090.result == 'success' && needs.fine_090.outputs.complete != 'true' }}
+    uses: ./.github/workflows/openfoam-kg-dimensional-grid-stage.yml
+    with:
+      level: fine
+      end: 120
+      previous_artifact: ${{ needs.fine_090.outputs.checkpoint_artifact }}
+  fine_150:
+    needs: fine_120
+    if: ${{ !cancelled() && needs.fine_120.result == 'success' && needs.fine_120.outputs.complete != 'true' }}
+    uses: ./.github/workflows/openfoam-kg-dimensional-grid-stage.yml
+    with:
+      level: fine
+      end: 150
+      previous_artifact: ${{ needs.fine_120.outputs.checkpoint_artifact }}
+  fine_180:
+    needs: fine_150
+    if: ${{ !cancelled() && needs.fine_150.result == 'success' && needs.fine_150.outputs.complete != 'true' }}
+    uses: ./.github/workflows/openfoam-kg-dimensional-grid-stage.yml
+    with:
+      level: fine
+      end: 180
+      previous_artifact: ${{ needs.fine_150.outputs.checkpoint_artifact }}
+  fine_210:
+    needs: fine_180
+    if: ${{ !cancelled() && needs.fine_180.result == 'success' && needs.fine_180.outputs.complete != 'true' }}
+    uses: ./.github/workflows/openfoam-kg-dimensional-grid-stage.yml
+    with:
+      level: fine
+      end: 210
+      previous_artifact: ${{ needs.fine_180.outputs.checkpoint_artifact }}
+  fine_240:
+    needs: fine_210
+    if: ${{ !cancelled() && needs.fine_210.result == 'success' && needs.fine_210.outputs.complete != 'true' }}
+    uses: ./.github/workflows/openfoam-kg-dimensional-grid-stage.yml
+    with:
+      level: fine
+      end: 240
+      previous_artifact: ${{ needs.fine_210.outputs.checkpoint_artifact }}
+  fine_270:
+    needs: fine_240
+    if: ${{ !cancelled() && needs.fine_240.result == 'success' && needs.fine_240.outputs.complete != 'true' }}
+    uses: ./.github/workflows/openfoam-kg-dimensional-grid-stage.yml
+    with:
+      level: fine
+      end: 270
+      previous_artifact: ${{ needs.fine_240.outputs.checkpoint_artifact }}
+  fine_300:
+    needs: fine_270
+    if: ${{ !cancelled() && needs.fine_270.result == 'success' && needs.fine_270.outputs.complete != 'true' }}
+    uses: ./.github/workflows/openfoam-kg-dimensional-grid-stage.yml
+    with:
+      level: fine
+      end: 300
+      previous_artifact: ${{ needs.fine_270.outputs.checkpoint_artifact }}
+  fine_330:
+    needs: fine_300
+    if: ${{ !cancelled() && needs.fine_300.result == 'success' && needs.fine_300.outputs.complete != 'true' }}
+    uses: ./.github/workflows/openfoam-kg-dimensional-grid-stage.yml
+    with:
+      level: fine
+      end: 330
+      previous_artifact: ${{ needs.fine_300.outputs.checkpoint_artifact }}
+  fine_360:
+    needs: fine_330
+    if: ${{ !cancelled() && needs.fine_330.result == 'success' && needs.fine_330.outputs.complete != 'true' }}
+    uses: ./.github/workflows/openfoam-kg-dimensional-grid-stage.yml
+    with:
+      level: fine
+      end: 360
+      previous_artifact: ${{ needs.fine_330.outputs.checkpoint_artifact }}
+  fine_390:
+    needs: fine_360
+    if: ${{ !cancelled() && needs.fine_360.result == 'success' && needs.fine_360.outputs.complete != 'true' }}
+    uses: ./.github/workflows/openfoam-kg-dimensional-grid-stage.yml
+    with:
+      level: fine
+      end: 390
+      previous_artifact: ${{ needs.fine_360.outputs.checkpoint_artifact }}
+  fine_420:
+    needs: fine_390
+    if: ${{ !cancelled() && needs.fine_390.result == 'success' && needs.fine_390.outputs.complete != 'true' }}
+    uses: ./.github/workflows/openfoam-kg-dimensional-grid-stage.yml
+    with:
+      level: fine
+      end: 420
+      previous_artifact: ${{ needs.fine_390.outputs.checkpoint_artifact }}
+  fine_450:
+    needs: fine_420
+    if: ${{ !cancelled() && needs.fine_420.result == 'success' && needs.fine_420.outputs.complete != 'true' }}
+    uses: ./.github/workflows/openfoam-kg-dimensional-grid-stage.yml
+    with:
+      level: fine
+      end: 450
+      previous_artifact: ${{ needs.fine_420.outputs.checkpoint_artifact }}
+  fine_480:
+    needs: fine_450
+    if: ${{ !cancelled() && needs.fine_450.result == 'success' && needs.fine_450.outputs.complete != 'true' }}
+    uses: ./.github/workflows/openfoam-kg-dimensional-grid-stage.yml
+    with:
+      level: fine
+      end: 480
+      previous_artifact: ${{ needs.fine_450.outputs.checkpoint_artifact }}
+  fine_510:
+    needs: fine_480
+    if: ${{ !cancelled() && needs.fine_480.result == 'success' && needs.fine_480.outputs.complete != 'true' }}
+    uses: ./.github/workflows/openfoam-kg-dimensional-grid-stage.yml
+    with:
+      level: fine
+      end: 510
+      previous_artifact: ${{ needs.fine_480.outputs.checkpoint_artifact }}
+  summarize:
+    if: always()
+    needs:
+      - prepare
+      - coarse_030
+      - coarse_060
+      - coarse_090
+      - coarse_120
+      - coarse_150
+      - coarse_180
+      - coarse_210
+      - coarse_240
+      - coarse_270
+      - coarse_300
+      - coarse_330
+      - coarse_360
+      - coarse_390
+      - coarse_420
+      - coarse_450
+      - coarse_480
+      - coarse_510
+      - fine_030
+      - fine_060
+      - fine_090
+      - fine_120
+      - fine_150
+      - fine_180
+      - fine_210
+      - fine_240
+      - fine_270
+      - fine_300
+      - fine_330
+      - fine_360
+      - fine_390
+      - fine_420
+      - fine_450
+      - fine_480
+      - fine_510
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      UPSTREAM_JOBS: ${{ toJSON(needs) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 triangle==20250106
+      - name: Record execution status even when a numerical stage failed
+        if: always()
+        run: |
+          python - <<'PYTHON'
+          import json,os
+          from pathlib import Path
+          Path('upstream-jobs.json').write_text(json.dumps(json.loads(os.environ['UPSTREAM_JOBS']),indent=2)+'\n')
+          Path('reports').mkdir(exist_ok=True)
+          PYTHON
+      - name: Retrieve numeric reports from this workflow run
+        if: always()
+        uses: actions/download-artifact@v4
+        with:
+          pattern: kg-dimensional-report-*
+          path: reports
+      # Retry failed jobs retains outputs of successful jobs from earlier
+      # attempts. Keep exactly those reports referenced by the current needs
+      # graph, including retained outputs; never select a stale attempt by date.
+      - name: Select the exact reports named by upstream jobs
+        if: always()
+        run: |
+          python - <<'PYTHON'
+          import json,shutil
+          from pathlib import Path
+          jobs=json.loads(Path('upstream-jobs.json').read_text())
+          selected={j.get('outputs',{}).get('report_artifact') for j in jobs.values()}
+          for path in Path('reports').iterdir():
+              if path.is_dir() and path.name not in selected:
+                  shutil.rmtree(path)
+          PYTHON
+      - name: Assess available grids and explicitly report incomplete evidence
+        if: always()
+        run: python femm/openfoam_kg_dimensional_grid.py summarize --baseline docs/experiments/kg-stationary-time-48159205174/result.json --root reports --upstream upstream-jobs.json --out summary
+      - name: Preserve execution status alongside the physical assessment
+        if: always()
+        run: |
+          mkdir -p summary
+          if [ -f upstream-jobs.json ]; then
+            cp upstream-jobs.json summary/upstream-jobs.json
+          fi
+          if [ -f summary/REPORT.md ]; then
+            cat summary/REPORT.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kg-dimensional-grid-summary-a${{ github.run_attempt }}
+          path: summary/
+          if-no-files-found: warn
+          retention-days: 30
