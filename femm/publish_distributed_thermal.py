@@ -13,7 +13,8 @@ import coupled_thermal_field_study as ct
 import thermal_field_study as tf
 import geometry_study as gs
 
-KNOWN={"circular-indoor","four-angles-triangle","circular-custom"}
+LEGACY={"circular-indoor","four-angles-triangle","circular-custom"}
+KNOWN=LEGACY|{"circular-mixed","four-angles-mixed"}
 NAME="IPB user-defined distributed thermal field"
 INDEX_SCHEMA="ipb-distributed-thermal-index-v1"
 PUBLICATION_SCHEMA="ipb-distributed-thermal-publication-v1"
@@ -29,7 +30,7 @@ def check_run(run,repo):
 def expected_cases(run,source):
     folder=source/"inputs"
     names={p.stem for p in folder.glob("*.json")}
-    assert names==KNOWN or names=={"user"} and run["event"]=="workflow_dispatch","Unexpected input artifact set"
+    assert names in (LEGACY,KNOWN) or names=={"user"} and run["event"]=="workflow_dispatch","Unexpected input artifact set"
     return sorted(names)
 
 def compare(a,b):

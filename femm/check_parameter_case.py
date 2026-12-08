@@ -89,6 +89,29 @@ def summarize(root):
     print(f"\nCurrent doubled at fixed geometry/material: max regional I^2 loss error {100*loss_error:.6g}%; field scaling error {100*field_error:.6g}% of peak.")
     print("Single-mesh regression; no certification, CFD or thermal validation for arbitrary geometry.")
     assert loss_error<.01 and field_error<.01, "Current scaling failed"
+    if "small-bonded-explicit-same" in results:
+        # Metadata and explicit duplication of the material law cannot change
+        # the physical field. The only other change is the shell's law.
+        legacy=read(root/"parameter-small-bonded-5ka"/"ipb_result.json")
+        equal=read(root/"parameter-small-bonded-explicit-same"/"ipb_result.json")
+        mixed=read(root/"parameter-small-bonded-mixed-shell"/"ipb_result.json")
+        assert legacy["job"]["geometry"]==equal["job"]["geometry"]==mixed["job"]["geometry"]
+        assert legacy["job"]["electrical"]==equal["job"]["electrical"]==mixed["job"]["electrical"]
+        for kind in ("main","shell"):
+            for p in "ABC":
+                assert phase_resistivity(legacy["job"]["materials"],kind,p)==phase_resistivity(equal["job"]["materials"],kind,p)
+                if kind=="main":assert phase_resistivity(mixed["job"]["materials"],kind,p)==phase_resistivity(legacy["job"]["materials"],kind,p)
+                else:assert phase_resistivity(mixed["job"]["materials"],kind,p)!=phase_resistivity(legacy["job"]["materials"],kind,p)
+        same_loss=max(abs(y["P_W_per_m"]-x["P_W_per_m"])/max(1,x["P_W_per_m"]) for x,y in zip(legacy["result"]["regions"],equal["result"]["regions"]))
+        assert legacy["field"]["bounds_m"]==equal["field"]["bounds_m"]==mixed["field"]["bounds_m"]
+        same_field=max(abs(x-y) for x,y in zip(legacy["field"]["values"],equal["field"]["values"]))/max(legacy["field"]["values"])
+        shell_change=max(abs(y["P_W_per_m"]-x["P_W_per_m"])/max(1,x["P_W_per_m"]) for x,y in zip(legacy["result"]["regions"],mixed["result"]["regions"]) if x["region"]=="shell")
+        mixed_field=max(abs(x-y) for x,y in zip(legacy["field"]["values"],mixed["field"]["values"]))/max(legacy["field"]["values"])
+        assert same_loss<1e-6 and same_field<1e-6, "Explicit equal material law changed numerical result"
+        assert shell_change>.01 and mixed_field>1e-4, "Independent shell law was not reflected in FEMM solution"
+        print(f"\nExplicit equal laws vs legacy: max loss difference {100*same_loss:.7g}%, peak-normalized field difference {100*same_field:.7g}%.")
+        print(f"Different shell law only: max shell loss change {100*shell_change:.7g}%, peak-normalized field difference {100*mixed_field:.7g}%.")
+        print("These comparisons verify distinct materials in the solver, not the physical suitability of the selected metals.")
 
 if __name__=="__main__":
     p=argparse.ArgumentParser()

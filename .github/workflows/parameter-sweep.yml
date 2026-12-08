@@ -7,6 +7,7 @@ on:
       - '.github/workflows/parameter-sweep.yml'
       - 'femm/parameter_cases/**'
       - 'femm/check_parameter_case.py'
+      - 'femm/material_properties.py'
 permissions:
   contents: read
 jobs:
@@ -17,7 +18,7 @@ jobs:
       fail-fast: false
       max-parallel: 4
       matrix:
-        case: [small-bonded-5ka, small-bonded-10ka, large-isolated-60hz, angles-vertical-copper, angles-triangle-isolated, wide-row-small-shell, custom-centers, coupled-indoor, coupled-outdoor]
+        case: [small-bonded-5ka, small-bonded-10ka, large-isolated-60hz, angles-vertical-copper, angles-triangle-isolated, wide-row-small-shell, custom-centers, coupled-indoor, coupled-outdoor, small-bonded-explicit-same, small-bonded-mixed-shell, coupled-mixed-shell]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

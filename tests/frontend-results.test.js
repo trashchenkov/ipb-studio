@@ -245,3 +245,25 @@ test('distributed job export preserves arbitrary geometry and rejects old couple
  assert.match(e.distributedStatus.textContent,/только для круглого/);
  assert.equal(e.distributedJson.value,'');
 });
+
+test('independent material and density controls restore/export without modifying old jobs',async()=>{
+ const original=JSON.parse(fs.readFileSync('femm/parameter_cases/small-bonded-mixed-shell.json','utf8')),b=fullBrowser();
+ await b.elements.importProject.onchange({target:{files:[{text:async()=>JSON.stringify({schema:'ipb-studio-project-v2',construction:original,results:[]})}],value:'mixed.json'}});
+ const e=b.elements;
+ assert.equal(e.shellMaterialMode.value,'separate');
+ assert.equal(Number(e.shellRho.value),1.724e-8);
+ assert.equal(Number(e.shellAlpha.value),.00393);
+ assert.equal(Number(e.shellDensity.value),8960);
+ e.exportJob.onclick();
+ assert.deepEqual(JSON.parse(b.downloads.at(-1)),original);
+ const ctx=browserRecords(),lua=ctx.luaFromJob(original);
+ const sigma=1/(1.724e-8*(1+.00393*(original.materials.shell_C-20)))/1e6;
+ assert(lua.includes('mi_addmaterial("Al_shell_A",1,1,0,0,'+sigma+')'));
+ const legacy=copy(original);delete legacy.materials.shell_rho20_ohm_m;delete legacy.materials.shell_alpha_per_K;
+ assert.notEqual(ctx.cfgKey(legacy),ctx.cfgKey(original));
+ e.shellMaterialMode.value='shared';
+ e.exportJob.onclick();
+ assert.deepEqual(JSON.parse(b.downloads.at(-1)),legacy);
+ const half=copy(original);delete half.materials.shell_alpha_per_K;
+ assert(ctx.validate(half).length>0);
+});

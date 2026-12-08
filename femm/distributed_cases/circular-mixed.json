@@ -1,0 +1,42 @@
+{
+  "schema": "ipb-distributed-thermal-job-v1",
+  "electromagnetic_job": {
+    "schema": "ipb-femm-job-v1",
+    "geometry": {
+      "conductor_outer_diameter_mm": 523.325,
+      "conductor_wall_mm": 5.995000000000001,
+      "shell_outer_diameter_mm": 824.23,
+      "shell_wall_mm": 3.7730000000000006,
+      "phase_pitch_mm": 949.9600000000002,
+      "display_length_m": 8
+    },
+    "electrical": {
+      "frequency_hz": 50,
+      "phase_current_rms_A": 5000,
+      "mode": "bonded"
+    },
+    "materials": {
+      "rho20_ohm_m": 2.826e-8,
+      "alpha_per_K": 0.00403,
+      "conductor_C": 60,
+      "shell_C": 45,
+      "shell_rho20_ohm_m": 1.724e-8,
+      "shell_alpha_per_K": 0.00393,
+      "conductor_density_kg_m3": 2700,
+      "shell_density_kg_m3": 8960
+    },
+    "solver": {
+      "mesh_mm": 4,
+      "outer_radius_mm": 12000,
+      "software": "FEMM 4.2"
+    }
+  },
+  "thermal": {
+    "ambient_C": 15,
+    "gap_model": "agrawal_circular",
+    "pressure_atm": 1,
+    "h_out_W_m2K": 15,
+    "conductor_k_W_mK": 200,
+    "shell_k_W_mK": 390
+  }
+}

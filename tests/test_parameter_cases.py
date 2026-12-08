@@ -12,7 +12,7 @@ CASES=ROOT/"femm"/"parameter_cases"
 class ParameterCases(unittest.TestCase):
     def test_generate_each_case(self):
         paths=sorted(CASES.glob("*.json"))
-        self.assertEqual(len(paths),9)
+        self.assertEqual(len(paths),12)
         for path in paths:
             with self.subTest(case=path.stem), tempfile.TemporaryDirectory() as d:
                 run=subprocess.run([sys.executable,str(ROOT/"femm"/"generate.py"),

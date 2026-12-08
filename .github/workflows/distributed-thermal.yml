@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       job_json:
-        description: "ipb-distributed-thermal-job-v1 JSON; empty runs three regression cases"
+        description: "ipb-distributed-thermal-job-v1 JSON; empty runs the checked regression cases"
         type: string
         required: false
         default: ""
@@ -11,6 +11,7 @@ on:
     branches: [main]
     paths:
       - 'femm/distributed_thermal.py'
+      - 'femm/material_properties.py'
       - 'femm/distributed_cases/**'
       - 'tests/test_distributed_thermal.py'
       - '.github/workflows/distributed-thermal.yml'

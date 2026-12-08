@@ -12,7 +12,7 @@ class DistributedJobTests(unittest.TestCase):
     def setUp(self):
         self.jobs={p.stem:gs.read(p) for p in (ROOT/"femm"/"distributed_cases").glob("*.json")}
     def test_three_real_jobs_generate(self):
-        self.assertEqual(len(self.jobs),3)
+        self.assertEqual(len(self.jobs),5)
         for name,j in self.jobs.items():
             with self.subTest(name=name):
                 original=copy.deepcopy(j)
