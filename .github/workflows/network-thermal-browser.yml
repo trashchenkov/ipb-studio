@@ -8,11 +8,15 @@ on:
       - 'shell_network_thermal_ui.js'
       - 'tests/browser-network-thermal.cjs'
       - '.github/workflows/network-thermal-browser.yml'
+  workflow_run:
+    workflows: ["IPB return electrothermal technical reports"]
+    types: [completed]
 permissions:
   contents: read
   actions: read
 jobs:
   browser:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.id == 48152414687)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
@@ -49,6 +53,31 @@ jobs:
                   assert hashlib.sha256((src/e["id"]/rel).read_bytes()).hexdigest()==sha
               shutil.copytree(src/e["id"],root/e["id"]);entries.append(e)
           (root/"index.json").write_text(json.dumps(dict(schema=ix["schema"],entries=entries)))
+          PY
+      - name: Add actual ABC + G archives
+        if: github.event_name == 'workflow_run'
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/48152414687" > return-meta.json
+          python - <<'PY'
+          import os,json
+          r=json.load(open("return-meta.json"))
+          assert r["head_sha"]=="10e444e2628c8f8f1ec903f5794e3ab9ec405069" and r["conclusion"]=="success"
+          assert r["head_repository"]["full_name"]==os.environ["GITHUB_REPOSITORY"]
+          PY
+          for name in circular-open-middle angles-one-attachment; do
+            gh run download 48152414687 --repo "$GITHUB_REPOSITORY" --name "return-thermal-report-$name" --dir "fixtures/$name"
+          done
+          python - <<'PY'
+          import json,shutil,pathlib,hashlib
+          root=pathlib.Path("browser-archive");ix=json.loads((root/"index.json").read_text())
+          for name in ("circular-open-middle","angles-one-attachment"):
+              src=pathlib.Path("fixtures",name,"archive-preview")
+              e=json.loads((src/"index.json").read_text())["entries"][0]
+              assert e["kind"]=="femm_return_network_thermal" and e["case"]==name and e["run_id"]==48146505795
+              for rel,sha in e["files_sha256"].items():assert hashlib.sha256((src/e["id"]/rel).read_bytes()).hexdigest()==sha
+              shutil.copytree(src/e["id"],root/e["id"]);ix["entries"].append(e)
+          (root/"index.json").write_text(json.dumps(ix))
           PY
       - run: npm install --no-save playwright@1.56.1
       - run: npx playwright install --with-deps chromium

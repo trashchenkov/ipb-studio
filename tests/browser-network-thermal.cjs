@@ -11,13 +11,18 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
   assert.equal(await page.locator('#ntSections tbody tr').count(),e.section_count);assert.equal(await page.locator('#ntHistory tbody tr').count(),e.iterations);
   for(let k=1;k<=e.section_count;k++){
    await page.locator('#ntSection').selectOption(String(k));await page.waitForFunction(n=>document.getElementById('ntFieldStatus').textContent==='Участок '+n+' — файлы проверены.',k);
-   assert.equal(await page.locator('#ntRegions tbody tr').count(),6);
-   await page.waitForFunction(()=>[...document.querySelectorAll('#ntFields img')].every(x=>x.complete&&x.naturalWidth>0));
+   assert.equal(await page.locator('#ntRegions tbody tr').count(),e.kind==='femm_return_network_thermal'?7:6);
+   assert.equal(await page.locator('#ntReturnPanel').isVisible(),e.kind==='femm_return_network_thermal');
+   await page.waitForFunction(()=>[...document.querySelectorAll('#ntFields img')].filter(x=>x.getClientRects().length).every(x=>x.complete&&x.naturalWidth>0));
    assert((await page.locator('#ntMagnetic').evaluate(c=>c.toDataURL())).length>2000);
   }
   const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Скачать PDF'}).click()]);
   assert.equal(download.suggestedFilename(),'report.pdf');assert.equal((await page.locator('#ntDownloadStatus').textContent()),'SHA-256 файла подтверждён.');
   await page.screenshot({path:path.join(out,e.case+'.png'),fullPage:true});
+  if(e.kind==='femm_return_network_thermal'){
+   const [g]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Численное поле G NPZ'}).click()]);
+   assert.equal(g.suggestedFilename(),'return-field.npz');continue;
+  }
   await page.getByRole('link',{name:'Восстановить задание'}).click();
   await page.waitForFunction(()=>document.getElementById('restoreCalculationStatus').textContent.includes('восстановлено'));
   assert.deepEqual(JSON.parse(await page.locator('#githubJobJson').inputValue()),JSON.parse(fs.readFileSync(path.join(archive,e.id,'request.json'))));
