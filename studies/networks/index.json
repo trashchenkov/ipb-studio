@@ -2,6 +2,48 @@
   "schema": "ipb-network-index-v1",
   "entries": [
     {
+      "id": "run-48116569311/angles-all-stations",
+      "path": "run-48116569311/angles-all-stations/result.json",
+      "run_id": 48116569311,
+      "case": "angles-all-stations",
+      "kind": "return",
+      "status": "validated",
+      "source_commit_sha": "0661ecae07d343e5fcbefbbd486dddfbcf0558ac",
+      "created_at": "2026-12-08T17:17:59Z",
+      "result_sha256": "7bf5d7cb91dd0ccb6b8e2f6aa6c9964076c87f179dc654d42696e872f5c42ee0",
+      "section_count": 3,
+      "length_m": 100,
+      "total_losses_W": 72295.57948310851
+    },
+    {
+      "id": "run-48116569311/angles-one-attachment",
+      "path": "run-48116569311/angles-one-attachment/result.json",
+      "run_id": 48116569311,
+      "case": "angles-one-attachment",
+      "kind": "return",
+      "status": "validated",
+      "source_commit_sha": "0661ecae07d343e5fcbefbbd486dddfbcf0558ac",
+      "created_at": "2026-12-08T17:17:59Z",
+      "result_sha256": "2b6bff337455863f5aa6f2562aa2ecfc72ebe037617b28be1d754808bf7ee29b",
+      "section_count": 3,
+      "length_m": 100,
+      "total_losses_W": 72302.40703032495
+    },
+    {
+      "id": "run-48116569311/circular-open-middle",
+      "path": "run-48116569311/circular-open-middle/result.json",
+      "run_id": 48116569311,
+      "case": "circular-open-middle",
+      "kind": "return",
+      "status": "validated",
+      "source_commit_sha": "0661ecae07d343e5fcbefbbd486dddfbcf0558ac",
+      "created_at": "2026-12-08T17:17:59Z",
+      "result_sha256": "cf4e77dfc52f4a9f6f79e6f0d3a1f81fe57c32fc8958237eb53fac2ff47351f6",
+      "section_count": 2,
+      "length_m": 100,
+      "total_losses_W": 90539.76039067813
+    },
+    {
       "id": "run-48099657187/angles-all-stations",
       "path": "run-48099657187/angles-all-stations/result.json",
       "run_id": 48099657187,
