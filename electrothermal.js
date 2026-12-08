@@ -83,6 +83,53 @@ function temperaturesFromJob(job){
   Object.fromEntries(PHASES.map(ph=>[ph,{conductor_C:m.conductor_C,shell_C:m.shell_C}])):m.phase_temperatures_C;
  return checkedTemperatures(values);
 }
+// Same material contract as femm/material_properties.py. Retain the old JSON
+// when the enclosure shares the conductor law; never silently accept half a pair.
+const SHELL_KEYS=['shell_rho20_ohm_m','shell_alpha_per_K'];
+const DENSITY_KEYS=['conductor_density_kg_m3','shell_density_kg_m3'];
+function materialLaw(m,kind){
+ invariant(object(m)&&['main','shell'].includes(kind),'Unknown metal region or missing materials');
+ const a=own(m,SHELL_KEYS[0]),b=own(m,SHELL_KEYS[1]);
+ invariant(a===b,'Specify both shell_rho20_ohm_m and shell_alpha_per_K or neither');
+ const [rk,ak]=kind==='shell'&&a?SHELL_KEYS:['rho20_ohm_m','alpha_per_K'];
+ const rho=m[rk],alpha=m[ak];finite(rho,rk);finite(alpha,ak);
+ invariant(rho>0&&alpha>=0,'Invalid electrical resistivity parameters: '+kind);
+ return {rho,alpha};
+}
+function resistivityAt(m,kind,temp){
+ const {rho,alpha}=materialLaw(m,kind);finite(temp,'metal temperature');
+ const value=rho*(1+alpha*(temp-20));
+ invariant(temp>-273.15&&Number.isFinite(value)&&value>0&&Number.isFinite(1/value/1e6)&&1/value/1e6>0,
+   'Non-positive or invalid resistivity: '+kind);
+ return value;
+}
+function validateMaterials(m){
+ for(const [kind,key] of [['main','conductor_C'],['shell','shell_C']])resistivityAt(m,kind,m[key]);
+ for(const key of DENSITY_KEYS)if(own(m,key)){finite(m[key],key);invariant(m[key]>0,'Density must be positive: '+key);}
+ if(own(m,'phase_temperatures_C')){
+  const t=m.phase_temperatures_C;
+  invariant(object(t)&&Object.keys(t).length===3&&PHASES.every(ph=>own(t,ph)),'Invalid phase_temperatures_C');
+  for(const ph of PHASES){
+   invariant(object(t[ph])&&Object.keys(t[ph]).length===2&&TEMPERATURE_KEYS.every(k=>own(t[ph],k)),'Invalid phase temperatures: '+ph);
+   for(const [kind,key] of [['main','conductor_C'],['shell','shell_C']])resistivityAt(m,kind,t[ph][key]);
+  }
+ }
+ return m;
+}
+function conductivityMSm(m,kind,temperature){return 1/resistivityAt(m,kind,temperature)/1e6;}
+function materialsFromControls(doc,base={}){
+ const get=id=>doc.getElementById(id);
+ const number=id=>get(id).value.trim()===''?NaN:Number(get(id).value);
+ const m={...copy(base),rho20_ohm_m:number('rho'),alpha_per_K:number('alphaT'),conductor_C:number('tCond'),shell_C:number('tShell')};
+ for(const k of [...SHELL_KEYS,...DENSITY_KEYS])delete m[k];
+ if(get('shellMaterialMode').value==='separate'){
+  m.shell_rho20_ohm_m=number('shellRho');m.shell_alpha_per_K=number('shellAlpha');
+ }
+ for(const [key,id] of [[DENSITY_KEYS[0],'conductorDensity'],[DENSITY_KEYS[1],'shellDensity']]){
+  if(get(id).value.trim()!=='')m[key]=number(id);
+ }
+ return m;
+}
 function heatInput(job,settings){
  const g=job.geometry;
  return {...settings,conductor_d_mm:g.conductor_outer_diameter_mm,
@@ -101,14 +148,10 @@ function validateJob(job){
  const settings=normalizeSettings(job.thermal),temps=temperaturesFromJob(job);
  const m=job.materials,g=job.geometry;
  invariant((g.conductor_shape===undefined||g.conductor_shape==='circular')&&!own(g,'phase_centers_mm'),'Custom geometry requires an electromagnetic-only job');
- finite(m.rho20_ohm_m,'rho20_ohm_m');finite(m.alpha_per_K,'alpha_per_K');
+ validateMaterials(m);
  for(const key of TEMPERATURE_KEYS){
-  finite(m[key],'materials.'+key);
   invariant(m[key]>-273.15&&m[key]<=MAX_TEMPERATURE_C,'Scalar material temperature outside (-273.15,200] C: '+key);
  }
- invariant(m.rho20_ohm_m>0&&m.alpha_per_K>=0,'Invalid electrical resistivity parameters');
- for(const ph of PHASES)for(const key of TEMPERATURE_KEYS)
-  invariant(1+m.alpha_per_K*(temps[ph][key]-20)>0,'Non-positive resistivity at '+ph+'.'+key);
  finite(g.conductor_wall_mm,'conductor_wall_mm');finite(g.phase_pitch_mm,'phase_pitch_mm');
  invariant(g.conductor_wall_mm>0&&2*g.conductor_wall_mm<g.conductor_outer_diameter_mm,'Invalid conductor wall');
  invariant(g.phase_pitch_mm>g.shell_outer_diameter_mm,'Overlapping shells');
@@ -280,5 +323,5 @@ function validateResult(result){
  return meta;
 }
 return {DEFAULT_SETTINGS,ENVIRONMENT_DEFAULTS,MAX_TEMPERATURE_C,LOSS_REFERENCE_FLOOR_W_PER_M,
- normalizeSettings,temperaturesFromJob,validateJob,solve,validateResult};
+ normalizeSettings,temperaturesFromJob,materialLaw,resistivityAt,validateMaterials,conductivityMSm,materialsFromControls,validateJob,solve,validateResult};
 });

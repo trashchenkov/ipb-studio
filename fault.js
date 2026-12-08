@@ -228,7 +228,7 @@ function buildFaultFemmJob(scenario,section,amps,phi,ctype){
  if(Math.hypot(net.re,net.im)>Math.max(amps,1)*.00001)throw Error('Некорректный баланс фазных токов');
  elec.fault_phasors_rms_A=phasors;
  const job={schema:'ipb-femm-job-v1',geometry:geom,electrical:elec,
-  materials:{rho20_ohm_m:num('rho'),alpha_per_K:num('alphaT'),conductor_C:num('tCond'),shell_C:num('tShell')},
+  materials:window.IPBElectrothermal.validateMaterials(materialsFromInputs()),
   solver:{mesh_mm:num('meshMM'),outer_radius_mm:num('boundMM'),software:'FEMM 4.2'},
   fault_case:{type:'harmonic_section',scenario,section,source:'IPB Studio fault calculator',
     note:'One-frequency complex RMS phase currents; no DC offset, no fault thermal transient; force: DC plus complex 2f FEMM Lorentz integrals'}};

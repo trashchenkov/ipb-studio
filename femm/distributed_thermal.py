@@ -16,6 +16,7 @@ import geometry_study as gs
 import thermal_field_study as tf
 import gap_radiation as rad
 from geometry import number, phase_centers, four_angles, required_outer_radius
+from material_properties import OPTIONAL_KEYS, material_law, validate_materials
 
 SCHEMA="ipb-distributed-thermal-job-v1"
 DEFAULTS={
@@ -67,8 +68,11 @@ def validate(request):
     keys(e,("mode","frequency_hz","phase_current_rms_A"))
     if e["mode"] not in ("bonded","isolated"):raise ValueError("Only bonded/isolated nominal shell circuits supported")
     val(e,"frequency_hz",0,1000,inclusive=False);val(e,"phase_current_rms_A",0,200000,inclusive=False)
-    keys(m,("rho20_ohm_m","alpha_per_K","conductor_C","shell_C"),("phase_temperatures_C",))
-    val(m,"rho20_ohm_m",0,.001,inclusive=False);val(m,"alpha_per_K",0,.1)
+    keys(m,("rho20_ohm_m","alpha_per_K","conductor_C","shell_C"),("phase_temperatures_C",)+OPTIONAL_KEYS)
+    validate_materials(m)
+    for kind in ("main","shell"):
+        rho,alpha=material_law(m,kind)
+        if not (0<rho<.001 and 0<=alpha<=.1):raise ValueError("Material law outside distributed thermal domain")
     keys(s,("mesh_mm","outer_radius_mm","software"),("external_air_mesh_mm",))
     val(s,"mesh_mm",0,10,inclusive=False);val(s,"outer_radius_mm",0,1000000,inclusive=False)
     if s["software"]!="FEMM 4.2":raise ValueError("Only FEMM 4.2 supported")
@@ -76,15 +80,13 @@ def validate(request):
     if s["outer_radius_mm"]<=required_outer_radius(c,r,g["phase_pitch_mm"]):
         raise ValueError("Outer boundary too close to geometry or field grid")
     for k in ("conductor_C","shell_C"):
-        v=val(m,k,-273.15,LIMIT,inclusive=False)
-        if 1+m["alpha_per_K"]*(v-20)<=0:raise ValueError("Nonpositive material resistivity")
+        val(m,k,-273.15,LIMIT,inclusive=False)
     initial=copy.deepcopy(m.get("phase_temperatures_C",{p:{k:m[k] for k in ("conductor_C","shell_C")} for p in PHASES}))
     keys(initial,tuple(PHASES))
     for p in PHASES:
         keys(initial[p],("conductor_C","shell_C"))
         for k in initial[p]:
-            v=val(initial[p],k,-273.15,LIMIT,inclusive=False)
-            if 1+m["alpha_per_K"]*(v-20)<=0:raise ValueError("Nonpositive material resistivity")
+            val(initial[p],k,-273.15,LIMIT,inclusive=False)
     keys(request["thermal"],(),tuple(DEFAULTS))
     t={**DEFAULTS,**request["thermal"]}
     val(t,"ambient_C",-100,150)

@@ -4,6 +4,7 @@ import argparse, json, math
 from pathlib import Path
 from geometry import phase_centers, four_angles, field_extents, required_outer_radius, exterior_air_label_y
 from shell_currents import prescribed_currents, return_config, RETURN_MODES
+from material_properties import validate_materials, conductivity_ms_m
 
 p=argparse.ArgumentParser()
 p.add_argument("--job",required=True,type=Path)
@@ -47,29 +48,10 @@ def finite_number(value, name):
         raise ValueError(f"{name} must be a finite number")
     return float(value)
 
-rho=finite_number(m["rho20_ohm_m"], "rho20_ohm_m")
-alpha=finite_number(m["alpha_per_K"], "alpha_per_K")
-assert rho>0 and alpha>=0
-phase_temperatures=m.get("phase_temperatures_C")
-if phase_temperatures is not None:
-    if not isinstance(phase_temperatures, dict) or set(phase_temperatures) != set("ABC"):
-        raise ValueError("phase_temperatures_C must contain exactly A, B and C")
-conductivities={}
-for phase in "ABC":
-    temperatures=m if phase_temperatures is None else phase_temperatures[phase]
-    if not isinstance(temperatures, dict) or any(k not in temperatures for k in ("conductor_C", "shell_C")):
-        raise ValueError(f"Missing conductor_C or shell_C for phase {phase}")
-    conductivities[phase]={}
-    for name, key in (("Conductor", "conductor_C"), ("Shell", "shell_C")):
-        temperature=finite_number(temperatures[key], f"{phase}.{key}")
-        factor=1+alpha*(temperature-20)
-        if temperature<=-273.15 or factor<=0:
-            raise ValueError(f"Non-physical temperature or resistivity for {phase}.{key}")
-        # FEMM accepts conductivity in MS/m; the material law uses ohm metres.
-        conductivity=1e-6/(rho*factor)
-        if not math.isfinite(conductivity) or conductivity<=0:
-            raise ValueError(f"Invalid conductivity for {phase}.{key}")
-        conductivities[phase][name]=conductivity
+validate_materials(m)
+# Separate material law for each metal type, evaluated at the six temperatures.
+conductivities={phase:{"Conductor":conductivity_ms_m(m,"main",phase),
+                       "Shell":conductivity_ms_m(m,"shell",phase)} for phase in "ABC"}
 freq=float(e["frequency_hz"]); rms=float(e["phase_current_rms_A"])
 phasors=e.get("fault_phasors_rms_A")
 if phasors is not None:

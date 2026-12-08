@@ -36,6 +36,7 @@ from reportlab.platypus import (
 from reportlab.graphics.shapes import Drawing, Line, String, Rect
 
 from geometry import phase_centers, four_angles
+from material_properties import mass_per_m, validate_materials
 
 SITE="https://trashchenkov.github.io/ipb-studio/"
 REPO="https://github.com/trashchenkov/ipb-studio"
@@ -130,6 +131,7 @@ def prepare_femm(obj,entry):
             p["status"]=="validated" and p["workflow_run_id"]==entry["run_id"],"Unverified FEMM result")
     require(j["electrical"]["mode"]==entry["mode"]==r["mode"] and
             close(j["solver"]["mesh_mm"],entry["mesh_mm"]),"FEMM index mismatch")
+    validate_materials(j["materials"])
     rows=check_regions(r["regions"],"P_W_per_m")
     peak=check_field(obj["field"]) if obj.get("field") else None
     t=r.get("thermal")
@@ -299,8 +301,12 @@ def shell_scheme(mode):
     return d
 
 LABELS={
-"rho20_ohm_m":"Удельное сопротивление при 20 °C, Ом·м",
-"alpha_per_K":"Температурный коэффициент сопротивления, 1/К",
+"rho20_ohm_m":"Проводник: удельное сопротивление при 20 °C, Ом·м",
+"alpha_per_K":"Проводник: температурный коэффициент сопротивления, 1/К",
+"shell_rho20_ohm_m":"Оболочка: удельное сопротивление при 20 °C, Ом·м",
+"shell_alpha_per_K":"Оболочка: температурный коэффициент сопротивления, 1/К",
+"conductor_density_kg_m3":"Плотность проводника, кг/м³",
+"shell_density_kg_m3":"Плотность оболочки, кг/м³",
 "conductor_C":"Температура проводника, °C",
 "shell_C":"Температура оболочки, °C",
 "phase_temperatures_C":"Температуры областей по фазам",
@@ -360,6 +366,7 @@ def render_report(data,source,source_path,out,run,case,generator_sha):
     j=data["job"];g=j["geometry"];d=geometry_data(g);e=j["electrical"]
     r=data["rows"];key=data["loss_key"];t=data["thermal"];dist=data["kind"]=="distributed"
     total=sum(x[key] for x in r)
+    masses=mass_per_m(j["materials"],d["main_area"],d["shell_area"])
     ident=str(run)+(" / "+case if case else "")
     story=[]
     def p(s,kind="p"):story.append(para(s,S[kind]))
@@ -396,6 +403,7 @@ def render_report(data,source,source_path,out,run,case,generator_sha):
              ("Суммарные электрические потери, Вт/м",num(total)),
              ("Из них в проводниках, Вт/м",num(sum(x[key] for x in r if x["region"]=="main"))),
              ("Из них в оболочках, Вт/м",num(sum(x[key] for x in r if x["region"]=="shell")))]
+    if masses["total"] is not None:summary.append(("Погонная масса металла трёх фаз, кг/м",num(masses["total"])))
     if dist:
         summary.extend([("Максимум температуры проводника по полю, °C",num(max(x["max_C"] for x in r if x["region"]=="main"))),
                         ("Максимум температуры оболочки по полю, °C",num(max(x["max_C"] for x in r if x["region"]=="shell"))),
@@ -428,7 +436,12 @@ def render_report(data,source,source_path,out,run,case,generator_sha):
                 ("Объём металла трёх фаз на 1 м длины, м³/м",num(3*(d["main_area"]+d["shell_area"])*1e-6,7))])
     pair(dim)
     tab(["Фаза","x центра, мм","y центра, мм"],[[ph,num(x),num(y)] for ph,(x,y) in zip(PHASES,d["centers"])])
-    p("Погонная масса не вычислена: плотность металла отсутствует в контракте исходных данных. Длина отображения не используется для пересчёта потерь и сил на весь участок.","small")
+    sub("Ведомость металла на метр длины (три фазы)")
+    tab(["Элемент","Объём, м³/м","Масса, кг/м"],[
+        ["Проводники",num(3*d["main_area"]*1e-6,7),num(masses["main"])],
+        ["Оболочки",num(3*d["shell_area"]*1e-6,7),num(masses["shell"])],
+        ["Итого",num(3*(d["main_area"]+d["shell_area"])*1e-6,7),num(masses["total"])]])
+    p("Масса рассчитана по геометрическим площадям и указанным пользователем плотностям; без плотности масса соответствующего элемента неизвестна. Длина отображения не используется для пересчёта потерь и сил на весь участок.","small")
     page()
     heading("2. Электрическая постановка и исходные условия")
     pic(shell_scheme(e["mode"]),"Рис. 2. Идеализированная продольная схема трёх оболочек (без реальных торцевых сопротивлений и грунта).")
@@ -441,6 +454,7 @@ def render_report(data,source,source_path,out,run,case,generator_sha):
     p("Плоская гармоническая магнитная задача FEMM, глубина 1 м; токи в полевом решателе задаются амплитудными комплексами. В таблицах результирующий ток представлен в действующих значениях. Внешняя граница магнитного векторного потенциала A = 0. Электропроводность обновляется по температуре металлических областей.","small")
     sub("Исходные электрические свойства и температуры")
     pair(parameter_rows(data["requested"]["materials"]))
+    p("Электрический закон оболочки "+("задан независимо." if "shell_rho20_ohm_m" in j["materials"] else "совпадает с законом проводника по контракту исходных данных."),"small")
     if j["materials"]!=data["requested"]["materials"]:
         sub("Параметры материала последнего вызова FEMM");pair(parameter_rows(j["materials"]))
     sub("Параметры численного решателя")

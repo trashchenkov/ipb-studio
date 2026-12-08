@@ -66,8 +66,14 @@
 <label class="field">Схема оболочек<select id="runShellMode"><option value="bonded">Соединены на концах (bonded)</option><option value="isolated">Нулевой продольный ток каждой оболочки (isolated)</option></select></label>
 <label class="field">Частота, Гц<input id="freq" type="number" min="1" max="1000" step="1" value="50"></label>
 <label class="field">Действующий ток фазы, А<input id="currentA" type="number" min="1" max="200000" step="100" value="20000"></label>
-<label class="field">Удельное сопротивление Al при 20 °C, Ом·м<input id="rho" type="number" min="1e-9" step="1e-10" value="2.826e-8"></label>
-<label class="field">Температурный коэффициент, 1/К<input id="alphaT" type="number" min="0" step="0.00001" value="0.00403"></label>
+<h3>Электрические свойства металлов</h3>
+<label class="field">Проводник: удельное сопротивление при 20 °C, Ом·м<input id="rho" type="number" min="1e-12" step="any" value="2.826e-8"></label>
+<label class="field">Проводник: температурный коэффициент, 1/К<input id="alphaT" type="number" min="0" step="any" value="0.00403"></label>
+<label class="field">Свойства оболочки<select id="shellMaterialMode"><option value="shared">Те же электрические свойства, что у проводника</option><option value="separate">Задать независимо</option></select></label>
+<div id="shellMaterialFields" hidden><label class="field">Оболочка: удельное сопротивление при 20 °C, Ом·м<input id="shellRho" type="number" min="1e-12" step="any" value="2.826e-8"></label>
+<label class="field">Оболочка: температурный коэффициент, 1/К<input id="shellAlpha" type="number" min="0" step="any" value="0.00403"></label></div>
+<div class="twoCol"><label class="field">Плотность проводника, кг/м³ (необязательно)<input id="conductorDensity" type="number" min="1" step="any" placeholder="Не задана"></label><label class="field">Плотность оболочки, кг/м³ (необязательно)<input id="shellDensity" type="number" min="1" step="any" placeholder="Не задана"></label></div>
+<p class="note">Немагнитные металлы, μr=1; линейный закон ρ(T). Плотности используются для ведомости массы, не для магнитного поля или стационарного нагрева. Адиабатическая оценка КЗ по-прежнему предполагает алюминий.</p>
 <div class="twoCol"><label class="field">Температура проводника, °C<input id="tCond" type="number" value="105"></label><label class="field">Температура оболочки, °C<input id="tShell" type="number" value="95"></label></div>
 <div class="twoCol"><label class="field">Сетка металла, мм<input id="meshMM" type="number" min="0.1" max="20" step="0.1" value="1"></label><label class="field">Радиус внешней границы, мм<input id="boundMM" type="number" min="4000" step="1000" value="12000"></label></div>
 </div><div><div class="card"><h3>Проверка постановки</h3><div id="jobCheck" class="note"></div><p class="insight">На этом сайте формируется задание. Сам FEMM запускается в GitHub Actions после вашего подтверждения в GitHub.</p><div class="controls"><button class="primary" id="exportJob">Скачать задание JSON</button><button id="exportLua">Скачать Lua</button><button id="singlePassJob" hidden type="button">Вернуться к обычному FEMM</button></div><p class="note">Ток в Lua задаётся амплитудой √2 × RMS. Изменение геометрии создаёт новый расчёт, а не перезаписывает старый.</p></div><div class="card"><h3>Добавить полученный результат</h3><label class="field">Результат JSON (после выполнения FEMM)<input type="file" id="importResult" accept=".json,application/json"></label><div id="importStatus" class="statusline">Ни один пользовательский результат ещё не загружен.</div><div id="publishedStatus" class="statusline" aria-live="polite">Загружаются расчёты FEMM из GitHub Actions…</div><p class="note">После успешного расчёта результаты загружаются автоматически; ручной импорт JSON нужен только для локальных расчётов или восстановления архива. Каждый результат содержит исходное задание и связан с его параметрами.</p></div></div></div>
@@ -171,7 +177,8 @@ const copy=x=>JSON.parse(JSON.stringify(x));
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const fmt=(v,d=2)=>Number.isFinite(v)?v.toLocaleString('ru-RU',{maximumFractionDigits:d,minimumFractionDigits:d}):'—';
 let preservedJob={};
-function job(){return {...copy(preservedJob),schema:'ipb-femm-job-v1',geometry:currentGeometry(),electrical:{...defaultElectrical,...copy(preservedJob.electrical||{}),frequency_hz:+$('freq').value,phase_current_rms_A:preservedJob.electrical?.fault_phasors_rms_A?Math.max(...preservedJob.electrical.fault_phasors_rms_A.map(p=>Math.hypot(p.re,p.im))):+$('currentA').value,mode:$('runShellMode').value},materials:{...copy(preservedJob.materials||{}),rho20_ohm_m:+$('rho').value,alpha_per_K:+$('alphaT').value,conductor_C:+$('tCond').value,shell_C:+$('tShell').value},solver:{...defaultSolver,...copy(preservedJob.solver||{}),mesh_mm:+$('meshMM').value,outer_radius_mm:+$('boundMM').value}};}
+function materialsFromInputs(){return window.IPBElectrothermal.materialsFromControls(document,preservedJob.materials||{});}
+function job(){return {...copy(preservedJob),schema:'ipb-femm-job-v1',geometry:currentGeometry(),electrical:{...defaultElectrical,...copy(preservedJob.electrical||{}),frequency_hz:+$('freq').value,phase_current_rms_A:preservedJob.electrical?.fault_phasors_rms_A?Math.max(...preservedJob.electrical.fault_phasors_rms_A.map(p=>Math.hypot(p.re,p.im))):+$('currentA').value,mode:$('runShellMode').value},materials:materialsFromInputs(),solver:{...defaultSolver,...copy(preservedJob.solver||{}),mesh_mm:+$('meshMM').value,outer_radius_mm:+$('boundMM').value}};}
 function canonical(value){if(Array.isArray(value))return value.map(canonical);if(value&&typeof value==='object')return Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])]));return value;}
 function cfgKey(j){const m=copy(j.materials);if(m.phase_temperatures_C){delete m.conductor_C;delete m.shell_C;}return JSON.stringify(canonical({g:IPBGeometry.physical(j.geometry),e:j.electrical,m,s:j.solver,thermal:j.thermal||null,fault_case:j.fault_case||null}));}
 function requestedJob(rec){return rec.requested_job||rec.job;}
@@ -182,8 +189,7 @@ function geometryValidation(g){return IPBGeometry.errors(g);}
 function validate(j){if(!j?.geometry||!j.electrical||!j.materials||!j.solver)return ['Требуются геометрия, электрические параметры, материалы и решатель'];const errs=geometryValidation(j.geometry);const e=j.electrical,m=j.materials,s=j.solver;
  if(!['bonded','isolated'].includes(e.mode))errs.push('Неизвестный режим оболочек');
  if(!(e.frequency_hz>0&&e.phase_current_rms_A>0))errs.push('Частота и ток должны быть положительными');
- if(!(m.rho20_ohm_m>0&&m.alpha_per_K>=0))errs.push('Некорректные параметры материала');
- if(!Number.isFinite(m.conductor_C)||!Number.isFinite(m.shell_C))errs.push('Некорректная температура');
+ try{window.IPBElectrothermal.validateMaterials(m);}catch(error){errs.push(error.message);}
  if(!(s.mesh_mm>0&&s.mesh_mm<=10&&s.outer_radius_mm>Math.max(4000,j.geometry.phase_pitch_mm+j.geometry.shell_outer_diameter_mm)))errs.push('Неверная сетка или внешняя граница');
  if(!errs.length&&(!Number.isFinite(s.outer_radius_mm)||s.outer_radius_mm<=IPBGeometry.requiredOuterRadius(j.geometry)))errs.push('Внешняя граница слишком близка к геометрии или сетке точек поля');
  if(IPBGeometry.custom(j.geometry)&&(j.thermal||j.fault_case||e.fault_phasors_rms_A))errs.push('Для новой геометрии пока доступен только штатный электромагнитный расчёт');
@@ -201,7 +207,7 @@ function exportProject(){download('ipb_studio_project.json',JSON.stringify({sche
 function show(page){activePage=page;for(const p of ['design','calculate','results','compare','studies']){$(p+'Page').classList.toggle('active',p===page);document.querySelector(`[data-page="${p}"]`).classList.toggle('active',p===page);}if(page==='design')renderParametric();if(page==='results')renderResults();if(page==='compare')renderCompare();if(page==='calculate')renderJobCheck();}
 function download(filename,content,mime='application/json'){const blob=new Blob([content],{type:mime});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);}
 function resultsMatchingCurrent(){const j=job();return records.filter(r=>recordMatches(r,j));}
-function workflowUpdated(){const j=job(),problems=validate(j),geomMatch=resultsMatchingCurrent();const isBaseline=same(IPBGeometry.physical(j.geometry),IPBGeometry.physical(baselineG));
+function workflowUpdated(){$('shellMaterialFields').hidden=$('shellMaterialMode').value!=='separate';const j=job(),problems=validate(j),geomMatch=resultsMatchingCurrent();const isBaseline=same(IPBGeometry.physical(j.geometry),IPBGeometry.physical(baselineG));
  const currentList=geomMatch.length;let badge=$('globalStatus');badge.textContent=problems.length?'Некорректные параметры':currentList?`Есть расчёты: ${currentList}`:'Нет актуального расчёта';badge.className='badge '+(problems.length?'danger':currentList?'good':'warn');
  $('designRunStatus').textContent=currentList?`${currentList} расчёт(а)`:'Нужен новый расчёт';$('designRunStatus').className='badge '+(currentList?'good':'warn');
  $('designRunInfo').textContent=problems.length?problems.join('; '):currentList?`Для текущей геометрии и выбранных физических условий доступно ${currentList} расчёт(а).`:isBaseline?'В архиве есть два расчёта исходной геометрии, но выбранный режим или физические параметры отличаются.':'Геометрия изменена. Старые результаты сохранены в архиве и не выдаются за новые.';
@@ -238,6 +244,11 @@ function restoreJob(j){
  for(let k=0;k<DIM_IDS.length;k++)$(DIM_IDS[k]).value=j.geometry[GKEYS[k]]??baselineG[GKEYS[k]];
   IPBGeometry.restore(document,j.geometry);
  for(const [id,val] of [['runShellMode',j.electrical.mode],['freq',j.electrical.frequency_hz],['currentA',j.electrical.phase_current_rms_A],['rho',j.materials.rho20_ohm_m],['alphaT',j.materials.alpha_per_K],['tCond',j.materials.conductor_C],['tShell',j.materials.shell_C],['meshMM',j.solver.mesh_mm],['boundMM',j.solver.outer_radius_mm]])$(id).value=val;
+ $('shellMaterialMode').value=Object.hasOwn(j.materials,'shell_rho20_ohm_m')?'separate':'shared';
+ $('shellRho').value=j.materials.shell_rho20_ohm_m??j.materials.rho20_ohm_m;
+ $('shellAlpha').value=j.materials.shell_alpha_per_K??j.materials.alpha_per_K;
+ $('conductorDensity').value=j.materials.conductor_density_kg_m3??'';
+ $('shellDensity').value=j.materials.shell_density_kg_m3??'';
  renderParametric();workflowUpdated();
 }
 function renderResultCards(){
@@ -337,7 +348,7 @@ function renderCompare(){refreshSelects();const a=records.find(r=>r.id===$('comp
 function luaFromJob(j){if(IPBGeometry.custom(j.geometry))throw Error('Для новой геометрии используйте JSON и GitHub Actions');if(j.thermal||j.fault_case||j.electrical.fault_phasors_rms_A)throw Error('Для самосогласованного нагрева и аварийных заданий используйте JSON и GitHub Actions');const g=j.geometry, e=j.electrical,m=j.materials,s=j.solver;const rad=g.conductor_outer_diameter_mm/2,ri=rad-g.conductor_wall_mm,R=g.shell_outer_diameter_mm/2,Ri=R-g.shell_wall_mm,p=g.phase_pitch_mm;
  const temperatures=m.phase_temperatures_C||Object.fromEntries([...'ABC'].map(ph=>[ph,{conductor_C:m.conductor_C,shell_C:m.shell_C}]));
  const lines=[`-- IPB Studio generated FEMM 4.2: ${e.mode}. Currents are PEAK phasors, mm dimensions.`,`newdocument(0)`,`mi_probdef(${e.frequency_hz},"millimeters","planar",1e-8,1000,30)`,`mi_addmaterial("Air",1,1,0,0,0)`,`mi_addboundprop("A0",0,0,0,0,0,0,0,0,0)`];
- for(const ph of 'ABC'){const t=temperatures[ph],sigc=1/(m.rho20_ohm_m*(1+m.alpha_per_K*(t.conductor_C-20)))/1e6,sigs=1/(m.rho20_ohm_m*(1+m.alpha_per_K*(t.shell_C-20)))/1e6;lines.push(`mi_addmaterial("Al_conductor_${ph}",1,1,0,0,${sigc})`,`mi_addmaterial("Al_shell_${ph}",1,1,0,0,${sigs})`);}
+ for(const ph of 'ABC'){const t=temperatures[ph],sigc=window.IPBElectrothermal.conductivityMSm(m,'main',t.conductor_C),sigs=window.IPBElectrothermal.conductivityMSm(m,'shell',t.shell_C);lines.push(`mi_addmaterial("Al_conductor_${ph}",1,1,0,0,${sigc})`,`mi_addmaterial("Al_shell_${ph}",1,1,0,0,${sigs})`);}
  const peak=e.phase_current_rms_A*Math.SQRT2;
  for(let k=0;k<3;k++){let ph=[0,-2*Math.PI/3,2*Math.PI/3][k];lines.push(`mi_addcircprop("phase_${k+1}",(${peak*Math.cos(ph)}+I*(${peak*Math.sin(ph)})),1)`)}
  if(e.mode==='bonded')lines.push(`mi_addcircprop("bonded_shells",0,0)`);else for(let k=0;k<3;k++)lines.push(`mi_addcircprop("isolated_shell_${k+1}",0,0)`);
@@ -429,7 +440,7 @@ $('colorMax').oninput=()=>{currentScale=+$('colorMax').value;renderCompare();ren
 $('probeReset').onclick=()=>{probe={x:0,y:1.1};renderCompare()};
 for(const id of ['mapLeft','mapRight'])$(id).addEventListener('click',e=>{const b=e.currentTarget.getBoundingClientRect(),v=e.currentTarget._ipbView;if(!v)return;probe.x=v.x+(e.clientX-b.left)/b.width*v.w;probe.y=v.y+(1-(e.clientY-b.top)/b.height)*v.h;renderCompare();});
 for(const id of ['resultMap'])$(id).addEventListener('click',e=>{const b=e.currentTarget.getBoundingClientRect(),v=e.currentTarget._ipbView;if(!v)return;probe.x=v.x+(e.clientX-b.left)/b.width*v.w;probe.y=v.y+(1-(e.clientY-b.top)/b.height)*v.h;renderResults();});
-for(const id of [...DIM_IDS,...IPBGeometry.controls,'runShellMode','freq','currentA','rho','alphaT','tCond','tShell','meshMM','boundMM'])$(id).addEventListener('input',()=>{if((id==='tCond'||id==='tShell')&&preservedJob.materials)delete preservedJob.materials.phase_temperatures_C;workflowUpdated();});
+for(const id of [...DIM_IDS,...IPBGeometry.controls,'runShellMode','freq','currentA','rho','alphaT','shellMaterialMode','shellRho','shellAlpha','conductorDensity','shellDensity','tCond','tShell','meshMM','boundMM'])$(id).addEventListener('input',()=>{if((id==='tCond'||id==='tShell')&&preservedJob.materials)delete preservedJob.materials.phase_temperatures_C;workflowUpdated();});
 $('mReset').addEventListener('click',()=>setTimeout(workflowUpdated,1));
 loadSaved();refreshSelects();updateDrafts();workflowUpdated();show(window.location?.hash==='#studies'?'studies':'design');
 

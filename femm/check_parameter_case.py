@@ -5,6 +5,7 @@ import json
 import math
 from pathlib import Path
 from geometry_study import metal_areas
+from material_properties import phase_resistivity
 
 HERE=Path(__file__).resolve().parent
 CASES=HERE/"parameter_cases"
@@ -53,8 +54,7 @@ def check(folder, name):
             assert abs(actual-target)/current<.01
         else:
             shell.append(actual)
-        temp=m.get("phase_temperatures_C",{}).get(p,m)["conductor_C" if k=="main" else "shell_C"]
-        rho=m["rho20_ohm_m"]*(1+m["alpha_per_K"]*(temp-20))
+        rho=phase_resistivity(m,k,p)
         floor=abs(actual)**2*rho/(area*1e-6)
         power=r["P_W_per_m"]
         assert math.isfinite(power) and power>=0 and power+max(.01,.005*floor)>=floor, (name,p,k,"Joule lower bound")

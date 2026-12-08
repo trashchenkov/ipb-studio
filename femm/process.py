@@ -3,6 +3,7 @@
 import argparse,csv,json,math
 from pathlib import Path
 from shell_currents import prescribed_currents, return_config
+from material_properties import validate_materials
 
 p=argparse.ArgumentParser()
 p.add_argument('--dir',type=Path,required=True)
@@ -10,6 +11,7 @@ p.add_argument('--check-only',action='store_true',help='Recheck saved JSON again
 args=p.parse_args()
 base=args.dir
 job=json.loads((base/'job.json').read_text(encoding='utf-8'))
+validate_materials(job['materials'])
 mode=job['electrical']['mode']
 shell_targets=prescribed_currents(job)
 ret=return_config(job)

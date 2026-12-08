@@ -15,6 +15,7 @@ import subprocess
 import sys
 
 from geometry import four_angles, phase_centers
+from material_properties import phase_resistivity
 
 HERE=Path(__file__).resolve().parent
 SHAPES=("circular","four_angles")
@@ -126,8 +127,7 @@ def check_case(folder,shape,layout,mode,h,expected_job=None,case_name=None):
             assert abs(actual-target)<=max(10,.01*current)
         else:
             shell_currents.append(actual)
-        temp=material["conductor_C" if kind=="main" else "shell_C"]
-        rho=material["rho20_ohm_m"]*(1+material["alpha_per_K"]*(temp-20))
+        rho=phase_resistivity(material,kind,phase)
         floor=abs(actual)**2*rho/(area*1e-6)
         # For homogeneous material P >= rho |I_rms|²/S by Cauchy-Schwarz.
         assert row["P_W_per_m"]+max(.01,.005*floor)>=floor, f"Ohmic bound violated {folder.name} {kind} {phase}"
