@@ -133,7 +133,9 @@ timePrecision 12;
 runTimeModifiable false;
 """)
 
-def physical_setup(root,name):
+def physical_setup(root,name,*,initial_pressure_Pa=P0):
+    if not math.isfinite(initial_pressure_Pa) or not .5*P0<=initial_pressure_Pa<=1.5*P0:
+        raise ValueError("Initial absolute pressure outside diagnostic range")
     ref,transport,nr,split=PHYSICAL[name];c=conditions(ref)
     root.mkdir(parents=True,exist_ok=False)
     xy,tri,walls=annulus(RI,RO,nr,split);m=of.mesh(root,xy,tri,walls)
@@ -147,8 +149,8 @@ def physical_setup(root,name):
     of.field(root,"U","volVectorField","[0 1 -1 0 0 0 0]","(0 0 0)",p,lambda k:"type fixedValue; value uniform (0 0 0);")
     of.field(root,"T","volScalarField","[0 0 0 1 0 0 0]",of.number(tm),p,
         lambda k:f"type fixedValue; value uniform {of.number(hot if k=='hot' else cold)};")
-    of.field(root,"p","volScalarField","[1 -1 -2 0 0 0 0]",of.number(P0),p,lambda k:"type calculated; value uniform 101325;")
-    of.field(root,"p_rgh","volScalarField","[1 -1 -2 0 0 0 0]",of.number(P0),p,lambda k:"type fixedFluxPressure; value uniform 101325;")
+    of.field(root,"p","volScalarField","[1 -1 -2 0 0 0 0]",of.number(initial_pressure_Pa),p,lambda k:f"type calculated; value uniform {of.number(initial_pressure_Pa)};")
+    of.field(root,"p_rgh","volScalarField","[1 -1 -2 0 0 0 0]",of.number(initial_pressure_Pa),p,lambda k:f"type fixedFluxPressure; value uniform {of.number(initial_pressure_Pa)};")
     of.field(root,"alphat","volScalarField","[1 -1 -1 0 0 0 0]","0",p,lambda k:"type calculated; value uniform 0;")
     of.field(root,"nut","volScalarField","[0 2 -1 0 0 0 0]","0",p,lambda k:"type calculated; value uniform 0;")
     q=f"As {AS}; Ts {TS};" if transport=="sutherland" else f"mu {of.number(c['mu_mean_Pa_s'])}; Pr {of.number(c['Pr_mean'])};"
@@ -209,6 +211,12 @@ PIMPLE
 }
 relaxationFactors { equations { ".*" 1; } }
 """)
+    if initial_pressure_Pa!=P0:
+        pfile=root/"system/fvSolution"
+        original=pfile.read_text()
+        assert original.count("pRefValue 101325;")==1
+        of.put(pfile,original.replace("pRefValue 101325;",f"pRefValue {of.number(initial_pressure_Pa)};"))
+        j["initial_pressure_Pa"]=initial_pressure_Pa
     with np.load(root/"mesh.npz",allow_pickle=False) as f:
         area=f["cell_area"];centers=f["cell_centers"][:,:2]
     initial=np.full(j["cells"],tm)
@@ -220,7 +228,7 @@ relaxationFactors { equations { ".*" 1; } }
         fraction=np.log(RO/np.linalg.norm(centers,axis=1))/math.log(RO/RI)
         initial=np.interp(fraction,integ/integ[-1],temp)
         diag.set_field(root,"T",initial,1)
-    j["initial_mass_kg_per_m"]=float(np.dot(area,P0/(R*initial)))
+    j["initial_mass_kg_per_m"]=float(np.dot(area,initial_pressure_Pa/(R*initial)))
     j["reference_conduction_W_per_m"]=2*math.pi*c["k_mean_W_mK"]*(hot-cold)/math.log(RO/RI)
     j["analytic_variable_conduction_W_per_m"]=2*math.pi*quad(lambda t:float(conductivity(t,j)),cold,hot,epsabs=1e-11)[0]/math.log(RO/RI)
     physical_control(root,j,120);gs.dump(root/"job.json",j)
