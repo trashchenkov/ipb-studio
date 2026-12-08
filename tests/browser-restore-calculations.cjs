@@ -9,7 +9,7 @@ const server=http.createServer((req,res)=>{const p=path.resolve(root,'.'+new URL
  ['femm/network_cases/circular-custom.json','exportNetworkJob','networkJson'],
  ['femm/return_network_cases/angles-one-attachment.json','exportReturnNetworkJob','networkJson'],
  ['femm/distributed_cases/four-angles-mixed.json','exportDistributedJob','distributedJson']]){
-  await p.goto(base+'index.html#calculate');
+  await p.goto(base+'index.html?smoke='+encodeURIComponent(name)+'#calculate');
   const request=JSON.parse(fs.readFileSync(path.join(root,name)));
   await p.locator('#importCalculationJob').setInputFiles(path.join(root,name));
   await p.waitForFunction(()=>document.getElementById('restoreCalculationStatus').textContent.includes('восстановлено'));
@@ -17,7 +17,7 @@ const server=http.createServer((req,res)=>{const p=path.resolve(root,'.'+new URL
   assert.deepEqual(JSON.parse(await p.locator('#'+field).inputValue()),request);
   assert.deepEqual(JSON.parse(await p.locator('#githubJobJson').inputValue()),request);
  }
- await p.goto(base+'index.html#calculate');
+ await p.goto(base+'index.html?smoke=editor#calculate');
  if(!await p.locator('#networkPanel').evaluate(el=>el.open))await p.locator('#networkPanel summary').first().click();
  await p.locator('#networkMode').selectOption('return');
  await p.locator('#networkSectionCount').selectOption('3');
@@ -54,6 +54,7 @@ const server=http.createServer((req,res)=>{const p=path.resolve(root,'.'+new URL
    const button=kind==='thermal'?'exportDistributedJob':e.kind==='return'?'exportReturnNetworkJob':'exportNetworkJob';
    await p.locator('#'+button).click();
    assert.deepEqual(JSON.parse(await p.locator(kind==='thermal'?'#distributedJson':'#networkJson').inputValue()),request);
+   assert.deepEqual(JSON.parse(await p.locator('#githubJobJson').inputValue()),request);
   }
  }
  assert.deepEqual(errors,[]);console.log('Verified structured network editor and exact archive/file request restoration');

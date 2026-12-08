@@ -601,7 +601,7 @@ $('copyJobGitHub').onclick=async()=>{
   const box=$('githubJobJson');box.value='';
   try{box.value=JSON.stringify(buildUnifiedRequest(),null,2);}
   catch(e){$('githubRunHelp').textContent='Задание не подготовлено: '+e.message;return;}
-  trackedRunId=null;lastRuns=[];lastPublished=[];
+  trackedRunId=null;lastRuns=[];lastPublished=[];lastExtendedPublished=[];
   try{localStorage.removeItem('ipb_studio_tracked_run');}catch(e){}
   $('githubRunState').textContent='Задание подготовлено. После запуска в GitHub нажмите «Проверить состояние и результаты» и выберите новый запуск из списка.';
   $('githubQuickStatus').textContent='Задание подготовлено, но не отправлено. Запустите его через GitHub.';
@@ -616,7 +616,7 @@ $('copyJobGitHub').onclick=async()=>{
   }
 };
 $('refreshGitHubResults').onclick=checkRunAndResults;
-$('githubRunSelect').onchange=()=>{trackedRunId=Number($('githubRunSelect').value)||null;try{if(trackedRunId)localStorage.setItem('ipb_studio_tracked_run',String(trackedRunId));else localStorage.removeItem('ipb_studio_tracked_run');}catch(e){}renderTrackedRun(lastRuns,lastPublished);};
+$('githubRunSelect').onchange=()=>{trackedRunId=Number($('githubRunSelect').value)||null;try{if(trackedRunId)localStorage.setItem('ipb_studio_tracked_run',String(trackedRunId));else localStorage.removeItem('ipb_studio_tracked_run');}catch(e){}renderTrackedRun(lastRuns,[...lastPublished,...lastExtendedPublished]);};
 
 $('exportLua').onclick=()=>{const j=job();if(validate(j).length)return;try{download('case_'+j.electrical.mode+'.lua',luaFromJob(j),'text/plain');}catch(error){alert(error.message);}};
 $('singlePassJob').onclick=()=>{delete preservedJob.thermal;delete preservedJob.fault_case;if(preservedJob.electrical)delete preservedJob.electrical.fault_phasors_rms_A;workflowUpdated();};
@@ -633,7 +633,7 @@ loadSaved();refreshSelects();updateDrafts();workflowUpdated();window.IPBNetworkE
 
 // GitHub status is public, read-only; no credentials are stored in IPB Studio.
 const WORKFLOW_APIS=['unified-calculation.yml','femm.yml'].map(name=>'https://api.github.com/repos/trashchenkov/ipb-studio/actions/workflows/'+name+'/runs?event=workflow_dispatch&per_page=15');
-let lastRuns=[],lastPublished=[],trackedRunId=null;
+let lastRuns=[],lastPublished=[],lastExtendedPublished=[],trackedRunId=null;
 try{const n=Number(localStorage.getItem('ipb_studio_tracked_run'));if(Number.isSafeInteger(n)&&n>0)trackedRunId=n;}catch(e){}
 function runDescription(r){
   const n='#'+r.id+' · '+(r.workflow==='unified'?'Единый':'Прежний FEMM')+' · '+new Date(r.created_at).toLocaleString('ru-RU');
@@ -723,8 +723,8 @@ async function checkRunAndResults(){
   }catch(e){apiError=e.message||String(e);}
   try{
     await loadPublished();
-    const others=await loadExtendedArchives();
-    renderTrackedRun(lastRuns,[...lastPublished,...others],apiError);
+    lastExtendedPublished=await loadExtendedArchives();
+    renderTrackedRun(lastRuns,[...lastPublished,...lastExtendedPublished],apiError);
   }catch(e){
     const message='Не удалось обновить результаты: '+(e.message||String(e));
     quick.textContent=message;$('githubRunState').textContent=message;
