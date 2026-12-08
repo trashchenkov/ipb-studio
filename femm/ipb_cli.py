@@ -14,6 +14,7 @@ import tempfile
 
 import distributed_thermal as dt
 import shell_network as network
+import return_network as rn
 import geometry_study as gs
 
 HERE=Path(__file__).resolve().parent
@@ -25,9 +26,10 @@ SCHEMA_MAP={
     "femm_lumped_thermal":"ipb-femm-job-v1",
     "femm_distributed_thermal":dt.SCHEMA,
     "femm_shell_network":network.SCHEMA,
+    "femm_return_network":rn.SCHEMA,
 }
 RESULT_PATH={k:"payload/ipb_result.json" for k in SCHEMA_MAP}
-RESULT_PATH.update(femm_distributed_thermal="payload/final/result.json",femm_shell_network="payload/result.json")
+RESULT_PATH.update(femm_distributed_thermal="payload/final/result.json",femm_shell_network="payload/result.json",femm_return_network="payload/result.json")
 
 def now():return datetime.now(timezone.utc).isoformat()
 def digest(path):return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -54,6 +56,7 @@ def dispatch(request):
     schema=request.get("schema")
     if schema==dt.SCHEMA:return "femm_distributed_thermal"
     if schema==network.SCHEMA:return "femm_shell_network"
+    if schema==rn.SCHEMA:return "femm_return_network"
     if schema!="ipb-femm-job-v1":raise ValueError("Unsupported calculation schema")
     e=request.get("electrical")
     if not isinstance(e,dict):raise ValueError("Missing electrical parameters")
@@ -93,8 +96,8 @@ def validate_femm(request,kind):
 
 def preflight(request):
     kind=dispatch(request)
-    if kind in ("femm_distributed_thermal","femm_shell_network"):
-        script="distributed_thermal.py" if kind=="femm_distributed_thermal" else "shell_network.py"
+    if kind in ("femm_distributed_thermal","femm_shell_network","femm_return_network"):
+        script={"femm_distributed_thermal":"distributed_thermal.py","femm_shell_network":"shell_network.py","femm_return_network":"return_network.py"}[kind]
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/"job.json";gs.dump(p,request)
             execute([sys.executable,HERE/script,"preflight","--job",p])
@@ -105,8 +108,8 @@ def preflight(request):
 
 def solve_payload(kind,job,root,femm):
     payload=root/"payload"
-    if kind in ("femm_distributed_thermal","femm_shell_network"):
-        script="distributed_thermal.py" if kind=="femm_distributed_thermal" else "shell_network.py"
+    if kind in ("femm_distributed_thermal","femm_shell_network","femm_return_network"):
+        script={"femm_distributed_thermal":"distributed_thermal.py","femm_shell_network":"shell_network.py","femm_return_network":"return_network.py"}[kind]
         execute([sys.executable,HERE/script,"run","--job",job,"--root",payload,"--femm-exe",femm])
     else:execute(["node",HERE/"run.js","--job",job,"--outdir",payload,"--femm-exe",femm,"--python",sys.executable])
 
@@ -114,9 +117,10 @@ def verify_payload(kind,request,root):
     payload=root/"payload";p=root/RESULT_PATH[kind]
     if not p.is_file():raise ValueError("Solver did not produce the requested result")
     value=gs.read(p)
-    if kind=="femm_shell_network":
+    if kind in ("femm_shell_network","femm_return_network"):
         if value["requested_job"]!=request:raise ValueError("Network result belongs to another request")
-        execute([sys.executable,HERE/"shell_network.py","verify","--root",payload])
+        script="return_network.py" if kind=="femm_return_network" else "shell_network.py"
+        execute([sys.executable,HERE/script,"verify","--root",payload])
     elif kind=="femm_distributed_thermal":
         if value["requested_job"]!=request:raise ValueError("Thermal result belongs to another request")
         code=("import sys;from pathlib import Path;import geometry_study as gs;"
@@ -176,7 +180,7 @@ def describe():
     return dict(schema="ipb-calculation-capabilities-v1",modes=[
         dict(kind=k,input_schema=s,result_path=RESULT_PATH[k]) for k,s in SCHEMA_MAP.items()],
         limits=["2D FEMM 4.2 on Windows; public cross-section input domain",
-                "CFD, external return network and optimizer are not public unified job modes",
+                "CFD and optimizer are not public unified job modes; metallic return does not model earth conduction",
                 "Verified means numerical/output checks, not engineering certification"])
 
 def main():

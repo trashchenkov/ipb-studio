@@ -17,7 +17,8 @@ class UnifiedCliTests(unittest.TestCase):
             ("femm/fault_smoke_job.json","femm_harmonic_fault"),
             ("femm/parameter_cases/coupled-mixed-shell.json","femm_lumped_thermal"),
             ("femm/distributed_cases/four-angles-mixed.json","femm_distributed_thermal"),
-            ("femm/network_cases/circular-custom.json","femm_shell_network")):
+            ("femm/network_cases/circular-custom.json","femm_shell_network"),
+            ("femm/return_network_cases/circular-open-middle.json","femm_return_network")):
             with self.subTest(name=name):
                 r=subprocess.run([sys.executable,str(ROOT/"femm/ipb_cli.py"),"validate","--job",str(ROOT/name)],
                                  capture_output=True,text=True,check=True)

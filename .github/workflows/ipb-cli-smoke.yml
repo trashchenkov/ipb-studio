@@ -23,6 +23,7 @@ jobs:
           - {name: coupled, job: femm/parameter_cases/coupled-mixed-shell.json}
           - {name: distributed, job: femm/distributed_cases/circular-mixed.json}
           - {name: network, job: femm/network_cases/circular-custom.json}
+          - {name: return-network, job: femm/return_network_cases/circular-open-middle.json}
     env:
       OPENBLAS_NUM_THREADS: '2'
       MPLBACKEND: Agg
@@ -100,6 +101,6 @@ jobs:
       - name: Replay all outputs on Linux without launching FEMM
         run: |
           set -euo pipefail
-          for name in harmonic fault coupled distributed network; do
+          for name in harmonic fault coupled distributed network return-network; do
             python femm/ipb_cli.py verify --out "cases/cli-$name"
           done

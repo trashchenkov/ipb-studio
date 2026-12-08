@@ -80,6 +80,9 @@ if ret:
     assert math.hypot(rx,ry)+rr<boundary-500,"Return outside field domain"
     assert all(math.hypot(rx-cx,ry-cy)>rr+ro for cx,cy in centers),"Return overlaps shell"
     sigma=1e-6/(ret["rho20_ohm_m"]*(1+ret["alpha_per_K"]*(ret["temperature_C"]-20)))
+    if s.get("include_return_in_field_grid",False):
+        half_x=max(half_x,abs(rx)+rr+250);half_y=max(half_y,abs(ry)+rr+250)
+        assert math.hypot(half_x,half_y)/math.cos(math.pi/120)<boundary,"Return field grid exceeds outer boundary"
 def n(x):return format(x,'.12g')
 L=[]
 def add(x):L.append(x)
@@ -137,6 +140,8 @@ add('  mi_clearselected()')
 add('end')
 add(f'circle(0,0,{n(boundary)},"A0")')
 air_y=exterior_air_label_y(centers,ro,boundary,custom)
+if ret and math.hypot(rx,ry-air_y)<=rr and s.get("include_return_in_field_grid",False):
+    air_y=boundary-500
 if ret:assert math.hypot(rx,ry-air_y)>rr,"Return overlaps exterior air label"
 add(f'label(0,{n(air_y)},"Air","<None>",0,{n(air_mesh)})')
 for k,(x,y) in enumerate(centers,1):

@@ -1,0 +1,141 @@
+name: IPB arbitrary-geometry metallic return network
+on:
+  workflow_dispatch:
+    inputs:
+      job_json:
+        description: "ipb-return-network-job-v1 JSON; empty runs three regression cases"
+        type: string
+        required: false
+        default: ""
+  push:
+    branches: [main]
+    paths:
+      - 'femm/return_network.py'
+      - 'femm/return_network_cases/**'
+      - 'tests/test_return_network.py'
+      - '.github/workflows/return-network.yml'
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.prepare.outputs.matrix }}
+    env:
+      IPB_JOB_JSON: ${{ inputs.job_json }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -p 'test_return_network.py' -v
+      - id: prepare
+        run: |
+          python - <<'PY'
+          import json,os,sys,shutil
+          from pathlib import Path
+          sys.path.insert(0,"femm")
+          import shell_network as n
+          raw=os.environ.get("IPB_JOB_JSON","").strip()
+          if raw:
+              j=json.loads(raw);n.preflight(j);Path("jobs").mkdir()
+              Path("jobs/user.json").write_text(json.dumps(j,allow_nan=False),encoding="utf-8")
+              cases=["user"]
+          else:
+              shutil.copytree("femm/return_network_cases","jobs")
+              cases=sorted(p.stem for p in Path("jobs").glob("*.json"))
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f:f.write("matrix="+json.dumps(cases)+"\n")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: network-inputs
+          path: jobs/
+  solve:
+    needs: prepare
+    runs-on: windows-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        case: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: network-inputs
+          path: jobs
+      - name: Install official FEMM 4.2
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $url = "https://www.femm.info/doku/lib/exe/fetch.php?media=upload:files:femm42bin_x64_21apr2019.exe"
+          $installer = Join-Path $env:RUNNER_TEMP "femm42_setup.exe"
+          Invoke-WebRequest -Uri $url -OutFile $installer -MaximumRedirection 10
+          $expected = "17384E8990B6305EC8FFEF1F75B6EF091A266B6E49B30C151CD1DACA2E952043"
+          $actual = (Get-FileHash -Path $installer -Algorithm SHA256).Hash
+          if ($actual -ne $expected) { throw "FEMM installer SHA256 mismatch: $actual" }
+          $proc = Start-Process -FilePath $installer -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-' -Wait -PassThru
+          if ($proc.ExitCode -ne 0) { throw "FEMM installer exit $($proc.ExitCode)" }
+          $femm = @(
+            "C:\femm42\bin\femm.exe",
+            "C:\Program Files\femm42\bin\femm.exe",
+            "C:\Program Files (x86)\femm42\bin\femm.exe"
+          ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $femm) { throw "FEMM installed but femm.exe not found" }
+          "FEMM_EXE=$femm" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          Write-Host "Using FEMM: $femm"
+      - name: Identify metallic return response and solve each physical section in FEMM
+        shell: pwsh
+        run: |
+          python femm/return_network.py run --job "jobs/${{ matrix.case }}.json" --root network --femm-exe "$env:FEMM_EXE"
+          if ($LASTEXITCODE -ne 0) { throw 'Network calculation failed' }
+          python femm/return_network.py verify --root network
+          if ($LASTEXITCODE -ne 0) { throw 'Network verification failed' }
+          Get-Content network/REPORT.md | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: network-${{ matrix.case }}
+          path: |
+            network/**
+            !network/**/*.ans
+            !network/**/*.node
+            !network/**/*.ele
+            !network/**/*.edge
+            !network/**/*.pbc
+            !network/**/*.poly
+          if-no-files-found: warn
+          retention-days: 30
+  verify:
+    needs: solve
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: network-*
+          path: cases
+      - name: Replay network closure from real archived fields
+        run: |
+          set -euo pipefail
+          for j in cases/network-inputs/*.json; do
+            name="$(basename "$j" .json)"
+            root="cases/network-$name"
+            python - "$j" "$root/requested-job.json" <<'PY'
+          import json,sys
+          assert json.load(open(sys.argv[1]))==json.load(open(sys.argv[2]))
+          PY
+            python femm/return_network.py verify --root "$root"
+            cat "$root/REPORT.md" >> "$GITHUB_STEP_SUMMARY"
+          done

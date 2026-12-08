@@ -101,7 +101,7 @@
 <p class="note">Для текущего номинального поперечного сечения формируется новая полевая модель, включая реальные электрические свойства металлов. Укажите физические длины участков и сопротивления связей оболочек к местному плавающему узлу в начале, промежуточных сечениях и конце. Нулевая связь означает идеальный контакт. Внешний возврат и земля пока не включены, температуры заданы, нагрев контактов не рассчитывается. Выбранная сеть заменяет идеальный режим оболочек в исходном задании.</p>
 <label class="field">Длины участков, м (массив JSON)<textarea id="networkLengths" rows="2" style="width:100%;background:#1c3248;color:#edf8ff">[30,70]</textarea></label>
 <label class="field">Сопротивления связей ABC по узлам, мкОм (JSON, число строк = число участков + 1)<textarea id="networkLinks" rows="4" style="width:100%;background:#1c3248;color:#edf8ff">[[10,500,10],[0,0,0],[10,10,10]]</textarea></label>
-<div class="controls"><button id="exportNetworkJob" type="button" class="primary">Подготовить и скачать JSON</button><a href="https://github.com/trashchenkov/ipb-studio/actions/workflows/shell-network.yml" target="_blank" rel="noopener noreferrer" style="color:#b5e7ff">Открыть отдельный запуск GitHub ↗</a></div>
+<details><summary>Дополнительная металлическая возвратная шина G</summary><label class="field">Описание шины (JSON: координаты и радиус в мм, ρ20, α, температура)</label><textarea id="networkReturnPath" rows="4" style="width:100%;background:#1c3248;color:#edf8ff">{"center_mm":[0,-2200],"radius_mm":25,"rho20_ohm_m":1.724e-8,"alpha_per_K":0.00393,"temperature_C":75}</textarea><label class="field">Связи G по узлам, мкОм (null — отсутствующая связь)</label><textarea id="networkReturnLinks" rows="2" style="width:100%;background:#1c3248;color:#edf8ff">[10,null,10]</textarea><div class="controls"><button id="exportReturnNetworkJob" type="button" class="primary">Скачать JSON с шиной G</button><a href="https://github.com/trashchenkov/ipb-studio/actions/workflows/return-network.yml" target="_blank" rel="noopener noreferrer" style="color:#b5e7ff">Запуск с возвратной шиной ↗</a></div><p class="note">Шина непрерывна; null означает разомкнутый контакт, а не разрыв шины. Не модель земли или КЗ на землю.</p></details><div class="controls"><button id="exportNetworkJob" type="button" class="primary">Подготовить и скачать JSON</button><a href="https://github.com/trashchenkov/ipb-studio/actions/workflows/shell-network.yml" target="_blank" rel="noopener noreferrer" style="color:#b5e7ff">Открыть отдельный запуск GitHub ↗</a></div>
 <p class="note" id="networkStatus" role="status">Отдельный вычислительный модуль; результаты сохраняются в артефактах Actions, ещё не в основном архиве.</p>
 <textarea id="networkJson" readonly rows="5" spellcheck="false" style="width:100%;background:#1c3248;color:#edf8ff" aria-label="JSON расчёта связей"></textarea>
 </details><div class="card" id="faultModule"><h3>Оценка КЗ</h3><p class="note">Загружается расчётный модуль…</p></div>
@@ -427,13 +427,34 @@ function networkJob(j,lengths,links){
  return {schema:'ipb-shell-network-job-v1',electromagnetic_job:copy(j),lengths_m:copy(lengths),links_microohm:copy(links)};
 }
 function invalidateNetworkJob(){$('networkJson').value='';$('networkStatus').textContent='Исходные данные изменились. Подготовьте новое задание.';}
-for(const id of ['networkLengths','networkLinks'])$(id).addEventListener('input',invalidateNetworkJob);
+for(const id of ['networkLengths','networkLinks','networkReturnPath','networkReturnLinks'])$(id).addEventListener('input',invalidateNetworkJob);
 $('exportNetworkJob').onclick=()=>{
  $('networkJson').value='';
  try{const j=networkJob(job(),JSON.parse($('networkLengths').value),JSON.parse($('networkLinks').value));
   $('networkJson').value=JSON.stringify(j,null,2);
   download('ipb_shell_network_job.json',$('networkJson').value);
   $('networkStatus').textContent='Задание подготовлено. Вставьте JSON в job_json отдельного workflow. Число FEMM-расчётов: '+(4+j.lengths_m.length)+'.';
+ }catch(e){$('networkStatus').textContent='Ошибка: '+e.message;}
+};
+
+function returnNetworkJob(j,lengths,links,ret,G){
+ const r=networkJob(j,lengths,links);
+ if(!ret||Object.keys(ret).sort().join(',')!=='alpha_per_K,center_mm,radius_mm,rho20_ohm_m,temperature_C'||
+    !Array.isArray(ret.center_mm)||ret.center_mm.length!==2||!ret.center_mm.every(Number.isFinite)||
+    !['radius_mm','rho20_ohm_m','alpha_per_K','temperature_C'].every(k=>Number.isFinite(ret[k]))||
+    !(ret.radius_mm>0&&ret.rho20_ohm_m>0&&ret.alpha_per_K>=0&&ret.temperature_C>-273.15&&1+ret.alpha_per_K*(ret.temperature_C-20)>0))throw Error('Некорректные размеры или свойства шины G.');
+ if(!Array.isArray(G)||G.length!==links.length||G.some(v=>v!==null&&(!Number.isFinite(v)||v<0||v>1e8)))throw Error('Для каждого узла задайте сопротивление G или null.');
+ const g=j.geometry,rad=g.shell_outer_diameter_mm/2,centers=g.phase_centers_mm||[[-g.phase_pitch_mm,0],[0,0],[g.phase_pitch_mm,0]],x=ret.center_mm[0],y=ret.center_mm[1],a=ret.radius_mm,b=j.solver.outer_radius_mm;
+ if(centers.some(c=>Math.hypot(c[0]-x,c[1]-y)<=rad+a))throw Error('Шина G пересекает оболочку.');
+ const hx=Math.max(3500,...centers.map(c=>Math.abs(c[0])+rad+250),Math.abs(x)+a+250),hy=Math.max(1750,...centers.map(c=>Math.abs(c[1])+rad+800),Math.abs(y)+a+250);
+ if(Math.hypot(x,y)+a>=b-500||Math.hypot(hx,hy)/Math.cos(Math.PI/120)>=b)throw Error('Увеличьте внешнюю границу расчётной области.');
+ return {...r,schema:'ipb-return-network-job-v1',return_path:copy(ret),return_links_microohm:copy(G)};
+}
+$('exportReturnNetworkJob').onclick=()=>{
+ $('networkJson').value='';
+ try{const j=returnNetworkJob(job(),JSON.parse($('networkLengths').value),JSON.parse($('networkLinks').value),JSON.parse($('networkReturnPath').value),JSON.parse($('networkReturnLinks').value));
+  $('networkJson').value=JSON.stringify(j,null,2);download('ipb_return_network_job.json',$('networkJson').value);
+  $('networkStatus').textContent='Задание с шиной G подготовлено. Число FEMM-расчётов: '+(6+j.lengths_m.length)+'.';
  }catch(e){$('networkStatus').textContent='Ошибка: '+e.message;}
 };
 
