@@ -66,3 +66,10 @@ class UnifiedWorkflowTests(unittest.TestCase):
             with patch.object(p.pnt,"publish_cases") as publish:
                 self.assertEqual(p.publish_verified(run,root,calc,p.pnt.KIND,req,"a/b"),"network-thermal")
                 publish.assert_called_once_with(run,[("user",calc)],root/"studies/shell-network-thermal","a/b")
+
+    def test_return_thermal_still_local_only(self):
+        raw=(ROOT/"femm/return_thermal_cases/circular-loaded-G.json").read_text(encoding="utf-8")
+        with tempfile.TemporaryDirectory() as d,patch.dict("os.environ",{"GITHUB_EVENT_NAME":"workflow_dispatch","IPB_JOB_JSON":raw,"IPB_PUBLISH":"true"}):
+            out=Path(d)/"bundle"
+            with self.assertRaisesRegex(ValueError,"local-only"):u.prepare(out)
+            self.assertFalse(out.exists())

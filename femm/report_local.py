@@ -57,7 +57,9 @@ def build(root):
     with contextlib.redirect_stdout(sys.stderr):
         verified=cli.verify(root)
         manifest=cli.gs.read(root/"manifest.json");request=cli.gs.read(root/"request.json")
-        kind=verified["kind"];source=root/verified["result_path"];raw=cli.gs.read(source)
+        kind=verified["kind"]
+        if kind=="femm_return_network_thermal":raise ValueError("Technical PDF for the ABC+G thermal pilot is not yet implemented")
+        source=root/verified["result_path"];raw=cli.gs.read(source)
         request_sha=verified["request_sha256"];result_sha=verified["result_sha256"]
         ident="local-"+request_sha[:16]
         ver=manifest.get("source_version") or {};generator=cli.source_version()

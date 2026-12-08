@@ -16,6 +16,7 @@ import distributed_thermal as dt
 import shell_network as network
 import return_network as rn
 import shell_network_thermal as nt
+import return_network_thermal as rt
 import geometry_study as gs
 
 HERE=Path(__file__).resolve().parent
@@ -29,11 +30,12 @@ SCHEMA_MAP={
     "femm_shell_network":network.SCHEMA,
     "femm_return_network":rn.SCHEMA,
     "femm_shell_network_thermal":nt.SCHEMA,
+    "femm_return_network_thermal":rt.SCHEMA,
 }
 RESULT_PATH={k:"payload/ipb_result.json" for k in SCHEMA_MAP}
-RESULT_PATH.update(femm_distributed_thermal="payload/final/result.json",femm_shell_network="payload/result.json",femm_return_network="payload/result.json",femm_shell_network_thermal="payload/final/result.json")
-LOCAL_ONLY=set()
-SCRIPTS={"femm_distributed_thermal":"distributed_thermal.py","femm_shell_network":"shell_network.py","femm_return_network":"return_network.py","femm_shell_network_thermal":"shell_network_thermal.py"}
+RESULT_PATH.update(femm_distributed_thermal="payload/final/result.json",femm_shell_network="payload/result.json",femm_return_network="payload/result.json",femm_shell_network_thermal="payload/final/result.json",femm_return_network_thermal="payload/final/result.json")
+LOCAL_ONLY={"femm_return_network_thermal"}
+SCRIPTS={"femm_distributed_thermal":"distributed_thermal.py","femm_shell_network":"shell_network.py","femm_return_network":"return_network.py","femm_shell_network_thermal":"shell_network_thermal.py","femm_return_network_thermal":"return_network_thermal.py"}
 
 def now():return datetime.now(timezone.utc).isoformat()
 def digest(path):return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -62,6 +64,7 @@ def dispatch(request):
     if schema==network.SCHEMA:return "femm_shell_network"
     if schema==rn.SCHEMA:return "femm_return_network"
     if schema==nt.SCHEMA:return "femm_shell_network_thermal"
+    if schema==rt.SCHEMA:return "femm_return_network_thermal"
     if schema!="ipb-femm-job-v1":raise ValueError("Unsupported calculation schema")
     e=request.get("electrical")
     if not isinstance(e,dict):raise ValueError("Missing electrical parameters")
@@ -126,8 +129,9 @@ def verify_payload(kind,request,root):
         if value["requested_job"]!=request:raise ValueError("Network result belongs to another request")
         script="return_network.py" if kind=="femm_return_network" else "shell_network.py"
         execute([sys.executable,HERE/script,"verify","--root",payload])
-    elif kind=="femm_shell_network_thermal":
-        if value.get("schema")!=nt.RESULT or value.get("converged") is not True or value.get("requested_job")!=request or gs.read(payload/"requested-job.json")!=request:
+    elif kind in ("femm_shell_network_thermal","femm_return_network_thermal"):
+        expected_schema=rt.RESULT if kind=="femm_return_network_thermal" else nt.RESULT
+        if value.get("schema")!=expected_schema or value.get("converged") is not True or value.get("requested_job")!=request or gs.read(payload/"requested-job.json")!=request:
             raise ValueError("Coupled network result does not belong to this converged request")
         execute([sys.executable,HERE/SCRIPTS[kind],"verify","--root",payload])
     elif kind=="femm_distributed_thermal":
@@ -189,6 +193,7 @@ def describe():
     return dict(schema="ipb-calculation-capabilities-v1",report_command="report --out CALCULATION_DIRECTORY",modes=[
         dict(kind=k,input_schema=s,result_path=RESULT_PATH[k]) for k,s in SCHEMA_MAP.items()],
         local_only_modes=sorted(LOCAL_ONLY),
+        report_unsupported_modes=["femm_return_network_thermal"],
         limits=["2D FEMM 4.2 on Windows; public cross-section input domain",
                 "CFD and optimizer are not public unified job modes; metallic return does not model earth conduction",
                 "Verified means numerical/output checks, not engineering certification"])

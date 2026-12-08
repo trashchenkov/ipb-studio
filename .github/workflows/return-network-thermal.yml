@@ -140,7 +140,12 @@ jobs:
           print(root.name,"iterations",len(r["history"]),"checks",h["checks"])
           for s in h["sections"]:
               print(s["index"],"G",s["return_thermal"],"I_G",s["direct"]["currents_rms_A"][3])
-          assert len(h["sections"])==2
+          assert len(h["sections"])==len(r["requested_job"]["network"]["lengths_m"])
+          if "loaded-G" in root.name:
+              s=h["sections"][0];g=s["return_thermal"]
+              assert math.hypot(s["direct"]["currents_rms_A"][3]["re"],s["direct"]["currents_rms_A"][3]["im"])>100
+              assert g["mean_C"]-r["return_settings"][0]["ambient_C"]>1
+              assert g["mapped_loss_W_per_m"]>1
           if "one-attachment" in root.name:
               assert max(math.hypot(s["direct"]["currents_rms_A"][3]["re"],s["direct"]["currents_rms_A"][3]["im"]) for s in h["sections"])<.2
               assert all(s["return_thermal"]["mapped_loss_W_per_m"]>0 for s in h["sections"])
