@@ -19,6 +19,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest discover -s tests -p 'test_shell_intermediate_study.py' -v
+      - run: python -m unittest discover -s tests -p 'test_shell_network_thermal.py' -v
       - id: prepare
         run: |
           python - <<'PY'

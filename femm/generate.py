@@ -30,8 +30,8 @@ custom=shape!="circular" or "phase_centers_mm" in g
 heat_export=s.get("heat_field_export",False)
 if type(heat_export) is not bool:
     raise ValueError("heat_field_export must be boolean")
-if heat_export and (ret or mode not in ("bonded","isolated") or "thermal" in job or "fault_case" in job or e.get("fault_phasors_rms_A")):
-    raise ValueError("Heat-field pilot requires nominal bonded or isolated shells with fixed material temperatures")
+if heat_export and (ret or mode not in ("bonded","isolated","prescribed_shells") or "thermal" in job or "fault_case" in job or "fault_phasors_rms_A" in e):
+    raise ValueError("Heat-field export requires nominal bonded, isolated or prescribed balanced shell currents with fixed material temperatures")
 if "heat_air_mesh_mm" in s and not heat_export:
     raise ValueError("heat_air_mesh_mm requires heat_field_export")
 
