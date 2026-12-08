@@ -101,8 +101,17 @@ def report(r,provenance):
     return "\n".join(lines)+"\n"
 
 def publish(run,source,out,repo):
-    rid=check_run(run,repo)
-    names=expected_cases(run,source)
+    check_run(run,repo)
+    cases=[]
+    for name in expected_cases(run,source):
+        final=source/("final-"+name);raw=source/("raw-"+name)
+        if not (raw/"requested-job.json").is_file():raw=raw/"distributed"
+        cases.append((name,gs.read(source/"inputs"/(name+".json")),final,raw))
+    publish_cases(run,cases,out,repo)
+
+def publish_cases(run,cases,out,repo):
+    """Call only after validation of the workflow and the case input manifest."""
+    rid=run["id"]
     out.mkdir(parents=True,exist_ok=True)
     index=out/"index.json"
     old=gs.read(index) if index.exists() else {"schema":INDEX_SCHEMA,"entries":[]}
@@ -111,10 +120,8 @@ def publish(run,source,out,repo):
     pending=[]
     # Validate ALL cases before writing new publications or changing index.
     # Keep only metadata here, not all numerical fields from a batch.
-    for name in names:
-        final=source/("final-"+name);raw=source/("raw-"+name)
-        if not (raw/"requested-job.json").is_file():raw=raw/"distributed"
-        request=gs.read(source/"inputs"/(name+".json"))
+    for name,request,final,raw in cases:
+        assert re.fullmatch(r"[a-z0-9-]{1,80}",name)
         r,fields,max_replay=verify_fields(request,final,raw)
         e=item(run,name,r)
         provenance={**e,"run_url":f"https://github.com/{repo}/actions/runs/{rid}",

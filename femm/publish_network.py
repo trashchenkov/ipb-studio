@@ -121,14 +121,23 @@ def read_publication(base,e):
     return r,raws
 
 def publish(run,source,out,repo):
-    kind=check_run(run,repo);rid=run["id"];names=expected_cases(run,source)
-    out.mkdir(parents=True,exist_ok=True);ix=out/"index.json"
-    entries={e["id"]:e for e in check_index(gs.read(ix))} if ix.exists() else {}
-    pending=[]
+    kind=check_run(run,repo);names=expected_cases(run,source)
+    cases=[]
     for name in names:
         raw=source/("network-"+name)
         if not (raw/"requested-job.json").is_file():raw=raw/"network"
-        req=gs.read(source/"inputs"/(name+".json"))
+        cases.append((name,gs.read(source/"inputs"/(name+".json")),raw))
+    publish_cases(run,cases,out,kind)
+
+def publish_cases(run,cases,out,kind):
+    """Call only after validation of the workflow and the case input manifest."""
+    assert kind in ("shell","return")
+    rid=run["id"]
+    out.mkdir(parents=True,exist_ok=True);ix=out/"index.json"
+    entries={e["id"]:e for e in check_index(gs.read(ix))} if ix.exists() else {}
+    pending=[]
+    for name,req,raw in cases:
+        assert re.fullmatch(r"[a-z0-9-]{1,80}",name)
         r=(rn.verify(raw) if kind=="return" else sn.verify(raw))
         assert req==r["requested_job"]==gs.read(raw/"requested-job.json")
         ident=f"run-{rid}/{name}";target=out/ident;target.mkdir(parents=True,exist_ok=True)

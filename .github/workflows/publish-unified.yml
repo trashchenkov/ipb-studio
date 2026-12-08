@@ -1,0 +1,63 @@
+name: Publish IPB unified calculation
+on:
+  workflow_run:
+    workflows: ["IPB unified user calculation"]
+    types: [completed]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: ipb-publish-unified
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'workflow_dispatch' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_ID: ${{ github.event.workflow_run.id }}
+      ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+      MPLBACKEND: Agg
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 matplotlib==3.10.7 reportlab==4.4.9 PyMuPDF==1.26.5
+      - name: Download exact successful attempt and independent verification
+        run: |
+          set -euo pipefail
+          [[ "$RUN_ID" =~ ^[0-9]+$ && "$ATTEMPT" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/attempts/$ATTEMPT" > run-meta.json
+          python - <<'PY'
+          import json,os,sys
+          sys.path.insert(0,"femm")
+          import publish_unified as p
+          r=json.load(open("run-meta.json"));i=p.check_run(r,os.environ["GITHUB_REPOSITORY"])
+          assert i["run_id"]==int(os.environ["RUN_ID"]) and i["run_attempt"]==int(os.environ["ATTEMPT"])
+          PY
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name "ipb-raw-$ATTEMPT" --dir bundle
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name "ipb-verified-$ATTEMPT" --dir verified
+      - name: Verify consent, replay and route into existing archive
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Regenerate against fresh main if another publisher wins a race.
+          for attempt in 1 2 3 4; do
+            git fetch origin main
+            git reset --hard origin/main
+            python femm/publish_unified.py --run run-meta.json --bundle bundle --proof verified --root . --repo "$GITHUB_REPOSITORY"
+            git add results/ studies/
+            if git diff --cached --quiet; then exit 0; fi
+            git commit -m "Publish verified unified calculation $RUN_ID attempt $ATTEMPT"
+            if git push origin HEAD:main; then exit 0; fi
+          done
+          exit 1
