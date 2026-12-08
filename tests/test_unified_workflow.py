@@ -67,9 +67,22 @@ class UnifiedWorkflowTests(unittest.TestCase):
                 self.assertEqual(p.publish_verified(run,root,calc,p.pnt.KIND,req,"a/b"),"network-thermal")
                 publish.assert_called_once_with(run,[("user",calc)],root/"studies/shell-network-thermal","a/b")
 
-    def test_return_thermal_still_local_only(self):
-        raw=(ROOT/"femm/return_thermal_cases/circular-loaded-G.json").read_text(encoding="utf-8")
-        with tempfile.TemporaryDirectory() as d,patch.dict("os.environ",{"GITHUB_EVENT_NAME":"workflow_dispatch","IPB_JOB_JSON":raw,"IPB_PUBLISH":"true"}):
-            out=Path(d)/"bundle"
-            with self.assertRaisesRegex(ValueError,"local-only"):u.prepare(out)
-            self.assertFalse(out.exists())
+    def test_return_thermal_manual_and_push_consent(self):
+        raw=(ROOT/u.RETURN_THERMAL_EXAMPLE).read_text(encoding="utf-8")
+        for event,consent in (("workflow_dispatch","true"),("workflow_dispatch","false"),("push","true")):
+            with tempfile.TemporaryDirectory() as d,patch.dict("os.environ",{"GITHUB_EVENT_NAME":event,"IPB_JOB_JSON":raw,"IPB_PUBLISH":consent,"IPB_RETURN_THERMAL_SMOKE":"true","GITHUB_RUN_ID":"123","GITHUB_RUN_ATTEMPT":"1","GITHUB_SHA":"a"*40}):
+                out=Path(d)/"bundle";u.prepare(out)
+                intent,request=u.validate_intent(out,u.identity(123,1,"a"*40))
+                self.assertEqual(request,json.loads(raw))
+                self.assertEqual(intent["kind"],p.pnt.RETURN_KIND)
+                self.assertEqual(intent["publish_result"],event=="workflow_dispatch" and consent=="true")
+
+    def test_return_thermal_archive_route(self):
+        run=dict(id=123,head_sha="a"*40)
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);calc=root/"calculation";calc.mkdir()
+            req=json.loads((ROOT/u.RETURN_THERMAL_EXAMPLE).read_text())
+            u.cli.gs.dump(calc/"request.json",req)
+            with patch.object(p.pnt,"publish_cases") as publish:
+                self.assertEqual(p.publish_verified(run,root,calc,p.pnt.RETURN_KIND,req,"a/b"),"network-thermal")
+                publish.assert_called_once_with(run,[("user",calc)],root/"studies/shell-network-thermal","a/b")

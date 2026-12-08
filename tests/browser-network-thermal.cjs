@@ -21,7 +21,7 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
   await page.screenshot({path:path.join(out,e.case+'.png'),fullPage:true});
   if(e.kind==='femm_return_network_thermal'){
    const [g]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Численное поле G NPZ'}).click()]);
-   assert.equal(g.suggestedFilename(),'return-field.npz');continue;
+   assert.equal(g.suggestedFilename(),'return-field.npz');
   }
   await page.getByRole('link',{name:'Восстановить задание'}).click();
   await page.waitForFunction(()=>document.getElementById('restoreCalculationStatus').textContent.includes('восстановлено'));

@@ -34,7 +34,7 @@ SCHEMA_MAP={
 }
 RESULT_PATH={k:"payload/ipb_result.json" for k in SCHEMA_MAP}
 RESULT_PATH.update(femm_distributed_thermal="payload/final/result.json",femm_shell_network="payload/result.json",femm_return_network="payload/result.json",femm_shell_network_thermal="payload/final/result.json",femm_return_network_thermal="payload/final/result.json")
-LOCAL_ONLY={"femm_return_network_thermal"}
+LOCAL_ONLY=set()
 SCRIPTS={"femm_distributed_thermal":"distributed_thermal.py","femm_shell_network":"shell_network.py","femm_return_network":"return_network.py","femm_shell_network_thermal":"shell_network_thermal.py","femm_return_network_thermal":"return_network_thermal.py"}
 
 def now():return datetime.now(timezone.utc).isoformat()

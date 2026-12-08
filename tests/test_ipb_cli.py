@@ -74,14 +74,14 @@ class UnifiedCliTests(unittest.TestCase):
             cli.gs.dump(root/"payload/requested-job.json",dict(schema="another"))
             with self.assertRaises(ValueError):cli.verify_payload(kind,request,root)
 
-    def test_return_thermal_mode_and_local_only_guard(self):
+    def test_return_thermal_mode_and_dispatch(self):
         import return_network_thermal as rt
         name="femm/return_thermal_cases/circular-loaded-G.json"
         r=subprocess.run([sys.executable,str(ROOT/"femm/ipb_cli.py"),"validate","--job",str(ROOT/name)],capture_output=True,text=True,check=True)
         m=json.loads(r.stdout)
         self.assertEqual(m["kind"],"femm_return_network_thermal")
         self.assertEqual(m["result_path"],"payload/final/result.json")
-        self.assertIn(m["kind"],cli.describe()["local_only_modes"])
+        self.assertNotIn(m["kind"],cli.describe()["local_only_modes"])
         self.assertNotIn(m["kind"],cli.describe()["report_unsupported_modes"])
         with tempfile.TemporaryDirectory() as d:
             root=Path(d);p=root/cli.RESULT_PATH[m["kind"]];p.parent.mkdir(parents=True)

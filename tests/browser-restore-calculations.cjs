@@ -9,7 +9,9 @@ const server=http.createServer((req,res)=>{const p=path.resolve(root,'.'+new URL
  ['femm/network_cases/circular-custom.json','exportNetworkJob','networkJson'],
  ['femm/return_network_cases/angles-one-attachment.json','exportReturnNetworkJob','networkJson'],
  ['femm/distributed_cases/four-angles-mixed.json','exportDistributedJob','distributedJson'],
- ['femm/network_thermal_cases/circular-custom.json','exportCoupledNetworkJob','coupledNetworkJson']]){
+ ['femm/network_thermal_cases/circular-custom.json','exportCoupledNetworkJob','coupledNetworkJson'],
+ ['femm/return_thermal_cases/circular-open-middle.json','exportReturnCoupledNetworkJob','coupledNetworkJson'],
+ ['femm/return_thermal_cases/angles-one-attachment.json','exportReturnCoupledNetworkJob','coupledNetworkJson']]){
   await p.goto(base+'index.html?smoke='+encodeURIComponent(name)+'#calculate');
   const request=JSON.parse(fs.readFileSync(path.join(root,name)));
   await p.locator('#importCalculationJob').setInputFiles(path.join(root,name));
@@ -30,6 +32,15 @@ const server=http.createServer((req,res)=>{const p=path.resolve(root,'.'+new URL
  await p.locator('#networkMode').selectOption('return');
  await p.locator('#copyJobGitHub').click();assert.equal(await p.locator('#githubJobJson').inputValue(),'');
  assert.match(await p.locator('#githubRunHelp').textContent(),/без G/);
+ await p.goto(base+'index.html?smoke=returnthermal#calculate');
+ await p.locator('#importCalculationJob').setInputFiles(path.join(root,'femm/return_thermal_cases/circular-loaded-G.json'));
+ await p.waitForFunction(()=>document.getElementById('restoreCalculationStatus').textContent.includes('восстановлено'));
+ assert.equal(await p.locator('#unifiedKind').inputValue(),'return-thermal');
+ await p.locator('#coupledGH0').fill('4');assert.equal(await p.locator('#githubJobJson').inputValue(),'');
+ await p.locator('#exportReturnCoupledNetworkJob').click();
+ let ground=JSON.parse(await p.locator('#githubJobJson').inputValue());assert.equal(ground.return_thermal[0].h_out_W_m2K,4);assert.equal(ground.return_thermal[0].emissivity,.2);
+ await p.locator('#coupledGK0').fill('');await p.locator('#copyJobGitHub').click();assert.equal(await p.locator('#githubJobJson').inputValue(),'');
+ assert.match(await p.locator('#githubRunHelp').textContent(),/k_W_mK/);
  await p.goto(base+'index.html?smoke=editor#calculate');
  if(!await p.locator('#networkPanel').evaluate(el=>el.open))await p.locator('#networkPanel summary').first().click();
  await p.locator('#networkMode').selectOption('return');

@@ -20,7 +20,7 @@ def check_run(run,repo):
 def publish_verified(run,root,calc,kind,request,repo):
     """The caller must validate trust, consent, request hash and real raw results."""
     rid=run["id"]
-    if kind==pnt.KIND:
+    if kind in pnt.KINDS:
         assert cli.gs.read(calc/"request.json")==request
         base=root/"studies/shell-network-thermal"
         ix=base/"index.json"
@@ -29,7 +29,7 @@ def publish_verified(run,root,calc,kind,request,repo):
         if ix.exists():
             for entry in pnt.check_index(cli.gs.read(ix)):
                 if entry["id"]==f"run-{rid}/user":
-                    assert entry["source_commit_sha"]==run["head_sha"]
+                    assert entry["source_commit_sha"]==run["head_sha"] and entry["kind"]==kind
                     assert entry["files_sha256"]["request.json"]==cli.digest(calc/"request.json")
                     assert entry["files_sha256"]["result.json"]==cli.digest(calc/cli.RESULT_PATH[kind])
                     pnt.read_publication(base,entry)
