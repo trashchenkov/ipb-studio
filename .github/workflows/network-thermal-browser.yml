@@ -1,0 +1,61 @@
+name: IPB coupled network archive browser
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'shell-network-thermal.html'
+      - 'shell_network_thermal_ui.js'
+      - 'tests/browser-network-thermal.cjs'
+      - '.github/workflows/network-thermal-browser.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fetch both verified archive previews
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/48122037370" > source-meta.json
+          python - <<'PY'
+          import json,os
+          r=json.load(open("source-meta.json"))
+          assert r["head_sha"]=="720af75aa571ab5a17c73e194a0daf595e522abc"
+          assert r["status"]=="completed" and r["conclusion"]=="success"
+          assert r["head_repository"]["full_name"]==os.environ["GITHUB_REPOSITORY"]
+          PY
+          for name in circular-custom angles-triangle-mixed; do
+            gh run download 48122037370 --repo "$GITHUB_REPOSITORY" --name "network-thermal-report-$name" --dir "fixtures/$name"
+          done
+          python - <<'PY'
+          import json,shutil,pathlib,hashlib
+          root=pathlib.Path("browser-archive")
+          root.mkdir();entries=[]
+          for name in ("circular-custom","angles-triangle-mixed"):
+              src=pathlib.Path("fixtures",name,"archive-preview")
+              ix=json.loads((src/"index.json").read_text())
+              assert ix["schema"]=="ipb-shell-network-thermal-index-v1" and len(ix["entries"])==1
+              e=ix["entries"][0];assert e["case"]==name and e["run_id"]==48111509056
+              for rel,sha in e["files_sha256"].items():
+                  assert hashlib.sha256((src/e["id"]/rel).read_bytes()).hexdigest()==sha
+              shutil.copytree(src/e["id"],root/e["id"]);entries.append(e)
+          (root/"index.json").write_text(json.dumps(dict(schema=ix["schema"],entries=entries)))
+          PY
+      - run: npm install --no-save playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/browser-network-thermal.cjs browser-archive browser/network-thermal
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: network-thermal-browser
+          path: browser/
+          if-no-files-found: ignore

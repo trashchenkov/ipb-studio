@@ -40,6 +40,8 @@ on:
       - 'femm/report_pdf.py'
       - 'femm/report_network_pdf.py'
       - 'network-results.html'
+      - 'shell-network-thermal.html'
+      - 'shell_network_thermal_ui.js'
       - 'network_results_ui.js'
       - 'network_editor.js'
       - 'femm/publish_network.py'
@@ -99,6 +101,8 @@ jobs:
           cp coupled-thermal-field.html _site/coupled-thermal-field.html
           cp coupled_thermal_field_ui.js _site/coupled_thermal_field_ui.js
           cp network-results.html _site/network-results.html
+          cp shell-network-thermal.html _site/shell-network-thermal.html
+          cp shell_network_thermal_ui.js _site/shell_network_thermal_ui.js
           cp network_results_ui.js _site/network_results_ui.js
           cp network_editor.js _site/network_editor.js
           cp distributed-thermal.html _site/distributed-thermal.html
@@ -141,6 +145,8 @@ jobs:
           extra = site / 'thermal-field.html'
           extra.write_text(re.sub(r'(<script\b[^>]*\bsrc=")([.]/[^"?]+[.]js)(")', version_script, extra.read_text(encoding='utf-8')), encoding='utf-8')
           extra = site / 'coupled-thermal-field.html'
+          extra.write_text(re.sub(r'(<script\b[^>]*\bsrc=")([.]/[^"?]+[.]js)(")', version_script, extra.read_text(encoding='utf-8')), encoding='utf-8')
+          extra = site / 'shell-network-thermal.html'
           extra.write_text(re.sub(r'(<script\b[^>]*\bsrc=")([.]/[^"?]+[.]js)(")', version_script, extra.read_text(encoding='utf-8')), encoding='utf-8')
           extra = site / 'network-results.html'
           extra.write_text(re.sub(r'(<script\b[^>]*\bsrc=")([.]/[^"?]+[.]js)(")', version_script, extra.read_text(encoding='utf-8')), encoding='utf-8')

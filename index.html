@@ -123,7 +123,7 @@
 <label class="field">Необязательный массив начальных температур фаз A/B/C — пусто: материалы исходного FEMM<textarea id="coupledInitialTemperatures" rows="4" style="width:100%;background:#1c3248;color:#edf8ff"></textarea></label>
 </details>
 <div class="controls"><button id="exportCoupledNetworkJob" class="primary" type="button">Подготовить JSON электротепловой сети</button><a href="https://github.com/trashchenkov/ipb-studio/actions/workflows/unified-calculation.yml" target="_blank" rel="noopener noreferrer">Открыть единый запуск GitHub ↗</a></div>
-<p class="note" id="coupledNetworkStatus" role="status">Начальные настройки условны. Проверьте условия каждого участка.</p>
+<p><a href="./shell-network-thermal.html">Архив электротепловых сетей и PDF ↗</a></p><p class="note" id="coupledNetworkStatus" role="status">Начальные настройки условны. Проверьте условия каждого участка.</p>
 <textarea id="coupledNetworkJson" readonly rows="6" spellcheck="false" style="width:100%;background:#1c3248;color:#edf8ff" aria-label="JSON электротепловой сети"></textarea>
 </details></details><div class="card" id="faultModule"><h3>Оценка КЗ</h3><p class="note">Загружается расчётный модуль…</p></div>
 </div>
@@ -786,6 +786,7 @@ function renderTrackedRun(runs,published,apiError=''){
     report(prefix+'успешно завершён; результат найден в опубликованном архиве.');
     if(entry.archive==='network-thermal'){
        const base='./studies/shell-network-thermal/'+entry.id+'/';
+       link.append(document.createTextNode(' · '));addLink('./shell-network-thermal.html?id='+encodeURIComponent(entry.id),'Открыть расчёт');
        link.append(document.createTextNode(' · '));addLink(base+'report.pdf','PDF');
        link.append(document.createTextNode(' · '));addLink('./index.html?restore=network-thermal:'+encodeURIComponent(entry.id)+'#calculate','Восстановить задание');
      }else if(entry.archive==='network'||entry.archive==='thermal'){

@@ -7,6 +7,8 @@ on:
       - 'index.html'
       - 'network_editor.js'
       - 'network_results_ui.js'
+      - 'shell_network_thermal_ui.js'
+      - 'shell-network-thermal.html'
       - 'external-field.html'
       - 'external_field_ui.js'
       - 'geometry_ui.js'
@@ -63,6 +65,7 @@ jobs:
           node --check geometry_ui.js
           node --check network_editor.js
           node --check network_results_ui.js
+          node --check shell_network_thermal_ui.js
           node --check view3d.js
           node --check force_ui.js
           node --check shell_connection_ui.js
