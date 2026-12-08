@@ -4,7 +4,7 @@
 Each shell is axially continuous. At a station, three independent resistive
 links connect the shells to a local floating common node. There is no ground
 return and no longitudinal connection between station common nodes. Each
-section uses the same uniform, linear FEMM cross-section response.
+section may use its own linear FEMM cross-section response.
 """
 import argparse
 import math
@@ -58,12 +58,18 @@ def gauss(A,b):
     return x
 
 def solve(base,lengths,links):
+    return solve_sections([base]*len(lengths),lengths,links)
+
+def solve_sections(bases,lengths,links):
+    """Solve with independently identified per-metre responses per section."""
     n=parameters(lengths,links)
-    model=base["model"];Z=[sc.uv(row) for row in model["loop_impedance_ohm_per_m"]]
-    d=sc.uv(model["source_loop_voltage_V_per_m"])
+    if len(bases)!=n:raise ValueError("Expected one response per section")
     W=[projected(r) for r in links]
     A=[[0j for _ in range(2*n)] for _ in range(2*n)];b=[]
     for s,L in enumerate(lengths):
+        model=bases[s]["model"]
+        Z=[sc.uv(row) for row in model["loop_impedance_ohm_per_m"]]
+        d=sc.uv(model["source_loop_voltage_V_per_m"])
         for i in range(2):
             b.append(-L*d[i])
             for j in range(2):
@@ -103,6 +109,12 @@ def section_response(response,I):
 
 def closure(base,lengths,links,I,V,metal_loss):
     """KVL using actual section terminal voltage gradients, KCL and power."""
+    return closure_sections([base]*len(lengths),lengths,links,I,V,metal_loss)
+
+def closure_sections(bases,lengths,links,I,V,metal_loss):
+    n=parameters(lengths,links)
+    if len(bases)!=n or len(I)!=n or len(V)!=n:
+        raise ValueError("Expected one response, current and voltage per section")
     J,U,P=station_quantities(I,links)
     max_kcl=max(abs(sum(x)) for x in I+J)
     residuals=[]
@@ -111,7 +123,7 @@ def closure(base,lengths,links,I,V,metal_loss):
         # unknown station common-mode voltages cancel.
         delta=sc.subtract(sc.loops(U[s]),sc.loops(U[s+1]))
         kvl=sc.subtract([L*z for z in sc.loops(V[s])],delta)
-        den=max(1,L*sc.vnorm(sc.uv(base["model"]["source_loop_voltage_V_per_m"])))
+        den=max(1,L*sc.vnorm(sc.uv(bases[s]["model"]["source_loop_voltage_V_per_m"])))
         residuals.append(sc.vnorm(kvl)/den)
     link=sum(sum(p) for p in P)
     shell_power=sum(L*sum((v*z.conjugate()).real for v,z in zip(vs,cur)) for L,vs,cur in zip(lengths,V,I))
