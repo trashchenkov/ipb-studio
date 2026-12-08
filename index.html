@@ -233,7 +233,12 @@ function workflowUpdated(){$('shellMaterialFields').hidden=$('shellMaterialMode'
  if(currentList) selectedId=geomMatch[0].id;
  renderJobCheck();
 }
-function renderJobCheck(){if($('distributedJson').value)invalidateDistributedJob();if($('networkJson').value)invalidateNetworkJob();const j=job(),errs=validate(j),d=j.geometry;const {air,sep}=IPBGeometry.clearances(d);
+function preparedBaseMatches(text,j){
+ try{const parsed=JSON.parse(text);return same(canonical(parsed.electromagnetic_job||parsed),canonical(j));}catch(e){return false;}
+}
+function renderJobCheck(){const j=job(),errs=validate(j),d=j.geometry;const {air,sep}=IPBGeometry.clearances(d);
+ if($('distributedJson').value&&(errs.length||!preparedBaseMatches($('distributedJson').value,j)))invalidateDistributedJob();
+ if($('networkJson').value&&(errs.length||!preparedBaseMatches($('networkJson').value,j)))invalidateNetworkJob();
  $('jobCheck').innerHTML=`<div class="${errs.length?'error':'success'}"><strong>${errs.length?'Исправьте параметры':'Геометрия и базовые ограничения проходят проверку'}</strong></div><p>Минимальный воздушный зазор: <strong>${fmt(air,2)} мм</strong><br>Зазор между оболочками: <strong>${fmt(sep,2)} мм</strong><br>Частота: ${fmt(j.electrical.frequency_hz,0)} Гц · ток: ${fmt(j.electrical.phase_current_rms_A,0)} А RMS</p>${errs.map(x=>'<p class="error">'+x+'</p>').join('')}<p class="note">Это только геометрическая и формальная проверка, не расчёт электропрочности и нагрева.</p>`;
  if(j.thermal){const p=document.createElement('p');p.className='insight';p.textContent='Самосогласованный номинальный нагрев: FEMM пересчитывает потери при температурах каждой фазы до сходимости. Охлаждение: воздух '+fmt(j.thermal.ambient_C,1)+' °C; теплоотдача в зазоре / снаружи '+fmt(j.thermal.h_gap_W_m2K,1)+' / '+fmt(j.thermal.h_out_W_m2K,1)+' Вт/(м²·К). JSON содержит исходные температуры и условия охлаждения. Выполняется через GitHub Actions.';$('jobCheck').append(p);}
  if(j.materials.phase_temperatures_C){const p=document.createElement('p');p.className='note';p.textContent='Индивидуальные температуры из восстановленного задания: '+Object.entries(j.materials.phase_temperatures_C).map(([ph,t])=>ph+': проводник '+fmt(t.conductor_C,1)+' °C, оболочка '+fmt(t.shell_C,1)+' °C').join('; ')+'. Изменение поля температуры выше задаст одинаковые начальные температуры для всех фаз.';$('jobCheck').append(p);}
@@ -242,7 +247,17 @@ function renderJobCheck(){if($('distributedJson').value)invalidateDistributedJob
  $('exportJob').disabled=!!errs.length;$('exportLua').disabled=!!errs.length||!!j.thermal||!!j.fault_case||!!j.electrical.fault_phasors_rms_A||IPBGeometry.custom(d);
  $('exportLua').title=IPBGeometry.custom(d)?'Для новой геометрии используйте JSON и GitHub Actions':j.thermal?'Самосогласованный нагрев выполняется последовательностью расчётов через GitHub Actions':j.fault_case?'Для аварийного задания используйте JSON и GitHub Actions':'';
  $('singlePassJob').hidden=!j.thermal&&!j.fault_case&&!j.electrical.fault_phasors_rms_A;
- const githubText=$('githubJobJson');if(githubText)githubText.value=!(errs.length)&&unifiedKind()==='femm'?JSON.stringify(j,null,2):'';
+ const githubText=$('githubJobJson');
+ if(githubText){
+   if(errs.length)githubText.value='';
+   else if(unifiedKind()==='femm')githubText.value=JSON.stringify(j,null,2);
+   else if(githubText.value){
+     try{
+       const prepared=JSON.parse(githubText.value),schema=unifiedKind()==='distributed'?'ipb-distributed-thermal-job-v1':$('networkMode').value==='return'?'ipb-return-network-job-v1':'ipb-shell-network-job-v1';
+       if(prepared.schema!==schema||!preparedBaseMatches(githubText.value,j))githubText.value='';
+     }catch(e){githubText.value='';}
+   }
+ }
  const copyButton=$('copyJobGitHub');if(copyButton)copyButton.disabled=!!errs.length;
  describeUnifiedScope(j);
 }

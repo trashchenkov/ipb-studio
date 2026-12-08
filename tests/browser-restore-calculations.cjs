@@ -18,7 +18,7 @@ const server=http.createServer((req,res)=>{const p=path.resolve(root,'.'+new URL
   assert.deepEqual(JSON.parse(await p.locator('#githubJobJson').inputValue()),request);
  }
  await p.goto(base+'index.html#calculate');
- await p.locator('#networkPanel summary').first().click();
+ if(!await p.locator('#networkPanel').evaluate(el=>el.open))await p.locator('#networkPanel summary').first().click();
  await p.locator('#networkMode').selectOption('return');
  await p.locator('#networkSectionCount').selectOption('3');
  assert.equal(await p.locator('#networkLengthTable tbody tr').count(),3);
