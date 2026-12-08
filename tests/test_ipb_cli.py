@@ -82,7 +82,7 @@ class UnifiedCliTests(unittest.TestCase):
         self.assertEqual(m["kind"],"femm_return_network_thermal")
         self.assertEqual(m["result_path"],"payload/final/result.json")
         self.assertIn(m["kind"],cli.describe()["local_only_modes"])
-        self.assertIn(m["kind"],cli.describe()["report_unsupported_modes"])
+        self.assertNotIn(m["kind"],cli.describe()["report_unsupported_modes"])
         with tempfile.TemporaryDirectory() as d:
             root=Path(d);p=root/cli.RESULT_PATH[m["kind"]];p.parent.mkdir(parents=True)
             req=self.read(name)

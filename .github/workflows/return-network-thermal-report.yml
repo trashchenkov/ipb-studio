@@ -1,0 +1,93 @@
+name: IPB return electrothermal technical reports
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/return-network-thermal-report.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  report:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [circular-open-middle, angles-one-attachment]
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CASE: ${{ matrix.case }}
+      MPLBACKEND: Agg
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 matplotlib==3.10.7 reportlab==4.4.9 PyMuPDF==1.26.5
+      - name: Obtain exact successful Windows pilot
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/48146505795" > meta.json
+          python - <<'PY'
+          import json,os
+          r=json.load(open("meta.json"))
+          assert r["head_sha"]=="1145566cc374ef8b457f552bff4f604d2b9da99f"
+          assert r["status"]=="completed" and r["conclusion"]=="success" and r["head_branch"]=="main"
+          assert r["head_repository"]["full_name"]==os.environ["GITHUB_REPOSITORY"]
+          PY
+          gh run download 48146505795 --repo "$GITHUB_REPOSITORY" --name return-thermal-inputs --dir inputs
+          gh run download 48146505795 --repo "$GITHUB_REPOSITORY" --name "return-thermal-raw-$CASE" --dir calculation/payload
+          gh run download 48146505795 --repo "$GITHUB_REPOSITORY" --name "return-thermal-final-$CASE" --dir final
+      - name: Build and verify local envelope and technical PDF
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import os,sys,json,shutil
+          from pathlib import Path
+          sys.path.insert(0,"femm")
+          import ipb_cli as cli
+          r=json.load(open("meta.json"));root=Path("calculation").resolve()
+          shutil.copyfile(Path("inputs",os.environ["CASE"]+".json"),root/"request.json")
+          request=cli.gs.read(root/"request.json");kind=cli.preflight(request)["kind"]
+          assert kind=="femm_return_network_thermal"
+          source=root/cli.RESULT_PATH[kind]
+          assert cli.digest(source)==cli.digest(Path("final/result.json"))
+          for p in Path("final").rglob("thermal-field.npz"):
+              assert cli.digest(p)==cli.digest(root/"payload/final"/p.relative_to("final"))
+          cli.verify_payload(kind,request,root)
+          cli.write_atomic(root/"manifest.json",dict(schema=cli.ENVELOPE,kind=kind,input_schema=request["schema"],status="verified",
+                    request_path="request.json",request_sha256=cli.digest(root/"request.json"),result_path=cli.RESULT_PATH[kind],
+                    result_sha256=cli.digest(source),started_utc=r["created_at"],finished_utc=r["updated_at"],
+                    source_version=dict(repository_commit_sha=r["head_sha"],working_tree_dirty=None),adopted_pilot_run_id=r["id"]))
+          PY
+          python femm/ipb_cli.py report --out calculation > report.json || { cat report.json; exit 1; }
+          python - <<'PY'
+          import json,sys
+          from pathlib import Path
+          sys.path.insert(0,"femm")
+          import report_local as r
+          m=json.load(open("report.json"))
+          assert m["status"]=="verified" and m["kind"]=="femm_return_network_thermal"
+          assert r.cli.digest(Path("calculation/report.pdf"))==m["report_sha256"]
+          assert r.check_pdf(Path("calculation/report.pdf"),m["request_sha256"],m["result_sha256"],"local-"+m["request_sha256"][:16],m["kind"],Path("previews"))==m["pages"]
+          print(m)
+          PY
+          cat report.json >> "$GITHUB_STEP_SUMMARY"
+          printf '\n' >> calculation/request.json
+          if python femm/ipb_cli.py verify --out calculation; then echo "Modified request accepted"; exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: return-thermal-report-${{ matrix.case }}
+          path: |
+            report.json
+            calculation/report.pdf
+            previews/
+          if-no-files-found: warn
+          retention-days: 30

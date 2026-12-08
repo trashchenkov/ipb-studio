@@ -193,7 +193,7 @@ def describe():
     return dict(schema="ipb-calculation-capabilities-v1",report_command="report --out CALCULATION_DIRECTORY",modes=[
         dict(kind=k,input_schema=s,result_path=RESULT_PATH[k]) for k,s in SCHEMA_MAP.items()],
         local_only_modes=sorted(LOCAL_ONLY),
-        report_unsupported_modes=["femm_return_network_thermal"],
+        report_unsupported_modes=[],
         limits=["2D FEMM 4.2 on Windows; public cross-section input domain",
                 "CFD and optimizer are not public unified job modes; metallic return does not model earth conduction",
                 "Verified means numerical/output checks, not engineering certification"])

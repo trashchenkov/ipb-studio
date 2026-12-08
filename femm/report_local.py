@@ -21,7 +21,7 @@ def tree_state(info):
 def check_pdf(path,request_sha,result_sha,ident,kind,previews=None):
     import fitz
     with fitz.open(path) as doc:
-        assert 3<=len(doc)<=(30 if kind=="femm_shell_network_thermal" else 18) and not doc.is_encrypted
+        assert 3<=len(doc)<=(36 if kind=="femm_return_network_thermal" else 30 if kind=="femm_shell_network_thermal" else 18) and not doc.is_encrypted
         pages=[]
         for i,page in enumerate(doc,1):
             assert abs(page.rect.width-595.28)<1 and abs(page.rect.height-841.89)<1
@@ -44,7 +44,8 @@ def check_pdf(path,request_sha,result_sha,ident,kind,previews=None):
         assert "\ufffd" not in text and "норматив" in text.lower()
         if kind=="femm_distributed_thermal":assert "Температурное поле" in text and "Баланс и согласование" in text
         if kind in ("femm_shell_network","femm_return_network"):assert "Продольная сеть" in text and "Прямое решение участка" in text
-        if kind=="femm_shell_network_thermal":assert "Температурное поле" in text and "Баланс и согласование" in text and "Прямое решение участка" in text
+        if kind in ("femm_shell_network_thermal","femm_return_network_thermal"):assert "Температурное поле" in text and "Баланс и согласование" in text and "Прямое решение участка" in text
+        if kind=="femm_return_network_thermal":assert "Продольная шина заземления (G)" in text and "Средний перегрев относительно воздуха" in text
         heads=[int(x) for x in re.findall(r"(?m)^(\d+)\. (?:Геометрия|Электрическая постановка|Электрические потери|Магнитное поле|Электромагнитные силы|Тепловая постановка|Температурное поле|Баланс и согласование|Результаты нагрева|Заключение)",text)]
         assert len(heads)>=4 and heads==list(range(1,len(heads)+1)),heads
         return len(doc)
@@ -58,7 +59,6 @@ def build(root):
         verified=cli.verify(root)
         manifest=cli.gs.read(root/"manifest.json");request=cli.gs.read(root/"request.json")
         kind=verified["kind"]
-        if kind=="femm_return_network_thermal":raise ValueError("Technical PDF for the ABC+G thermal pilot is not yet implemented")
         source=root/verified["result_path"];raw=cli.gs.read(source)
         request_sha=verified["request_sha256"];result_sha=verified["result_sha256"]
         ident="local-"+request_sha[:16]
@@ -80,7 +80,7 @@ def build(root):
                 meta["final_field_replay_max_K"]=cli.gs.read(temp/"replay.json")["max_K"]
                 data=pdf.prepare_distributed_data(raw,meta)
                 pdf.render_report(data,source,verified["result_path"],target,ident,None,sha,image_dir=temp)
-            elif kind=="femm_shell_network_thermal":
+            elif kind in ("femm_shell_network_thermal","femm_return_network_thermal"):
                 from report_shell_network_thermal import render
                 render(meta,raw,source,verified["result_path"],target,sha,root/"payload",temp)
             elif kind in ("femm_shell_network","femm_return_network"):
