@@ -1,6 +1,1 @@
-{
-  "schema": "ipb-thermal-field-index-v1",
-  "run_id": 48146505832,
-  "source_commit_sha": "1145566cc374ef8b457f552bff4f604d2b9da99f",
-  "path": "run-48146505832.json"
-}
+{"schema":"ipb-thermal-field-index-v1","id":"run-48146505832/attempt-1","run_id":48146505832,"run_attempt":1,"workflow_run_attempt":1,"source_commit_sha":"1145566cc374ef8b457f552bff4f604d2b9da99f","created_at":"2026-12-08T19:49:02Z","run_url":"https://github.com/trashchenkov/ipb-studio/actions/runs/48146505832/attempts/1","source_provenance_version":2,"path":"run-48146505832/attempt-1/result.json","report_path":"run-48146505832/attempt-1/REPORT.md","assets_path":"run-48146505832/attempt-1/","runs":[{"id":"run-48146505832/attempt-1","run_id":48146505832,"run_attempt":1,"workflow_run_attempt":1,"source_commit_sha":"1145566cc374ef8b457f552bff4f604d2b9da99f","created_at":"2026-12-08T19:49:02Z","run_url":"https://github.com/trashchenkov/ipb-studio/actions/runs/48146505832/attempts/1","source_provenance_version":2,"path":"run-48146505832/attempt-1/result.json","report_path":"run-48146505832/attempt-1/REPORT.md","assets_path":"run-48146505832/attempt-1/"},{"run_id":48146505832,"source_commit_sha":"1145566cc374ef8b457f552bff4f604d2b9da99f","path":"run-48146505832.json"}]}
