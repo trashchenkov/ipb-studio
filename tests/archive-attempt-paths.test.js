@@ -3,7 +3,8 @@ const thermal=require('../shell_network_thermal_ui.js');
 const html=fs.readFileSync('index.html','utf8');
 
 test('thermal archive accepts separate attempts and rejects relabelled or incomplete identity',()=>{
- const original=JSON.parse(fs.readFileSync('studies/shell-network-thermal/index.json')).entries[0];
+ const original=JSON.parse(fs.readFileSync('studies/shell-network-thermal/index.json')).entries.find(e=>e.id==='run-48217775495/user');
+ assert(original,'The historical publication must remain available independently of archive ordering');
  const first={...original,run_attempt:1,workflow_run_attempt:1,id:`run-${original.run_id}/attempt-1/${original.case}`};first.path=first.id+'/result.json';
  const second={...first,run_attempt:2,workflow_run_attempt:2,id:`run-${original.run_id}/attempt-2/${original.case}`};second.path=second.id+'/result.json';
  const index={schema:'ipb-shell-network-thermal-index-v1',entries:[second,first,original]};
