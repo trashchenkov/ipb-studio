@@ -1,0 +1,405 @@
+{
+  "schema": "ipb-kg-dimensional-grid-summary-v1",
+  "source_run_id": 48159205174,
+  "baseline_result_sha256": "707ed00588a05591c6aa291e3aba959e8d58d3f1634c048200669610d4d330ad",
+  "rows": {
+    "medium": {
+      "cells": 6912,
+      "complete": true,
+      "snapshot": {
+        "time_s": 63.306748758692585,
+        "time_freefall": 540.0,
+        "hot_W_per_m": 45.17145076306912,
+        "cold_W_per_m": 45.171447259709126,
+        "keq_hot": 3.443578110616716,
+        "keq_cold": 3.4435778435432973,
+        "keq_mean": 3.4435779770800066,
+        "wall_balance_relative": 7.755695095596982e-08,
+        "temperature_min_K": 293.686354961,
+        "temperature_max_K": 362.361710128,
+        "mass_kg_per_m": 0.006379599976505147,
+        "mass_relative_error": 7.105427357601002e-15,
+        "mean_pressure_Pa": 100377.84308295406,
+        "max_Mach": 0.00034130966493800346,
+        "max_velocity_m_s": 0.1253475368580099,
+        "Ra_based_on_mean_pressure": 95543.6371551684
+      },
+      "actual_steps": {
+        "end_time": 63.306748758692585,
+        "window": 2.3446943984700956,
+        "samples": 2700,
+        "median_dt": 0.000868405332766,
+        "max_dt": 0.000868405332767,
+        "min_dt": 0.000868405332762,
+        "window_freefall": 20.0,
+        "median_dt_freefall": 0.007407407407401419
+      },
+      "excursions": {
+        "keq_hot": 1.73752834342622e-09,
+        "keq_cold": 6.141167574469364e-10,
+        "keq_mean": 7.971170390419502e-10
+      },
+      "reference_error": 0.048735365447512,
+      "Ra_relative_error": 0.000589569506606713
+    },
+    "coarse": {
+      "cells": 1728,
+      "complete": true,
+      "snapshot": {
+        "time_s": 21.10224958623082,
+        "time_freefall": 179.99999999999963,
+        "hot_W_per_m": 45.36736396233008,
+        "cold_W_per_m": 45.36757279829376,
+        "keq_hot": 3.4585132608755496,
+        "keq_cold": 3.4585291811734606,
+        "keq_mean": 3.458521221024505,
+        "wall_balance_relative": 4.603198954555451e-06,
+        "temperature_min_K": 293.741916367,
+        "temperature_max_K": 361.661176342,
+        "mass_kg_per_m": 0.006379599976504441,
+        "mass_relative_error": 1.0369483049998962e-13,
+        "mean_pressure_Pa": 100465.6983834055,
+        "max_Mach": 0.00032407989975881255,
+        "max_velocity_m_s": 0.11853978894379402,
+        "Ra_based_on_mean_pressure": 95710.9587094946
+      },
+      "actual_steps": {
+        "end_time": 21.10224958623082,
+        "window": 2.3446943984700956,
+        "samples": 1308,
+        "median_dt": 0.00179257981534,
+        "max_dt": 0.00179257981534,
+        "min_dt": 0.00179257981534,
+        "window_freefall": 20.0,
+        "median_dt_freefall": 0.015290519877640785
+      },
+      "excursions": {
+        "keq_hot": 0.00016088833135130542,
+        "keq_cold": 0.0003809612639131821,
+        "keq_mean": 0.00011003646628093833
+      },
+      "reference_error": 0.04460739750704279,
+      "Ra_relative_error": 0.0011606559570565
+    },
+    "fine": {
+      "cells": 27648,
+      "complete": true,
+      "snapshot": {
+        "time_s": 21.10224958623082,
+        "time_freefall": 179.99999999999963,
+        "hot_W_per_m": 45.213379861674646,
+        "cold_W_per_m": 45.21362619464821,
+        "keq_hot": 3.4467745128512424,
+        "keq_cold": 3.4467932916777215,
+        "keq_mean": 3.446783902264482,
+        "wall_balance_relative": 5.448202108364135e-06,
+        "temperature_min_K": 293.664243451,
+        "temperature_max_K": 362.655030132,
+        "mass_kg_per_m": 0.006379599976504359,
+        "mass_relative_error": 1.1790568521519162e-13,
+        "mean_pressure_Pa": 100380.10448336469,
+        "max_Mach": 0.00034294794783286056,
+        "max_velocity_m_s": 0.1261892050234395,
+        "Ra_based_on_mean_pressure": 95547.94218598958
+      },
+      "actual_steps": {
+        "end_time": 21.10224958623082,
+        "window": 2.3446943984700956,
+        "samples": 5462,
+        "median_dt": 0.000429273965301,
+        "max_dt": 0.000429273965302,
+        "min_dt": 0.0004292739653,
+        "window_freefall": 20.0,
+        "median_dt_freefall": 0.0036616623947334005
+      },
+      "excursions": {
+        "keq_hot": 0.00017905806155749104,
+        "keq_cold": 0.00040880850762858856,
+        "keq_mean": 0.00011487522303532671
+      },
+      "reference_error": 0.047849750755667886,
+      "Ra_relative_error": 0.0005445378034563131
+    }
+  },
+  "all_grids_confirmed": true,
+  "richardson": {
+    "keq_hot": {
+      "values": [
+        3.4585132608755496,
+        3.443578110616716,
+        3.4467745128512424
+      ],
+      "last_relative_change": 0.0009273604126434202,
+      "observed_order": null,
+      "extrapolated": null,
+      "gci_fine_relative": null,
+      "credible": false,
+      "reason": "nonmonotonic sequence",
+      "snapshot_excursions": [
+        0.00016088833135130542,
+        1.73752834342622e-09,
+        0.00017905806155749104
+      ]
+    },
+    "keq_cold": {
+      "values": [
+        3.4585291811734606,
+        3.4435778435432973,
+        3.4467932916777215
+      ],
+      "last_relative_change": 0.0009328810469104426,
+      "observed_order": null,
+      "extrapolated": null,
+      "gci_fine_relative": null,
+      "credible": false,
+      "reason": "nonmonotonic sequence",
+      "snapshot_excursions": [
+        0.0003809612639131821,
+        6.141167574469364e-10,
+        0.00040880850762858856
+      ]
+    },
+    "keq_mean": {
+      "values": [
+        3.458521221024505,
+        3.4435779770800066,
+        3.446783902264482
+      ],
+      "last_relative_change": 0.0009301207372963992,
+      "observed_order": null,
+      "extrapolated": null,
+      "gci_fine_relative": null,
+      "credible": false,
+      "reason": "nonmonotonic sequence",
+      "snapshot_excursions": [
+        0.00011003646628093833,
+        7.971170390419502e-10,
+        0.00011487522303532671
+      ]
+    }
+  },
+  "spatial_screen_passed": false,
+  "reference_screen_passed": false,
+  "Ra_matched": true,
+  "threshold_guard_passed": false,
+  "medium_temporal_check_passed": true,
+  "fine_temporal_check_passed": false,
+  "full_validation_passed": false,
+  "tolerances": {
+    "experiment": 0.05,
+    "mesh": 0.03,
+    "gci_fine": 0.03,
+    "Ra": 0.01
+  },
+  "fine_reference_error": 0.047849750755667886,
+  "extrapolated_reference_error": null,
+  "fine_threshold_margin_keq": 0.007783902264482264,
+  "observed_spatial_mean_shift_keq": 0.0032059251844756,
+  "observed_medium_temporal_mean_shift_keq": 9.734782030079714e-05,
+  "fine_stationary_mean_excursion_keq": 0.00011487522303532671,
+  "conditional_gci_keq": null,
+  "cross_grid_final_mass_relative_spread": 1.2358640396499919e-13,
+  "reason": "Spatial diagnostic complete; fine-grid actual-step refinement remains untested",
+  "upstream_jobs": {
+    "prepare": {
+      "result": "success",
+      "outputs": {}
+    },
+    "coarse_030": {
+      "result": "success",
+      "outputs": {
+        "checkpoint_artifact": "kg-dimensional-checkpoint-coarse-30-a1",
+        "complete": "false",
+        "report_artifact": "kg-dimensional-report-coarse-30-a1"
+      }
+    },
+    "coarse_060": {
+      "result": "success",
+      "outputs": {
+        "checkpoint_artifact": "kg-dimensional-checkpoint-coarse-60-a1",
+        "complete": "false",
+        "report_artifact": "kg-dimensional-report-coarse-60-a1"
+      }
+    },
+    "coarse_090": {
+      "result": "success",
+      "outputs": {
+        "checkpoint_artifact": "kg-dimensional-checkpoint-coarse-90-a1",
+        "complete": "false",
+        "report_artifact": "kg-dimensional-report-coarse-90-a1"
+      }
+    },
+    "coarse_120": {
+      "result": "success",
+      "outputs": {
+        "checkpoint_artifact": "kg-dimensional-checkpoint-coarse-120-a1",
+        "complete": "false",
+        "report_artifact": "kg-dimensional-report-coarse-120-a1"
+      }
+    },
+    "coarse_150": {
+      "result": "success",
+      "outputs": {
+        "checkpoint_artifact": "kg-dimensional-checkpoint-coarse-150-a1",
+        "complete": "false",
+        "report_artifact": "kg-dimensional-report-coarse-150-a1"
+      }
+    },
+    "coarse_180": {
+      "result": "success",
+      "outputs": {
+        "checkpoint_artifact": "kg-dimensional-checkpoint-coarse-180-a1",
+        "complete": "true",
+        "report_artifact": "kg-dimensional-report-coarse-180-a1"
+      }
+    },
+    "coarse_210": {
+      "result": "skipped",
+      "outputs": {}
+    },
+    "coarse_240": {
+      "result": "skipped",
+      "outputs": {}
+    },
+    "coarse_270": {
+      "result": "skipped",
+      "outputs": {}
+    },
+    "coarse_300": {
+      "result": "skipped",
+      "outputs": {}
+    },
+    "coarse_330": {
+      "result": "skipped",
+      "outputs": {}
+    },
+    "coarse_360": {
+      "result": "skipped",
+      "outputs": {}
+    },
+    "coarse_390": {
+      "result": "skipped",
+      "outputs": {}
+    },
+    "coarse_420": {
+      "result": "skipped",
+      "outputs": {}
+    },
+    "coarse_450": {
+      "result": "skipped",
+      "outputs": {}
+    },
+    "coarse_480": {
+      "result": "skipped",
+      "outputs": {}
+    },
+    "coarse_510": {
+      "result": "skipped",
+      "outputs": {}
+    },
+    "fine_030": {
+      "result": "success",
+      "outputs": {
+        "checkpoint_artifact": "kg-dimensional-checkpoint-fine-30-a1",
+        "complete": "false",
+        "report_artifact": "kg-dimensional-report-fine-30-a1"
+      }
+    },
+    "fine_060": {
+      "result": "success",
+      "outputs": {
+        "checkpoint_artifact": "kg-dimensional-checkpoint-fine-60-a1",
+        "complete": "false",
+        "report_artifact": "kg-dimensional-report-fine-60-a1"
+      }
+    },
+    "fine_090": {
+      "result": "success",
+      "outputs": {
+        "checkpoint_artifact": "kg-dimensional-checkpoint-fine-90-a1",
+        "complete": "false",
+        "report_artifact": "kg-dimensional-report-fine-90-a1"
+      }
+    },
+    "fine_120": {
+      "result": "success",
+      "outputs": {
+        "checkpoint_artifact": "kg-dimensional-checkpoint-fine-120-a1",
+        "complete": "false",
+        "report_artifact": "kg-dimensional-report-fine-120-a1"
+      }
+    },
+    "fine_150": {
+      "result": "success",
+      "outputs": {
+        "checkpoint_artifact": "kg-dimensional-checkpoint-fine-150-a1",
+        "complete": "false",
+        "report_artifact": "kg-dimensional-report-fine-150-a1"
+      }
+    },
+    "fine_180": {
+      "result": "success",
+      "outputs": {
+        "checkpoint_artifact": "kg-dimensional-checkpoint-fine-180-a1",
+        "complete": "true",
+        "report_artifact": "kg-dimensional-report-fine-180-a1"
+      }
+    },
+    "fine_210": {
+      "result": "skipped",
+      "outputs": {}
+    },
+    "fine_240": {
+      "result": "skipped",
+      "outputs": {}
+    },
+    "fine_270": {
+      "result": "skipped",
+      "outputs": {}
+    },
+    "fine_300": {
+      "result": "skipped",
+      "outputs": {}
+    },
+    "fine_330": {
+      "result": "skipped",
+      "outputs": {}
+    },
+    "fine_360": {
+      "result": "skipped",
+      "outputs": {}
+    },
+    "fine_390": {
+      "result": "skipped",
+      "outputs": {}
+    },
+    "fine_420": {
+      "result": "skipped",
+      "outputs": {}
+    },
+    "fine_450": {
+      "result": "skipped",
+      "outputs": {}
+    },
+    "fine_480": {
+      "result": "skipped",
+      "outputs": {}
+    },
+    "fine_510": {
+      "result": "skipped",
+      "outputs": {}
+    }
+  },
+  "selected_stages": {
+    "coarse": {
+      "end_freefall": 180,
+      "state": "converged",
+      "complete": true
+    },
+    "fine": {
+      "end_freefall": 180,
+      "state": "converged",
+      "complete": true
+    }
+  }
+}

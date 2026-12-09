@@ -1,0 +1,80 @@
+{
+  "schema": "ipb-study-stage-provenance-v1",
+  "producing_run_id": 48167647936,
+  "producing_run_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48167647936",
+  "producing_commit_sha": "719b950519d249666c1b2236625a4d3b55531ecb",
+  "workflow_path": ".github/workflows/openfoam-kg-dimensional-grid.yml",
+  "run_attempt": 1,
+  "captured_at_utc": "2026-12-09T08:12:36.113271Z",
+  "run_status_at_capture": "completed",
+  "run_conclusion": "success",
+  "run_updated_at_utc": "2026-12-09T08:06:06Z",
+  "job_id": 148103655421,
+  "job_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48167647936/job/148103655421",
+  "job_status": "completed",
+  "job_conclusion": "success",
+  "job_completed_at_utc": "2026-12-09T08:05:44Z",
+  "level": "fine",
+  "end_freefall": 180,
+  "report_artifact": {
+    "id": 16261700919,
+    "name": "kg-dimensional-report-fine-180-a1",
+    "sha256": "67ca7a9822227dd27e2a53612bc3b569dbb3916ae527815eee0426d4957e4543",
+    "expires_at_utc": "2027-01-08T08:05:38Z"
+  },
+  "checkpoint_artifact": {
+    "id": 16261551171,
+    "name": "kg-dimensional-checkpoint-fine-180-a1",
+    "sha256": "ef679856638321e786cdc8c76e4c2ed40c0b6b9a27a88e927009d48c9d4f6684",
+    "expires_at_utc": "2027-01-08T08:05:33Z"
+  },
+  "previous_checkpoint_artifact": {
+    "id": 16255613363,
+    "name": "kg-dimensional-checkpoint-fine-150-a1",
+    "sha256": "86866edf6dfe386c58e3277863682db5d07a8b24bc521f85fe04b13d3e7c9e03",
+    "expires_at_utc": "2027-01-08T06:41:22Z"
+  },
+  "files": [
+    {
+      "name": "REPORT.md",
+      "sha256": "b51e7103e26fd558d872273e4fb7015423f293b529429e55bed2a6013964e569",
+      "retained_in_repository": true
+    },
+    {
+      "name": "field.npz",
+      "sha256": "4892a9535663a77d26447cb64a4bc7243ad7b44d3f34f3e665c53c50abc21b94",
+      "retained_in_repository": false
+    },
+    {
+      "name": "result.json",
+      "sha256": "7f16df41464f686a93486c178ac9c7b80d8d4619d5064982bf22e3646db03676",
+      "retained_in_repository": true
+    }
+  ],
+  "independent_replay": {
+    "file": "independent-replay.json",
+    "sha256": "60fd9ab3d5bf379c8db721c89df1279771cfd93b3943e607a9d32214fef04662",
+    "baseline_run_success_checked": true,
+    "producing_run_success_checked": true,
+    "archive_hashes_checked": true,
+    "all_checkpoint_file_hashes_checked": true,
+    "numerical_implementation_hashes_checked": true,
+    "checkpoint_file_counts": {
+      "150": 149,
+      "180": 174
+    },
+    "final_snapshots_and_actual_steps_recomputed": true,
+    "saved_native_gradient_flux_recomputed": true,
+    "prior_checkpoint_digest_matched": true,
+    "prior_stage_history_unchanged": true,
+    "retained_positive_time_files_unchanged": 125,
+    "pressure_anchor_matches_previous_saved_cell": true,
+    "report_matches_checkpoint_and_fields": true,
+    "confirmation_recomputed": true,
+    "solver_invoked": false,
+    "external_postprocessor_invoked": false,
+    "thresholds_changed": false,
+    "confirmed": true
+  },
+  "scope": "Read-only reprocessing of retained fields and logs; no solver, external postprocessor or threshold change. Fine150 candidate and fine180 confirmation pass both complete windows and direct endpoint-field comparison. This establishes stationarity only; the three-grid sequence is nonmonotonic and fine actual-step refinement remains untested. Exact report retained; raw checkpoints and NPZ fields remain in the identified Actions artifacts with 30-day retention."
+}

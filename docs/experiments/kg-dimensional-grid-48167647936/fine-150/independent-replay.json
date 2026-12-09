@@ -1,0 +1,145 @@
+{
+  "120": {
+    "end_freefall": 120,
+    "complete": false,
+    "state": "running",
+    "checkpoint_sha256": "d6ef35a38a0e96d25200eef88003e8cf1d718120196229d6c9ccb6250a42272c",
+    "checkpoint_files_checked": 124,
+    "positive_time_directories": 12,
+    "final": {
+      "time_s": 14.06816639082053,
+      "time_freefall": 119.99999999999963,
+      "hot_W_per_m": 45.208726038537655,
+      "cold_W_per_m": 45.2243679968595,
+      "keq_hot": 3.446419735592277,
+      "keq_cold": 3.4476121769324237,
+      "keq_mean": 3.44701595626235,
+      "wall_balance_relative": 0.0003458745586655825,
+      "temperature_min_K": 293.664258101,
+      "temperature_max_K": 362.655129383,
+      "mass_kg_per_m": 0.006379599976504506,
+      "mass_relative_error": 9.481304630298837e-14,
+      "mean_pressure_Pa": 100381.96419257045,
+      "max_Mach": 0.0003429476885231798,
+      "max_velocity_m_s": 0.12618984462989744,
+      "Ra_based_on_mean_pressure": 95551.48258943115
+    },
+    "checks": {
+      "wall_or_mean_drift": 0.000680424654213585,
+      "temperature_change_relative": 0.0018977214955969719,
+      "velocity_change_relative": 0.003817850323418625,
+      "max_wall_balance_relative": 0.0013155501187194552,
+      "max_mass_relative_error": 1.1191048088221578e-13,
+      "bounded_temperature": true,
+      "low_Mach": true,
+      "velocity_screen": true,
+      "accepted": false
+    },
+    "actual_steps": {
+      "end_time": 14.06816639082053,
+      "window": 2.3446943984700956,
+      "samples": 5462,
+      "median_dt": 0.000429431208511,
+      "max_dt": 0.000429588566961,
+      "min_dt": 0.000429217570469,
+      "window_freefall": 20.0,
+      "median_dt_freefall": 0.0036630036630036075
+    },
+    "native_gradient_max_relative_difference": 1.0645484493920776e-11,
+    "experimental_error_diagnostic_only": 0.04778564744133973,
+    "cells": 27648,
+    "confirmation": {
+      "eligible": false,
+      "confirmed": false,
+      "relative_flux_change": null,
+      "temperature_change_relative": null,
+      "velocity_change_relative": null
+    }
+  },
+  "150": {
+    "end_freefall": 150,
+    "complete": false,
+    "state": "running",
+    "checkpoint_sha256": "7030ba2d85dc2bef88d422114a5fe151205899431e7996f8c611dd95ed55d353",
+    "checkpoint_files_checked": 149,
+    "positive_time_directories": 15,
+    "final": {
+      "time_s": 17.585207988525674,
+      "time_freefall": 149.99999999999963,
+      "hot_W_per_m": 45.21283106894767,
+      "cold_W_per_m": 45.21485825431643,
+      "keq_hot": 3.446732676457017,
+      "keq_cold": 3.4468872159071364,
+      "keq_mean": 3.4468099461820767,
+      "wall_balance_relative": 4.483449571727492e-05,
+      "temperature_min_K": 293.664243643,
+      "temperature_max_K": 362.655034675,
+      "mass_kg_per_m": 0.006379599976504381,
+      "mass_relative_error": 1.1435297153639112e-13,
+      "mean_pressure_Pa": 100380.31530898408,
+      "max_Mach": 0.00034295329317037806,
+      "max_velocity_m_s": 0.1261910453833548,
+      "Ra_based_on_mean_pressure": 95548.3435399302
+    },
+    "checks": {
+      "wall_or_mean_drift": 9.13532293023156e-05,
+      "temperature_change_relative": 0.00042306639237755356,
+      "velocity_change_relative": 0.0018700906026704136,
+      "max_wall_balance_relative": 0.00017598196393322257,
+      "max_mass_relative_error": 1.4477308241112041e-13,
+      "bounded_temperature": true,
+      "low_Mach": true,
+      "velocity_screen": true,
+      "accepted": true
+    },
+    "actual_steps": {
+      "end_time": 17.585207988525674,
+      "window": 2.3446943984700956,
+      "samples": 5462,
+      "median_dt": 0.000429273965301,
+      "max_dt": 0.000429273965302,
+      "min_dt": 0.0004292739653,
+      "window_freefall": 20.0,
+      "median_dt_freefall": 0.0036616623947334005
+    },
+    "native_gradient_max_relative_difference": 1.0730083488397213e-11,
+    "experimental_error_diagnostic_only": 0.047842556303293704,
+    "cells": 27648,
+    "confirmation": {
+      "eligible": true,
+      "confirmed": false,
+      "relative_flux_change": null,
+      "temperature_change_relative": null,
+      "velocity_change_relative": null
+    }
+  },
+  "continuation_120_to_150": {
+    "prior_checkpoint_digest_matched": true,
+    "prior_stage_history_unchanged": true,
+    "retained_positive_time_files_unchanged": 100,
+    "unchanged_static_files": 12,
+    "pressure_anchor": {
+      "time_s": 14.06816639082053,
+      "cell": 0,
+      "previous_reference_Pa": 100394.287072,
+      "saved_cell_pressure_Pa": 100381.955292,
+      "new_reference_Pa": 100381.955292
+    },
+    "relative_flux_change": {
+      "keq_hot": 9.079348302121204e-05,
+      "keq_cold": 0.00021032339611837259,
+      "keq_mean": 5.9768331729825874e-05
+    },
+    "max_temperature_change_over_deltaT": 0.0007570657283097931,
+    "relative_velocity_L2": 0.0023674244252715935,
+    "confirmation_recomputed": {
+      "eligible": true,
+      "confirmed": false,
+      "relative_flux_change": null,
+      "temperature_change_relative": null,
+      "velocity_change_relative": null
+    },
+    "report_matches_checkpoint_and_fields": true
+  },
+  "scope": "Read-only reprocessing of retained fields and logs; no solver, external postprocessor or threshold change. Fine150 is the first eligible candidate and is not yet confirmed."
+}

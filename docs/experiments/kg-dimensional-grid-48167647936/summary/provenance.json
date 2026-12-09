@@ -1,0 +1,66 @@
+{
+  "schema": "ipb-study-summary-provenance-v1",
+  "producing_run_id": 48167647936,
+  "producing_run_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48167647936",
+  "producing_commit_sha": "719b950519d249666c1b2236625a4d3b55531ecb",
+  "workflow_path": ".github/workflows/openfoam-kg-dimensional-grid.yml",
+  "run_attempt": 1,
+  "captured_at_utc": "2026-12-09T08:12:36.113271Z",
+  "run_status_at_capture": "completed",
+  "run_conclusion": "success",
+  "run_updated_at_utc": "2026-12-09T08:06:06Z",
+  "summary_artifact": {
+    "id": 16260889012,
+    "name": "kg-dimensional-grid-summary-a1",
+    "sha256": "a354e1b8b1a5697fb0f23b34a0aad9af2f036a12e08b72d8f309cbfe9f5c1707",
+    "expires_at_utc": "2027-01-08T08:06:02Z"
+  },
+  "selected_reports": {
+    "coarse": {
+      "file": "../coarse/result.json",
+      "sha256": "ba5ea13efd4c15e974ef2b0eb699f2a3cc95872b8f48265ce5bf8061fdce6df4"
+    },
+    "medium": {
+      "file": "../../kg-stationary-time-48159205174/result.json",
+      "sha256": "707ed00588a05591c6aa291e3aba959e8d58d3f1634c048200669610d4d330ad"
+    },
+    "fine": {
+      "file": "../fine-180/result.json",
+      "sha256": "7f16df41464f686a93486c178ac9c7b80d8d4619d5064982bf22e3646db03676"
+    }
+  },
+  "files": [
+    {
+      "name": "REPORT.md",
+      "sha256": "6bdc03fe493aed53feabedb0415291277a6c5793e2adb5b1c21b1cb0c31b0045",
+      "retained_in_repository": true
+    },
+    {
+      "name": "result.json",
+      "sha256": "6a845df9e94f8086efb6a487cfaacd7ab991a7fe08606db37dcbddc3a43c677e",
+      "retained_in_repository": true
+    },
+    {
+      "name": "upstream-jobs.json",
+      "sha256": "931b4fafb21b88368b9b31404a24484a3a9eb3fed985b845c858157dd985f311",
+      "retained_in_repository": true
+    }
+  ],
+  "independent_replay": {
+    "file": "independent-replay.json",
+    "sha256": "d2eca5333d829e056fe2ad6fe1b5909ae8af54d20cdfcfa2706e3ad21be11994",
+    "summary_archive_hash_checked": true,
+    "exact_report_verified": true,
+    "comparison_recomputed": true,
+    "flags": {
+      "all_grids_confirmed": true,
+      "spatial_screen_passed": false,
+      "reference_screen_passed": false,
+      "Ra_matched": true,
+      "threshold_guard_passed": false,
+      "fine_temporal_check_passed": false,
+      "full_validation_passed": false
+    }
+  },
+  "scope": "All three grids are stationary under the existing criteria. The spatial sequence is nonmonotonic for hot, cold and mean flux; observed order, extrapolation and GCI are not credible. Fine actual-step refinement and full validation remain untested/unpassed."
+}

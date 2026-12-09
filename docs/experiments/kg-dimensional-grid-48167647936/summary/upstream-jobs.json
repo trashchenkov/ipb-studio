@@ -1,0 +1,190 @@
+{
+  "prepare": {
+    "result": "success",
+    "outputs": {}
+  },
+  "coarse_030": {
+    "result": "success",
+    "outputs": {
+      "checkpoint_artifact": "kg-dimensional-checkpoint-coarse-30-a1",
+      "complete": "false",
+      "report_artifact": "kg-dimensional-report-coarse-30-a1"
+    }
+  },
+  "coarse_060": {
+    "result": "success",
+    "outputs": {
+      "checkpoint_artifact": "kg-dimensional-checkpoint-coarse-60-a1",
+      "complete": "false",
+      "report_artifact": "kg-dimensional-report-coarse-60-a1"
+    }
+  },
+  "coarse_090": {
+    "result": "success",
+    "outputs": {
+      "checkpoint_artifact": "kg-dimensional-checkpoint-coarse-90-a1",
+      "complete": "false",
+      "report_artifact": "kg-dimensional-report-coarse-90-a1"
+    }
+  },
+  "coarse_120": {
+    "result": "success",
+    "outputs": {
+      "checkpoint_artifact": "kg-dimensional-checkpoint-coarse-120-a1",
+      "complete": "false",
+      "report_artifact": "kg-dimensional-report-coarse-120-a1"
+    }
+  },
+  "coarse_150": {
+    "result": "success",
+    "outputs": {
+      "checkpoint_artifact": "kg-dimensional-checkpoint-coarse-150-a1",
+      "complete": "false",
+      "report_artifact": "kg-dimensional-report-coarse-150-a1"
+    }
+  },
+  "coarse_180": {
+    "result": "success",
+    "outputs": {
+      "checkpoint_artifact": "kg-dimensional-checkpoint-coarse-180-a1",
+      "complete": "true",
+      "report_artifact": "kg-dimensional-report-coarse-180-a1"
+    }
+  },
+  "coarse_210": {
+    "result": "skipped",
+    "outputs": {}
+  },
+  "coarse_240": {
+    "result": "skipped",
+    "outputs": {}
+  },
+  "coarse_270": {
+    "result": "skipped",
+    "outputs": {}
+  },
+  "coarse_300": {
+    "result": "skipped",
+    "outputs": {}
+  },
+  "coarse_330": {
+    "result": "skipped",
+    "outputs": {}
+  },
+  "coarse_360": {
+    "result": "skipped",
+    "outputs": {}
+  },
+  "coarse_390": {
+    "result": "skipped",
+    "outputs": {}
+  },
+  "coarse_420": {
+    "result": "skipped",
+    "outputs": {}
+  },
+  "coarse_450": {
+    "result": "skipped",
+    "outputs": {}
+  },
+  "coarse_480": {
+    "result": "skipped",
+    "outputs": {}
+  },
+  "coarse_510": {
+    "result": "skipped",
+    "outputs": {}
+  },
+  "fine_030": {
+    "result": "success",
+    "outputs": {
+      "checkpoint_artifact": "kg-dimensional-checkpoint-fine-30-a1",
+      "complete": "false",
+      "report_artifact": "kg-dimensional-report-fine-30-a1"
+    }
+  },
+  "fine_060": {
+    "result": "success",
+    "outputs": {
+      "checkpoint_artifact": "kg-dimensional-checkpoint-fine-60-a1",
+      "complete": "false",
+      "report_artifact": "kg-dimensional-report-fine-60-a1"
+    }
+  },
+  "fine_090": {
+    "result": "success",
+    "outputs": {
+      "checkpoint_artifact": "kg-dimensional-checkpoint-fine-90-a1",
+      "complete": "false",
+      "report_artifact": "kg-dimensional-report-fine-90-a1"
+    }
+  },
+  "fine_120": {
+    "result": "success",
+    "outputs": {
+      "checkpoint_artifact": "kg-dimensional-checkpoint-fine-120-a1",
+      "complete": "false",
+      "report_artifact": "kg-dimensional-report-fine-120-a1"
+    }
+  },
+  "fine_150": {
+    "result": "success",
+    "outputs": {
+      "checkpoint_artifact": "kg-dimensional-checkpoint-fine-150-a1",
+      "complete": "false",
+      "report_artifact": "kg-dimensional-report-fine-150-a1"
+    }
+  },
+  "fine_180": {
+    "result": "success",
+    "outputs": {
+      "checkpoint_artifact": "kg-dimensional-checkpoint-fine-180-a1",
+      "complete": "true",
+      "report_artifact": "kg-dimensional-report-fine-180-a1"
+    }
+  },
+  "fine_210": {
+    "result": "skipped",
+    "outputs": {}
+  },
+  "fine_240": {
+    "result": "skipped",
+    "outputs": {}
+  },
+  "fine_270": {
+    "result": "skipped",
+    "outputs": {}
+  },
+  "fine_300": {
+    "result": "skipped",
+    "outputs": {}
+  },
+  "fine_330": {
+    "result": "skipped",
+    "outputs": {}
+  },
+  "fine_360": {
+    "result": "skipped",
+    "outputs": {}
+  },
+  "fine_390": {
+    "result": "skipped",
+    "outputs": {}
+  },
+  "fine_420": {
+    "result": "skipped",
+    "outputs": {}
+  },
+  "fine_450": {
+    "result": "skipped",
+    "outputs": {}
+  },
+  "fine_480": {
+    "result": "skipped",
+    "outputs": {}
+  },
+  "fine_510": {
+    "result": "skipped",
+    "outputs": {}
+  }
+}

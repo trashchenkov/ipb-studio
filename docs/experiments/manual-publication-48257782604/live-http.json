@@ -1,0 +1,107 @@
+{
+  "schema": "ipb-live-http-archive-check-v1",
+  "status": "verified",
+  "checked_at": "2026-12-09T08:24:17.781879+00:00",
+  "archive_id": "run-48257782604/attempt-1/user",
+  "files": [
+    {
+      "path": "001/metal-detail.png",
+      "url": "https://trashchenkov.github.io/ipb-studio/studies/shell-network-thermal/run-48257782604/attempt-1/user/001/metal-detail.png",
+      "status": 200,
+      "bytes": 248101,
+      "sha256": "acbc8916f4c989903d616323467931d47cc405cabdbce16f0d2a4ed39ad55249",
+      "content_type": null,
+      "etag": null
+    },
+    {
+      "path": "001/section.json",
+      "url": "https://trashchenkov.github.io/ipb-studio/studies/shell-network-thermal/run-48257782604/attempt-1/user/001/section.json",
+      "status": 200,
+      "bytes": 231864,
+      "sha256": "737f09d7a0fd678a99807a756693813edd266f72532ded6e8541171ad120ce81",
+      "content_type": null,
+      "etag": null
+    },
+    {
+      "path": "001/temperature.png",
+      "url": "https://trashchenkov.github.io/ipb-studio/studies/shell-network-thermal/run-48257782604/attempt-1/user/001/temperature.png",
+      "status": 200,
+      "bytes": 508885,
+      "sha256": "5707bd3f3f68e78598b61057b3b26f15c3a3eb2b431f9b5df195195e48773ca9",
+      "content_type": null,
+      "etag": null
+    },
+    {
+      "path": "001/thermal-field.npz",
+      "url": "https://trashchenkov.github.io/ipb-studio/studies/shell-network-thermal/run-48257782604/attempt-1/user/001/thermal-field.npz",
+      "status": 200,
+      "bytes": 3073988,
+      "sha256": "0d343a1d6cab040b3e6b1cd1e7deefac0a322619d324f9e8ea992671096eceac",
+      "content_type": null,
+      "etag": null
+    },
+    {
+      "path": "002/metal-detail.png",
+      "url": "https://trashchenkov.github.io/ipb-studio/studies/shell-network-thermal/run-48257782604/attempt-1/user/002/metal-detail.png",
+      "status": 200,
+      "bytes": 252322,
+      "sha256": "10b3b0719086cb7ca97a4c33fed61b8d4480a41acc58fe8126ef7969fde09afe",
+      "content_type": null,
+      "etag": null
+    },
+    {
+      "path": "002/section.json",
+      "url": "https://trashchenkov.github.io/ipb-studio/studies/shell-network-thermal/run-48257782604/attempt-1/user/002/section.json",
+      "status": 200,
+      "bytes": 234306,
+      "sha256": "4f831e7816f9d873bacba08a2aaebbe9bd8e523ced147f68bdd1dddb8b8b38f9",
+      "content_type": null,
+      "etag": null
+    },
+    {
+      "path": "002/temperature.png",
+      "url": "https://trashchenkov.github.io/ipb-studio/studies/shell-network-thermal/run-48257782604/attempt-1/user/002/temperature.png",
+      "status": 200,
+      "bytes": 519990,
+      "sha256": "846fd026bf30d31a7a237e7421567ee7b46c5bd09ae0ac472c31d5b273a1173f",
+      "content_type": null,
+      "etag": null
+    },
+    {
+      "path": "002/thermal-field.npz",
+      "url": "https://trashchenkov.github.io/ipb-studio/studies/shell-network-thermal/run-48257782604/attempt-1/user/002/thermal-field.npz",
+      "status": 200,
+      "bytes": 3066581,
+      "sha256": "ce25fb7bc9086cdb3ad276795efb8f43429c971b6b1fd76ff082b206f9f89542",
+      "content_type": null,
+      "etag": null
+    },
+    {
+      "path": "report.pdf",
+      "url": "https://trashchenkov.github.io/ipb-studio/studies/shell-network-thermal/run-48257782604/attempt-1/user/report.pdf",
+      "status": 200,
+      "bytes": 2151927,
+      "sha256": "91869d1f4b875e287dfee30ac3aa5a9d3adb8ee21378acfc66fcea3fc4354600",
+      "content_type": null,
+      "etag": null
+    },
+    {
+      "path": "request.json",
+      "url": "https://trashchenkov.github.io/ipb-studio/studies/shell-network-thermal/run-48257782604/attempt-1/user/request.json",
+      "status": 200,
+      "bytes": 1128,
+      "sha256": "1ad9cb1afe573e999977d343137406a9af55b1d4e4b621428e3be860ea52af00",
+      "content_type": null,
+      "etag": null
+    },
+    {
+      "path": "result.json",
+      "url": "https://trashchenkov.github.io/ipb-studio/studies/shell-network-thermal/run-48257782604/attempt-1/user/result.json",
+      "status": 200,
+      "bytes": 651074,
+      "sha256": "2bcc5df123b4c4f262ed4ae57ff18b63dd80a3b4ed00b22eeec81a97f12c4185",
+      "content_type": null,
+      "etag": null
+    }
+  ]
+}

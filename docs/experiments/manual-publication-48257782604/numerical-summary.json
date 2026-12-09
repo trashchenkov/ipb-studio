@@ -1,0 +1,201 @@
+{
+  "status": "verified_full_raw_replay_and_publication",
+  "source_run_id": 48257782604,
+  "source_attempt": 1,
+  "source_commit_sha": "0a99d3b1dad268aec72cc5780bc82b4b22a673ae",
+  "iterations": 5,
+  "converged": true,
+  "request_sha256": "1ad9cb1afe573e999977d343137406a9af55b1d4e4b621428e3be860ea52af00",
+  "result_sha256": "2bcc5df123b4c4f262ed4ae57ff18b63dd80a3b4ed00b22eeec81a97f12c4185",
+  "sections": [
+    {
+      "index": 1,
+      "length_m": 9,
+      "ambient_C": 28,
+      "h_out_W_m2K": 9,
+      "max_conductor_C": 29.619100815511448,
+      "max_shell_C": 28.89207261555556,
+      "metal_losses_W_per_m": 79.447907392,
+      "metal_losses_W": 715.0311665280001,
+      "temperature_residual_K": 0.01695073020225024,
+      "loss_relative_change": 0.000294025616310837,
+      "gap_k_relative_residual": 0.0,
+      "loop_voltage_relative_error": 2.6717764489436574e-09
+    },
+    {
+      "index": 2,
+      "length_m": 15,
+      "ambient_C": 34,
+      "h_out_W_m2K": 7,
+      "max_conductor_C": 35.70818224902224,
+      "max_shell_C": 34.90239001815765,
+      "metal_losses_W_per_m": 90.02034326,
+      "metal_losses_W": 1350.3051489,
+      "temperature_residual_K": 0.013562307620162528,
+      "loss_relative_change": 0.0002310570846438418,
+      "gap_k_relative_residual": 0.0,
+      "loop_voltage_relative_error": 1.0118832833458173e-09
+    }
+  ],
+  "checks": {
+    "station_current_rms_A": [
+      [
+        {
+          "re": 2620.40729533206,
+          "im": -273.0349678248468
+        },
+        {
+          "re": 188.2036500578985,
+          "im": -2076.278166271291
+        },
+        {
+          "re": -2808.610954299504,
+          "im": 2349.313135863905
+        }
+      ],
+      [
+        {
+          "re": 657.1350506924541,
+          "im": 670.2837259666446
+        },
+        {
+          "re": -1291.8345001121004,
+          "im": -1386.2067499270756
+        },
+        {
+          "re": 634.699457622085,
+          "im": 715.9230224755065
+        }
+      ],
+      [
+        {
+          "re": -3277.5423460245142,
+          "im": -397.2487581417978
+        },
+        {
+          "re": 1103.6308500542018,
+          "im": 3462.4849161983666
+        },
+        {
+          "re": 2173.911496677419,
+          "im": -3065.2361583394113
+        }
+      ]
+    ],
+    "station_link_voltage_rms_V": [
+      [
+        {
+          "re": 0.026204072953320598,
+          "im": -0.0027303496782484673
+        },
+        {
+          "re": 0.09410182502894925,
+          "im": -1.0381390831356454
+        },
+        {
+          "re": -0.02808610954299504,
+          "im": 0.023493131358639046
+        }
+      ],
+      [
+        {
+          "re": 0.1314270101384908,
+          "im": 0.1340567451933289
+        },
+        {
+          "re": -0.12918345001121004,
+          "im": -0.13862067499270755
+        },
+        {
+          "re": 0.12693989152441698,
+          "im": 0.1431846044951013
+        }
+      ],
+      [
+        {
+          "re": -0.03277542346024514,
+          "im": -0.003972487581417977
+        },
+        {
+          "re": 0.011036308500542017,
+          "im": 0.03462484916198366
+        },
+        {
+          "re": 0.02173911496677419,
+          "im": -0.03065236158339411
+        }
+      ]
+    ],
+    "station_link_losses_W": [
+      [
+        69.41082487084596,
+        2173.1758188149956,
+        134.0756770295386
+      ],
+      [
+        176.22134962886045,
+        359.0405529223266,
+        183.07783512324667
+      ],
+      [
+        109.00090405829077,
+        132.06802848092568,
+        141.21563901777608
+      ]
+    ],
+    "link_losses_W": 3477.2866299468064,
+    "max_kcl_residual_A": 9.08322649799797e-06,
+    "section_loop_residual_relative": [
+      3.8169883281025e-09,
+      1.699669309089311e-09
+    ],
+    "shell_power_balance_residual_W": -7.403951258311281e-06,
+    "metal_losses_W": 2065.336315428,
+    "total_losses_W": 5542.6229453748065,
+    "main_source_power_W": 5542.622962830046,
+    "complete_power_residual_W": 1.7455239685659762e-05,
+    "mapped_metal_loss_W": 2065.3363153427126,
+    "contact_loss_relative_change": 1.720264712189577e-05
+  },
+  "verified_pdf": {
+    "bytes": 2150701,
+    "pages": 9,
+    "sha256": "13a4575f69016e6e7e80cb77990380f977823a537a3b39eb285c88c10dcd8616"
+  },
+  "acceptance_evidence": {
+    "file": "acceptance.json",
+    "sha256": "c32b96ccac6291a0507a5b51165b8a298a60dbaa7d8d52bc37c964b6f0709c44"
+  },
+  "public_pdf": {
+    "bytes": 2151927,
+    "sha256": "91869d1f4b875e287dfee30ac3aa5a9d3adb8ee21378acfc66fcea3fc4354600",
+    "pages": 9,
+    "source_run_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48257782604",
+    "run_attempt": 1,
+    "source_commit_sha": "0a99d3b1dad268aec72cc5780bc82b4b22a673ae"
+  },
+  "verifier_version": {
+    "repository_commit_sha": "0a99d3b1dad268aec72cc5780bc82b4b22a673ae",
+    "working_tree_dirty": false
+  },
+  "scope": {
+    "full_raw_replay": true,
+    "public_archive": true,
+    "public_fields_match_raw": true,
+    "public_pdf_provenance": true,
+    "public_sections_match_raw": true,
+    "public_image_hashes": true,
+    "public_images_rerendered": false,
+    "input_artifact": true,
+    "artifact_zip_integrity": true,
+    "restored_json": true,
+    "clipboard_json": true,
+    "downloaded_files": true,
+    "live_browser_interactions": false
+  },
+  "live_http": {
+    "file": "live-http.json",
+    "status": "verified",
+    "files": 11
+  }
+}

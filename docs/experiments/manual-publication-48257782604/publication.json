@@ -1,0 +1,89 @@
+{
+  "schema": "ipb-manual-publication-chain-v1",
+  "recorded_on": "2026-12-09",
+  "source": {
+    "run_id": 48257782604,
+    "run_attempt": 1,
+    "event": "workflow_dispatch",
+    "head_sha": "0a99d3b1dad268aec72cc5780bc82b4b22a673ae",
+    "workflow": ".github/workflows/unified-calculation.yml",
+    "status": "completed",
+    "conclusion": "success",
+    "url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48257782604",
+    "created_at": "2026-12-09T08:06:30Z",
+    "updated_at": "2026-12-09T08:17:54Z"
+  },
+  "publisher": {
+    "run_id": 48259539844,
+    "run_attempt": 1,
+    "event": "workflow_run",
+    "head_sha": "52bf094554bba40448e5a9c4bb66581570647582",
+    "workflow": ".github/workflows/publish-unified.yml",
+    "status": "completed",
+    "conclusion": "success",
+    "url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48259539844",
+    "created_at": "2026-12-09T08:17:57Z",
+    "updated_at": "2026-12-09T08:19:57Z"
+  },
+  "publication": {
+    "commit_sha": "6e80a0a86eed7ae922b90d83fa46be387479f923",
+    "parent_sha": "52bf094554bba40448e5a9c4bb66581570647582",
+    "archive_id": "run-48257782604/attempt-1/user",
+    "archive_file_count": 11,
+    "source_commit_sha": "0a99d3b1dad268aec72cc5780bc82b4b22a673ae",
+    "generator_commit_sha": "52bf094554bba40448e5a9c4bb66581570647582"
+  },
+  "pages": {
+    "run_id": 48259847050,
+    "run_attempt": 1,
+    "event": "workflow_run",
+    "head_sha": "6e80a0a86eed7ae922b90d83fa46be387479f923",
+    "workflow": ".github/workflows/pages.yml",
+    "status": "completed",
+    "conclusion": "success",
+    "url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48259847050",
+    "created_at": "2026-12-09T08:20:00Z",
+    "updated_at": "2026-12-09T08:22:51Z",
+    "job_id": 148150677855,
+    "report_tests": 3,
+    "determinism_tests": 3,
+    "publication_acceptance_tests": 12,
+    "verified_batch_reports": 49
+  },
+  "browser_regression": {
+    "run_id": 48259847232,
+    "run_attempt": 1,
+    "event": "workflow_run",
+    "head_sha": "6e80a0a86eed7ae922b90d83fa46be387479f923",
+    "workflow": ".github/workflows/full-browser-regression.yml",
+    "status": "completed",
+    "conclusion": "success",
+    "url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48259847232",
+    "created_at": "2026-12-09T08:20:00Z",
+    "updated_at": "2026-12-09T08:21:19Z",
+    "successful_jobs": 19,
+    "total_jobs": 19
+  },
+  "identity_regression_fix": {
+    "commit_sha": "52bf094554bba40448e5a9c4bb66581570647582",
+    "workflow_run_id": 48259005655,
+    "workflow_run_conclusion": "success",
+    "node_tests": 122,
+    "python_tests_total": 299,
+    "python_tests_skipped": 90,
+    "local_attempt_identity_tests_after_publication": 2
+  },
+  "evidence_files": [
+    "acceptance.json",
+    "browser.json",
+    "live-http.json",
+    "restored.json",
+    "clipboard.json"
+  ],
+  "scope": {
+    "source_calculation_is_distinct_from_publisher_generator": true,
+    "all_source_artifact_zip_digests_checked_by_acceptance": true,
+    "live_https_checks_recorded_separately": true,
+    "live_browser_actions_recorded_separately": true
+  }
+}

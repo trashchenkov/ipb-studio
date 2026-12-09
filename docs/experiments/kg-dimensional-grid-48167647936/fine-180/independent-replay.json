@@ -1,0 +1,153 @@
+{
+  "150": {
+    "end_freefall": 150,
+    "complete": false,
+    "state": "running",
+    "checkpoint_sha256": "7030ba2d85dc2bef88d422114a5fe151205899431e7996f8c611dd95ed55d353",
+    "checkpoint_files_checked": 149,
+    "positive_time_directories": 15,
+    "final": {
+      "time_s": 17.585207988525674,
+      "time_freefall": 149.99999999999963,
+      "hot_W_per_m": 45.21283106894767,
+      "cold_W_per_m": 45.21485825431643,
+      "keq_hot": 3.446732676457017,
+      "keq_cold": 3.4468872159071364,
+      "keq_mean": 3.4468099461820767,
+      "wall_balance_relative": 4.483449571727492e-05,
+      "temperature_min_K": 293.664243643,
+      "temperature_max_K": 362.655034675,
+      "mass_kg_per_m": 0.006379599976504381,
+      "mass_relative_error": 1.1435297153639112e-13,
+      "mean_pressure_Pa": 100380.31530898408,
+      "max_Mach": 0.00034295329317037806,
+      "max_velocity_m_s": 0.1261910453833548,
+      "Ra_based_on_mean_pressure": 95548.3435399302
+    },
+    "checks": {
+      "wall_or_mean_drift": 9.13532293023156e-05,
+      "temperature_change_relative": 0.00042306639237755356,
+      "velocity_change_relative": 0.0018700906026704136,
+      "max_wall_balance_relative": 0.00017598196393322257,
+      "max_mass_relative_error": 1.4477308241112041e-13,
+      "bounded_temperature": true,
+      "low_Mach": true,
+      "velocity_screen": true,
+      "accepted": true
+    },
+    "actual_steps": {
+      "end_time": 17.585207988525674,
+      "window": 2.3446943984700956,
+      "samples": 5462,
+      "median_dt": 0.000429273965301,
+      "max_dt": 0.000429273965302,
+      "min_dt": 0.0004292739653,
+      "window_freefall": 20.0,
+      "median_dt_freefall": 0.0036616623947334005
+    },
+    "native_gradient_max_relative_difference": 1.0730083488397213e-11,
+    "experimental_error_diagnostic_only": 0.047842556303293704,
+    "cells": 27648,
+    "confirmation": {
+      "eligible": true,
+      "confirmed": false,
+      "relative_flux_change": null,
+      "temperature_change_relative": null,
+      "velocity_change_relative": null
+    }
+  },
+  "180": {
+    "end_freefall": 180,
+    "complete": true,
+    "state": "converged",
+    "checkpoint_sha256": "c26c377fb9a027f573032e488b799c4543a76f7933535378e5bea70946d22aea",
+    "checkpoint_files_checked": 174,
+    "positive_time_directories": 18,
+    "final": {
+      "time_s": 21.10224958623082,
+      "time_freefall": 179.99999999999963,
+      "hot_W_per_m": 45.213379861674646,
+      "cold_W_per_m": 45.21362619464821,
+      "keq_hot": 3.4467745128512424,
+      "keq_cold": 3.4467932916777215,
+      "keq_mean": 3.446783902264482,
+      "wall_balance_relative": 5.448202108364135e-06,
+      "temperature_min_K": 293.664243451,
+      "temperature_max_K": 362.655030132,
+      "mass_kg_per_m": 0.006379599976504359,
+      "mass_relative_error": 1.1790568521519162e-13,
+      "mean_pressure_Pa": 100380.10448336469,
+      "max_Mach": 0.00034294794783286056,
+      "max_velocity_m_s": 0.1261892050234395,
+      "Ra_based_on_mean_pressure": 95547.94218598958
+    },
+    "checks": {
+      "wall_or_mean_drift": 1.1486314799746822e-05,
+      "temperature_change_relative": 0.00025774228381671615,
+      "velocity_change_relative": 0.0011226558844958266,
+      "max_wall_balance_relative": 2.2141490560793898e-05,
+      "max_mass_relative_error": 1.1790568521519162e-13,
+      "bounded_temperature": true,
+      "low_Mach": true,
+      "velocity_screen": true,
+      "accepted": true
+    },
+    "actual_steps": {
+      "end_time": 21.10224958623082,
+      "window": 2.3446943984700956,
+      "samples": 5462,
+      "median_dt": 0.000429273965301,
+      "max_dt": 0.000429273965302,
+      "min_dt": 0.0004292739653,
+      "window_freefall": 20.0,
+      "median_dt_freefall": 0.0036616623947334005
+    },
+    "native_gradient_max_relative_difference": 1.0724754417879012e-11,
+    "experimental_error_diagnostic_only": 0.047849750755667886,
+    "cells": 27648,
+    "confirmation": {
+      "eligible": true,
+      "confirmed": true,
+      "relative_flux_change": {
+        "keq_hot": 1.2137839034975784e-05,
+        "keq_cold": 2.724974243228928e-05,
+        "keq_mean": 7.556005346742722e-06
+      },
+      "temperature_change_relative": 0.00018598306626248787,
+      "velocity_change_relative": 0.0013318784497776519
+    }
+  },
+  "continuation_150_to_180": {
+    "prior_checkpoint_digest_matched": true,
+    "prior_stage_history_unchanged": true,
+    "retained_positive_time_files_unchanged": 125,
+    "unchanged_static_files": 12,
+    "pressure_anchor": {
+      "time_s": 17.585207988525674,
+      "cell": 0,
+      "previous_reference_Pa": 100381.955292,
+      "saved_cell_pressure_Pa": 100380.306418,
+      "new_reference_Pa": 100380.306418
+    },
+    "relative_flux_change": {
+      "keq_hot": 1.2137839034975784e-05,
+      "keq_cold": 2.724974243228928e-05,
+      "keq_mean": 7.556005346742722e-06
+    },
+    "max_temperature_change_over_deltaT": 0.00018598306626248787,
+    "relative_velocity_L2": 0.001331878449777652,
+    "confirmation_recomputed": {
+      "eligible": true,
+      "confirmed": true,
+      "relative_flux_change": {
+        "keq_hot": 1.2137839034975784e-05,
+        "keq_cold": 2.724974243228928e-05,
+        "keq_mean": 7.556005346742722e-06
+      },
+      "temperature_change_relative": 0.00018598306626248787,
+      "velocity_change_relative": 0.001331878449777652
+    },
+    "report_matches_checkpoint_and_fields": true
+  },
+  "scope": "Read-only reprocessing of retained fields and logs; no solver, external postprocessor or threshold change. Fine150 candidate and fine180 confirmation pass both complete windows and direct endpoint-field comparison. This establishes stationarity only; the three-grid sequence is nonmonotonic and fine actual-step refinement remains untested."
+}

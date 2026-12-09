@@ -1,0 +1,117 @@
+{
+  "schema": "ipb-live-publication-acceptance-v1",
+  "run_id": 48257782604,
+  "run_attempt": 1,
+  "status_page_url": "https://trashchenkov.github.io/ipb-studio/#calculate",
+  "running_status_observed": "Последний запуск #48257782604 (возможно, не ваш) · попытка 1: Расчёт или проверка ещё выполняется. Результатов пока нет, повторите проверку позже.",
+  "completed_status": [
+    "Выбранный расчёт #48257782604 · попытка 1: успешно завершён; результат этой попытки найден в опубликованном архиве.",
+    "Выбранный расчёт #48257782604 · попытка 1: успешно завершён; результат этой попытки найден в опубликованном архиве."
+  ],
+  "sections": [
+    {
+      "section": 1,
+      "selected": "1",
+      "status": "Участок 1 — файлы проверены.",
+      "images": [
+        {
+          "complete": true,
+          "height": 744,
+          "id": "ntTemperature",
+          "width": 2092
+        },
+        {
+          "complete": true,
+          "height": 1395,
+          "id": "ntDetail",
+          "width": 2092
+        }
+      ],
+      "magnetic_caption": "Участок 1; пик B RMS 3,022551 мТл (по выборке).",
+      "regions": "Область\tМин., °C\tСред., °C\tМакс., °C\tПотери, Вт/м\nA / проводник\t29,401\t29,4283\t29,4653\t12,1197\nA / оболочка\t28,3957\t28,4741\t28,5687\t12,6091\nB / проводник\t29,3393\t29,3796\t29,4308\t12,1371\nB / оболочка\t28,3623\t28,4243\t28,5157\t9,9873\nC / проводник\t29,5576\t29,5809\t29,6191\t12,1282\nC / оболочка\t28,5091\t28,6248\t28,8921\t20,4665"
+    },
+    {
+      "section": 2,
+      "selected": "2",
+      "status": "Участок 2 — файлы проверены.",
+      "images": [
+        {
+          "complete": true,
+          "height": 744,
+          "id": "ntTemperature",
+          "width": 2092
+        },
+        {
+          "complete": true,
+          "height": 1395,
+          "id": "ntDetail",
+          "width": 2092
+        }
+      ],
+      "magnetic_caption": "Участок 2; пик B RMS 2,987906 мТл (по выборке).",
+      "regions": "Область\tМин., °C\tСред., °C\tМакс., °C\tПотери, Вт/м\nA / проводник\t35,5338\t35,5669\t35,6074\t12,3681\nA / оболочка\t34,5061\t34,6134\t34,6981\t15,3248\nB / проводник\t35,6077\t35,6304\t35,663\t12,368\nB / оболочка\t34,6123\t34,6772\t34,7553\t18,2091\nC / проводник\t35,626\t35,6563\t35,7082\t12,3627\nC / оболочка\t34,6004\t34,7031\t34,9024\t19,3876"
+    }
+  ],
+  "archive_url": "https://trashchenkov.github.io/ipb-studio/shell-network-thermal.html?id=run-48257782604%2Fattempt-1%2Fuser",
+  "pdf_download_status": "SHA-256 файла подтверждён.",
+  "request_download_status": "SHA-256 файла подтверждён.",
+  "restore_url": "https://trashchenkov.github.io/ipb-studio/index.html?restore=network-thermal%3Arun-48257782604%2Fattempt-1%2Fuser#calculate",
+  "restore_status": [
+    "Исходное задание восстановлено. Для нового расчёта подготовьте JSON выбранной модели. Архивные результаты не изменены."
+  ],
+  "restored_kind": "network-thermal",
+  "clipboard_marker_replaced": true,
+  "restored_matches_submitted": true,
+  "clipboard_matches_submitted": true,
+  "clipboard_characters": 1864,
+  "copy_status": [
+    "JSON скопирован. Откройте GitHub Actions, вставьте его в job_json и нажмите Run workflow."
+  ],
+  "live_browser_interactions": true,
+  "captured_at_utc": "2026-12-09T08:29:46.326Z",
+  "direct_pdf_url": "https://trashchenkov.github.io/ipb-studio/studies/shell-network-thermal/run-48257782604/attempt-1/user/report.pdf",
+  "downloads": {
+    "report.pdf": {
+      "bytes": 2151927,
+      "sha256": "91869d1f4b875e287dfee30ac3aa5a9d3adb8ee21378acfc66fcea3fc4354600"
+    },
+    "request.json": {
+      "bytes": 1128,
+      "sha256": "1ad9cb1afe573e999977d343137406a9af55b1d4e4b621428e3be860ea52af00"
+    }
+  },
+  "screenshots": [
+    {
+      "file": "archive-magnetic-section-1.jpg",
+      "bytes": 70981,
+      "sha256": "b0598e96d807e0d9d4d1d2fbed6961d4b23ddf0e977da41a7905b2400dead19b"
+    },
+    {
+      "file": "archive-magnetic-section-2.jpg",
+      "bytes": 71022,
+      "sha256": "92da5bd722455813bd32d185b0913e85ebb4ba500a88993fd3d26b53ed082500"
+    },
+    {
+      "file": "archive-overview.jpg",
+      "bytes": 100752,
+      "sha256": "5e8eb9e331d25a97c5548ca0ab75800d59cc347d9982e104461fc298155fc958"
+    },
+    {
+      "file": "archive-section-1.jpg",
+      "bytes": 103966,
+      "sha256": "3ecb4b2a8cd0af24aec274ebe71e08cf97f1219251b9844eef32328293a7c143"
+    },
+    {
+      "file": "archive-section-2.jpg",
+      "bytes": 104246,
+      "sha256": "eecb266f838d367b21547d70e0132d86d8a56aed48f562f9358efe39a551eca2"
+    }
+  ],
+  "scope": {
+    "performed_after_pages_deployment": true,
+    "live_browser_interactions": true,
+    "browser_uses_published_https_files": true,
+    "saved_capture_json_is_compared_by_acceptance_verifier": true,
+    "screenshots_are_observed_UI_only": true
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "exact_report_verified": true,
+  "comparison_recomputed": true,
+  "coarse_report_sha256": "ba5ea13efd4c15e974ef2b0eb699f2a3cc95872b8f48265ce5bf8061fdce6df4",
+  "medium_report_sha256": "707ed00588a05591c6aa291e3aba959e8d58d3f1634c048200669610d4d330ad",
+  "spatial_differences": {
+    "keq_hot": {
+      "coarse": 3.4585132608755496,
+      "medium": 3.443578110616716,
+      "fine": 3.4467745128512424,
+      "medium_minus_coarse": -0.01493515025883374,
+      "fine_minus_medium": 0.003196402234526552
+    },
+    "keq_cold": {
+      "coarse": 3.4585291811734606,
+      "medium": 3.4435778435432973,
+      "fine": 3.4467932916777215,
+      "medium_minus_coarse": -0.01495133763016332,
+      "fine_minus_medium": 0.0032154481344242036
+    },
+    "keq_mean": {
+      "coarse": 3.458521221024505,
+      "medium": 3.4435779770800066,
+      "fine": 3.446783902264482,
+      "medium_minus_coarse": -0.01494324394449853,
+      "fine_minus_medium": 0.0032059251844756
+    }
+  },
+  "flags": {
+    "all_grids_confirmed": true,
+    "spatial_screen_passed": false,
+    "reference_screen_passed": false,
+    "Ra_matched": true,
+    "threshold_guard_passed": false,
+    "fine_temporal_check_passed": false,
+    "full_validation_passed": false
+  },
+  "solver_invoked": false,
+  "external_postprocessor_invoked": false,
+  "thresholds_changed": false,
+  "scope": "All three grids are stationary under the existing criteria. The spatial sequence is nonmonotonic for hot, cold and mean flux; observed order, extrapolation and GCI are not credible. Fine actual-step refinement and full validation remain untested/unpassed."
+}

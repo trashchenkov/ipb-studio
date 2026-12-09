@@ -1,0 +1,80 @@
+{
+  "schema": "ipb-study-stage-provenance-v1",
+  "producing_run_id": 48167647936,
+  "producing_run_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48167647936",
+  "producing_commit_sha": "719b950519d249666c1b2236625a4d3b55531ecb",
+  "workflow_path": ".github/workflows/openfoam-kg-dimensional-grid.yml",
+  "run_attempt": 1,
+  "captured_at_utc": "2026-12-09T08:12:36.113271Z",
+  "run_status_at_capture": "completed",
+  "run_conclusion": "success",
+  "run_updated_at_utc": "2026-12-09T08:06:06Z",
+  "job_id": 148040694532,
+  "job_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48167647936/job/148040694532",
+  "job_status": "completed",
+  "job_conclusion": "success",
+  "job_completed_at_utc": "2026-12-09T06:41:30Z",
+  "level": "fine",
+  "end_freefall": 150,
+  "report_artifact": {
+    "id": 16256332475,
+    "name": "kg-dimensional-report-fine-150-a1",
+    "sha256": "c02398e1f0e893fd11b4cef564444110020d99a44a121c7e13769917b886d292",
+    "expires_at_utc": "2027-01-08T06:41:26Z"
+  },
+  "checkpoint_artifact": {
+    "id": 16255613363,
+    "name": "kg-dimensional-checkpoint-fine-150-a1",
+    "sha256": "86866edf6dfe386c58e3277863682db5d07a8b24bc521f85fe04b13d3e7c9e03",
+    "expires_at_utc": "2027-01-08T06:41:22Z"
+  },
+  "previous_checkpoint_artifact": {
+    "id": 16248815157,
+    "name": "kg-dimensional-checkpoint-fine-120-a1",
+    "sha256": "59dffeedd5dad51b3f910cd9340cfa7fda032c27d858211c172e38d520b1e4c2",
+    "expires_at_utc": "2027-01-08T04:13:45Z"
+  },
+  "files": [
+    {
+      "name": "REPORT.md",
+      "sha256": "72cb0c824b125489636da3678deef31c2db60461571affc9220f169cb2f18baa",
+      "retained_in_repository": true
+    },
+    {
+      "name": "field.npz",
+      "sha256": "af8e2f9709ee13a45e8709b460f556c0c9455365ca5689a487afcf0d9d9bdf57",
+      "retained_in_repository": false
+    },
+    {
+      "name": "result.json",
+      "sha256": "9f067620c2819f7e0e7699cc234f01c98ab32670d6f5917e39d77d36937b9015",
+      "retained_in_repository": true
+    }
+  ],
+  "independent_replay": {
+    "file": "independent-replay.json",
+    "sha256": "c67d997ea2742d16381bd20aa2fc26d198534b312eda48dab92cc5f0efc46213",
+    "baseline_run_success_checked": true,
+    "producing_run_success_checked": true,
+    "archive_hashes_checked": true,
+    "all_checkpoint_file_hashes_checked": true,
+    "numerical_implementation_hashes_checked": true,
+    "checkpoint_file_counts": {
+      "120": 124,
+      "150": 149
+    },
+    "final_snapshots_and_actual_steps_recomputed": true,
+    "saved_native_gradient_flux_recomputed": true,
+    "prior_checkpoint_digest_matched": true,
+    "prior_stage_history_unchanged": true,
+    "retained_positive_time_files_unchanged": 100,
+    "pressure_anchor_matches_previous_saved_cell": true,
+    "report_matches_checkpoint_and_fields": true,
+    "confirmation_recomputed": true,
+    "solver_invoked": false,
+    "external_postprocessor_invoked": false,
+    "thresholds_changed": false,
+    "confirmed": false
+  },
+  "scope": "Read-only reprocessing of retained fields and logs; no solver, external postprocessor or threshold change. Fine150 is the first eligible candidate and is not yet confirmed. Exact report retained; raw checkpoints and NPZ fields remain in the identified Actions artifacts with 30-day retention."
+}
