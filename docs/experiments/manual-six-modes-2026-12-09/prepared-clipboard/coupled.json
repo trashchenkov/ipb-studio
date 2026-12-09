@@ -1,0 +1,44 @@
+{
+  "schema": "ipb-femm-job-v1",
+  "geometry": {
+    "conductor_outer_diameter_mm": 523.325,
+    "conductor_wall_mm": 5.995000000000001,
+    "shell_outer_diameter_mm": 824.23,
+    "shell_wall_mm": 3.7730000000000006,
+    "phase_pitch_mm": 949.9600000000002,
+    "display_length_m": 10
+  },
+  "electrical": {
+    "frequency_hz": 60,
+    "phase_current_rms_A": 4700,
+    "mode": "bonded"
+  },
+  "materials": {
+    "rho20_ohm_m": 2.826e-8,
+    "alpha_per_K": 0.00403,
+    "conductor_C": 45,
+    "shell_C": 35,
+    "shell_rho20_ohm_m": 1.724e-8,
+    "shell_alpha_per_K": 0.00393,
+    "conductor_density_kg_m3": 2700,
+    "shell_density_kg_m3": 8960
+  },
+  "solver": {
+    "mesh_mm": 4,
+    "outer_radius_mm": 12000,
+    "software": "FEMM 4.2"
+  },
+  "thermal": {
+    "mode": "steady_coupled",
+    "ambient_C": 22,
+    "h_gap_W_m2K": 7,
+    "h_out_W_m2K": 14,
+    "eps_conductor": 0.3,
+    "eps_shell_inner": 0.3,
+    "eps_shell": 0.65,
+    "temperature_tolerance_C": 0.1,
+    "loss_relative_tolerance": 0.001,
+    "relaxation": 0.7,
+    "max_iterations": 20
+  }
+}

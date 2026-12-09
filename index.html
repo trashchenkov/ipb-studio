@@ -789,7 +789,7 @@ $('exportLua').onclick=()=>{const j=job();if(validate(j).length)return;try{downl
 $('singlePassJob').onclick=()=>{delete preservedJob.thermal;delete preservedJob.fault_case;if(preservedJob.electrical)delete preservedJob.electrical.fault_phasors_rms_A;workflowUpdated();};
 $('importResult').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());let rec=addRecord(x,f.name.replace(/\.json$/i,''));$('importStatus').innerHTML=`<span class="success">Результат принят:</span> ${rec.label}. ${recordMatches(rec,job())?'Совпадает с текущим заданием.':'Архивный вариант, условия отличаются от текущего задания.'}`;}catch(err){$('importStatus').innerHTML='<span class="error">Импорт отклонён: '+String(err.message).replaceAll('<','&lt;')+'</span>';}e.target.value='';};
 $('resultSelect').onchange=()=>{selectedId=$('resultSelect').value;renderResults()};
-$('restoreSelectedJob').onclick=()=>{const rec=records.find(r=>r.id===selectedId);if(!rec)return;restoreJob(requestedJob(rec));show('design');$('designRunInfo').textContent+=' Восстановлены исходные параметры расчёта «'+displayRecordName(rec)+'».';};$('compareA').onchange=renderCompare;$('compareB').onchange=renderCompare;
+$('restoreSelectedJob').onclick=()=>{const rec=records.find(r=>r.id===selectedId);if(!rec)return;restoreCalculationRequest(requestedJob(rec));show('design');$('designRunInfo').textContent+=' Восстановлены исходные параметры расчёта «'+displayRecordName(rec)+'».';};$('compareA').onchange=renderCompare;$('compareB').onchange=renderCompare;
 $('colorMax').oninput=()=>{currentScale=+$('colorMax').value;renderCompare();renderResults()};$('showContours').onchange=renderCompare;
 $('probeReset').onclick=()=>{probe={x:0,y:1.1};renderCompare()};
 for(const id of ['mapLeft','mapRight'])$(id).addEventListener('click',e=>{const b=e.currentTarget.getBoundingClientRect(),v=e.currentTarget._ipbView;if(!v)return;probe.x=v.x+(e.clientX-b.left)/b.width*v.w;probe.y=v.y+(1-(e.clientY-b.top)/b.height)*v.h;renderCompare();});
@@ -922,7 +922,7 @@ async function loadExtendedArchives(){
   const x=await r.json();if(x.schema!==schema||!Array.isArray(x.entries))throw Error('Unknown archive');
   return x.entries.filter(e=>{
    const attempts=['run_attempt','workflow_run_attempt'].filter(k=>Object.hasOwn(e,k)).map(k=>e[k]);
-   return attempts.every(a=>Number.isSafeInteger(a)&&a>0&&a===attempts[0])&&Number.isSafeInteger(e.run_id)&&e.run_id>0&&typeof e.case==='string'&&/^[a-z0-9-]{1,80}$/.test(e.case)&&(e.id==='run-'+e.run_id+'/'+e.case||archive!=='thermal'&&attempts.length&&e.id==='run-'+e.run_id+'/attempt-'+attempts[0]+'/'+e.case)&&e.path===e.id+'/result.json';
+   return attempts.every(a=>Number.isSafeInteger(a)&&a>0&&a===attempts[0])&&Number.isSafeInteger(e.run_id)&&e.run_id>0&&typeof e.case==='string'&&/^[a-z0-9-]{1,80}$/.test(e.case)&&(e.id==='run-'+e.run_id+'/'+e.case||attempts.length&&e.id==='run-'+e.run_id+'/attempt-'+attempts[0]+'/'+e.case)&&e.path===e.id+'/result.json';
   }).map(e=>({...e,archive}));
  }));
  return out.flatMap(x=>x.status==='fulfilled'?x.value:[]);

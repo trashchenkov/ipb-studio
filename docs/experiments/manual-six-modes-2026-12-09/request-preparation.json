@@ -1,0 +1,71 @@
+{
+  "schema": "ipb-manual-six-mode-request-preparation-v1",
+  "recorded_at": "2026-12-09T11:23:24Z",
+  "page": "https://trashchenkov.github.io/ipb-studio/index.html#calculate",
+  "live_browser_interactions": true,
+  "submission_pending": true,
+  "calculation_acceptance_complete": false,
+  "requests": [
+    {
+      "mode": "harmonic",
+      "bytes": 1006,
+      "sha256": "c271a459edff831181f24a582d0dcfe7323e11421be0877351aaca00f22fb565",
+      "imported_via_file_chooser": true,
+      "clipboard_replaced_marker": true,
+      "clipboard_matches_textarea": true,
+      "request_matches_independent_preflight": true,
+      "clipboard": "prepared-clipboard/harmonic.json"
+    },
+    {
+      "mode": "fault",
+      "bytes": 1102,
+      "sha256": "2e21b97c9c551d99867c20d7ea2cf728ab1739600eb4d987c2630f9475e684d3",
+      "imported_via_file_chooser": true,
+      "clipboard_replaced_marker": true,
+      "clipboard_matches_textarea": true,
+      "request_matches_independent_preflight": true,
+      "clipboard": "prepared-clipboard/fault.json"
+    },
+    {
+      "mode": "coupled",
+      "bytes": 1059,
+      "sha256": "3ab7ad35697879e6ad4a01d71287d7b6fb2ed259447c9bea9f006309585be7f5",
+      "imported_via_file_chooser": true,
+      "clipboard_replaced_marker": true,
+      "clipboard_matches_textarea": true,
+      "request_matches_independent_preflight": true,
+      "clipboard": "prepared-clipboard/coupled.json"
+    },
+    {
+      "mode": "distributed",
+      "bytes": 1428,
+      "sha256": "1bed759e6c9a7d1a19268bb99216661bdd92e1efd06f294f83553aad122f2ed2",
+      "imported_via_file_chooser": true,
+      "clipboard_replaced_marker": true,
+      "clipboard_matches_textarea": true,
+      "request_matches_independent_preflight": true,
+      "clipboard": "prepared-clipboard/distributed.json"
+    },
+    {
+      "mode": "network",
+      "bytes": 1241,
+      "sha256": "a3330935a766a7b4566d1a890edefeeef72679d9d791c3ae9848e52d914f67b5",
+      "imported_via_file_chooser": true,
+      "clipboard_replaced_marker": true,
+      "clipboard_matches_textarea": true,
+      "request_matches_independent_preflight": true,
+      "clipboard": "prepared-clipboard/network.json"
+    },
+    {
+      "mode": "return-network",
+      "bytes": 1791,
+      "sha256": "c2cadc15d78d59bd89b5627e14affaa5d2416bfe11c63b5ca1740dfd71d925d1",
+      "imported_via_file_chooser": true,
+      "clipboard_replaced_marker": true,
+      "clipboard_matches_textarea": true,
+      "request_matches_independent_preflight": true,
+      "clipboard": "prepared-clipboard/return-network.json"
+    }
+  ],
+  "github_input_format": "GitHub workflow_dispatch uses a single-line text input and removes line breaks. Actual submitted field bytes are saved separately after each dispatch; JSON contents must still match the clipboard."
+}

@@ -112,3 +112,20 @@ test('API archive refresh accepts distinct attempt paths and links the current a
  await b.context.checkRunAndResults();
  assert.match(b.status(),/результат попытки 1; публикация текущей попытки 2 не подтверждена/);
 });
+
+test('distributed attempt publication survives API refresh with exact archive and PDF links',async()=>{
+ const r=run(),older=entry({archive:'thermal',run_attempt:1,workflow_run_attempt:1,id:'run-123/attempt-1/user',path:'run-123/attempt-1/user/result.json'}),
+  current=entry({archive:'thermal',workflow_run_attempt:2,id:'run-123/attempt-2/user',path:'run-123/attempt-2/user/result.json'}),b=browserStatus(r);
+ const otherArchives=b.context.fetch;
+ b.context.fetch=async url=>url.includes('/distributed-thermal/')?
+  {ok:true,json:async()=>({schema:'ipb-distributed-thermal-index-v1',entries:[older,current]})}:otherArchives(url);
+ await b.context.checkRunAndResults();
+ assert.match(b.status(),/попытка 2: успешно завершён; результат этой попытки найден/);
+ assert.equal(b.links().find(a=>a.textContent==='Открыть расчёт').href,'./distributed-thermal.html?id=run-123%2Fattempt-2%2Fuser');
+ assert.equal(b.links().find(a=>a.textContent==='PDF').href,'./reports/thermal/run-123/attempt-2/user.pdf');
+ current.workflow_run_attempt=1;
+ await b.context.checkRunAndResults();
+ assert.match(b.status(),/результат попытки 1; публикация текущей попытки 2 не подтверждена/);
+ assert(!b.links().some(a=>a.textContent==='Открыть расчёт'||a.textContent==='PDF'));
+ assert.equal(b.links().find(a=>a.textContent==='PDF архива (попытка 1)').href,'./reports/thermal/run-123/attempt-1/user.pdf');
+});

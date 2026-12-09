@@ -5,6 +5,40 @@ const server=http.createServer((req,res)=>{const p=path.resolve(root,'.'+new URL
 (async()=>{let b;try{
  fs.mkdirSync(out,{recursive:true});await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port+'/';
  b=await chromium.launch({headless:true});const p=await b.newPage({viewport:{width:1440,height:1000}}),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.route('https://api.github.com/**',r=>r.fulfill({json:{workflow_runs:[]}}));
+ await p.context().grantPermissions(['clipboard-read','clipboard-write'],{origin:base});
+ const femmIndex=JSON.parse(fs.readFileSync(path.join(root,'results/index.json')));
+ const femmRecords=femmIndex.runs.map(entry=>({entry,record:JSON.parse(fs.readFileSync(path.join(root,entry.path)))}));
+ for(const mode of ['harmonic','fault','coupled']){
+  const fixture=femmRecords.find(({record})=>{
+   const request=record.requested_job||record.job;
+   return (request.thermal?.mode==='steady_coupled'?'coupled':request.fault_case?.type==='harmonic_section'?'fault':'harmonic')===mode;
+  });
+  assert(fixture,'Missing real archived '+mode+' result');
+  const {entry,record}=fixture,request=record.requested_job||record.job;
+  if(mode==='coupled'){
+   assert(record.requested_job,'Coupled fixture must preserve the initial request');
+   assert.notDeepEqual(record.job.materials,request.materials,'Coupled fixture must have different initial and solved temperatures');
+  }
+  for(const previousKind of ['distributed','network']){
+   const label=previousKind+' → archived '+mode+' #'+entry.run_id;
+   await p.goto(base+'index.html?run='+entry.run_id+'#calculate');
+   await p.waitForFunction(id=>Array.from(document.getElementById('resultSelect').options).some(o=>o.value===id),'github-'+entry.run_id);
+   await p.locator('#unifiedKind').selectOption(previousKind);
+   await p.locator('[data-page="results"]').click();
+   assert.equal(await p.locator('#resultSelect').inputValue(),'github-'+entry.run_id,label);
+   await p.locator('#restoreSelectedJob').click();
+   assert.equal(await p.locator('#designPage').evaluate(el=>el.classList.contains('active')),true,label+' keeps the design view');
+   await p.locator('[data-page="calculate"]').click();
+   await p.evaluate(marker=>navigator.clipboard.writeText(marker),'before-copy '+label);
+   await p.locator('#copyJobGitHub').click();
+   await p.waitForFunction(()=>document.getElementById('githubRunHelp').textContent.includes('JSON скопирован'));
+   const exported=JSON.parse(await p.locator('#githubJobJson').inputValue());
+   assert.equal(exported.schema,'ipb-femm-job-v1',label+' must restore the FEMM calculation kind');
+   assert.equal(await p.locator('#unifiedKind').inputValue(),'femm',label);
+   assert.deepEqual(exported,request,label+' must preserve the complete original request');
+   assert.deepEqual(JSON.parse(await p.evaluate(()=>navigator.clipboard.readText())),request,label+' must copy the complete original request');
+  }
+ }
  for(const [name,button,field] of [
  ['femm/network_cases/circular-custom.json','exportNetworkJob','networkJson'],
  ['femm/return_network_cases/angles-one-attachment.json','exportReturnNetworkJob','networkJson'],
@@ -81,5 +115,5 @@ const server=http.createServer((req,res)=>{const p=path.resolve(root,'.'+new URL
    assert.deepEqual(JSON.parse(await p.locator('#githubJobJson').inputValue()),request);
   }
  }
- assert.deepEqual(errors,[]);console.log('Verified structured network editor and exact archive/file request restoration');
+ assert.deepEqual(errors,[]);console.log('Verified structured network editor, exact archive/file restoration, and copied requests for three archived FEMM modes from distributed/network selection');
  }finally{await b?.close();server.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
