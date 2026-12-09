@@ -22,7 +22,7 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
  // empty. Legacy embedded fields must not create a result or block startup.
  await page.route('**/results/index.json',route=>route.fulfill({json:{schema:'ipb-results-index-v1',runs:[]}}));
  await page.goto('http://127.0.0.1:'+server.address().port+'/#results');
- await page.waitForFunction(()=>document.getElementById('publishedStatus').textContent.includes('новых записей пока нет'));
+ await page.waitForFunction(()=>document.getElementById('publishedStatus').textContent.includes('новых записей в нём нет'));
  assert.equal(await page.locator('#rawData').count(),0);
  assert.equal(await page.locator('#resultSelect option').count(),0);
  assert.match(await page.locator('#resultInfo').textContent(),/Нет загруженных проверенных результатов/);
