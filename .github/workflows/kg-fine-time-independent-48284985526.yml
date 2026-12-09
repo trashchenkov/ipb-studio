@@ -1,0 +1,124 @@
+name: Independent pinned KG fine-time replay 48284985526
+on:
+  push:
+    branches: [audit/kg-fine-time-48284985526]
+    paths: ['.github/workflows/kg-fine-time-independent-48284985526.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      OPENBLAS_NUM_THREADS: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 9dfad7cbceb5bd644aaebb6d9b75100d4f361a1e
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 triangle==20250106
+      - name: Independently obtain and validate immutable archive bytes
+        run: |
+          test "$(git rev-parse HEAD)" = 9dfad7cbceb5bd644aaebb6d9b75100d4f361a1e
+          mkdir -p audit/evidence
+          python - <<'PY'
+          import hashlib, json, pathlib, subprocess, zipfile, stat
+          base = 'repos/trashchenkov/ipb-studio'
+          root = pathlib.Path('audit')
+          def api(path):
+              return json.loads(subprocess.check_output(['gh','api',path]))
+          run = api(base+'/actions/runs/48284985526/attempts/1')
+          assert run['id']==48284985526 and run['run_attempt']==1
+          assert run['head_sha']=='9dfad7cbceb5bd644aaebb6d9b75100d4f361a1e'
+          assert run['path']=='.github/workflows/openfoam-kg-fine-time.yml'
+          assert run['status']=='completed' and run['conclusion']=='success'
+          artifacts = {}
+          for name, ident, expected in [
+              ('normal',16284902968,'da1e589f649116667338560afca8bc6a457a0a67ff76e5fd8e21b3548bd06413'),
+              ('refined',16294211196,'fdd422f6ecbbcede767e30ec225dd8df76dea93f1a9d8671cf8418e12b1b654f'),
+              ('comparison',16293592704,'e12ee883cc90f7678f85ceb27bdb116347de9eab47200ccb86fb3e79338fcc05'),
+              ('normal-report',16284208082,'8cb3bb55efa5390b95a83b569e52e99a8ef87fa98dd69834312d85de304c5825'),
+              ('refined-report',16294455743,'a1dff08fc08c6c076f03d5f91fbc55913acccf66b08cc348bb2093fd42ea4841')]:
+              meta=api(base+'/actions/artifacts/'+str(ident))
+              assert meta['id']==ident and not meta['expired']
+              assert meta['workflow_run']['id']==run['id'] and meta['workflow_run']['head_sha']==run['head_sha']
+              assert meta['workflow_run']['repository_id']==run['repository']['id']
+              assert meta['name']==('kg-fine-time-comparison-1' if name=='comparison' else 'kg-fine-time-'+('report-'+name.split('-')[0] if name.endswith('-report') else 'checkpoint-'+name)+'-240-1')
+              assert meta['digest']=='sha256:'+expected
+              zpath=root/(name+'.zip')
+              with zpath.open('wb') as f:
+                  subprocess.run(['gh','api',base+'/actions/artifacts/'+str(ident)+'/zip'],stdout=f,check=True)
+              assert hashlib.sha256(zpath.read_bytes()).hexdigest()==expected
+              assert zpath.stat().st_size==meta['size_in_bytes']
+              with zipfile.ZipFile(zpath) as z:
+                  names=set()
+                  for item in z.infolist():
+                      p=pathlib.PurePosixPath(item.filename)
+                      assert not p.is_absolute() and '..' not in p.parts and chr(92) not in item.filename and not stat.S_ISLNK(item.external_attr>>16) and item.filename not in names
+                      names.add(item.filename)
+                  assert sum(i.file_size for i in z.infolist())<1000000000
+                  z.extractall(root/name)
+              artifacts[name]={'id':ident,'name':meta['name'],'sha256':expected,'zip_bytes':zpath.stat().st_size,'files':len(names),'created_at':meta['created_at']}
+          (root/'evidence/provenance.json').write_text(json.dumps({'run':{k:run[k] for k in ('id','run_attempt','head_sha','path','status','conclusion','created_at','updated_at','html_url')},'artifacts':artifacts},indent=2)+'\n')
+          PY
+      - name: Replay exact historical implementation without solver or external postprocessor
+        run: |
+          python - <<'PY'
+          import sys, pathlib, hashlib, json, math, platform, os
+          sys.path.insert(0,'femm')
+          import openfoam_kg_fine_time as ft
+          def forbidden(*args,**kwargs):
+              raise AssertionError('solver/postprocessor forbidden')
+          ft.of.command=forbidden
+          ft.prop.native_physical=forbidden
+          root=pathlib.Path('audit')
+          saved=json.loads((root/'comparison/summary/result.json').read_text())
+          a=ft.replay(root/'normal')
+          b=ft.replay(root/'refined')
+          assert a['branch']=='normal' and b['branch']=='refined' and a['end_freefall']==b['end_freefall']==240
+          assert a['producer']==b['producer']==saved['producer']
+          assert a['producer']['checkpoint_artifact_id']==16261551171
+          assert a['producer']['checkpoint_artifact_sha256']=='ef679856638321e786cdc8c76e4c2ed40c0b6b9a27a88e927009d48c9d4f6684'
+          result=ft.compare(root/'normal',root/'refined',root/'recomputed')
+          counts={'numbers':0,'booleans':0,'other':0}
+          def eq(a,b,path=''):
+              if isinstance(a,dict):
+                  assert isinstance(b,dict) and a.keys()==b.keys(),path
+                  for k in a: eq(a[k],b[k],path+'/'+k)
+              elif isinstance(a,list):
+                  assert isinstance(b,list) and len(a)==len(b),path
+                  for i,(x,y) in enumerate(zip(a,b)): eq(x,y,path+'/'+str(i))
+              elif isinstance(a,bool):
+                  assert type(b) is bool and a==b,path
+                  counts['booleans']+=1
+              elif isinstance(a,(int,float)):
+                  assert not isinstance(b,bool) and isinstance(b,(int,float)) and math.isclose(a,b,rel_tol=1e-9,abs_tol=1e-10 if '/snapshots/' in path else 1e-12), (path,a,b)
+                  counts['numbers']+=1
+              else:
+                  assert type(a)==type(b) and a==b,path
+                  counts['other']+=1
+          eq(saved,result)
+          for name,cp in [('normal',a),('refined',b)]:
+              stage=json.loads((root/(name+'-report')/'stage/result.json').read_text())
+              assert stage==cp
+              assert hashlib.sha256((root/name/'checkpoint.json').read_bytes()).hexdigest()==saved['branch_checkpoint_sha256'][name]
+          evidence={'run_id':48284985526,'run_attempt':1,'code_commit':'9dfad7cbceb5bd644aaebb6d9b75100d4f361a1e','independent_replay_run_id':int(os.environ['GITHUB_RUN_ID']),'independent_replay_run_attempt':int(os.environ['GITHUB_RUN_ATTEMPT']),'python':platform.python_version(),'numpy':ft.np.__version__,'scipy':ft.scipy.__version__,'solver_invoked':False,'external_postprocessor_invoked':False,'both_checkpoints_replayed':True,'comparison_matches_saved':True,'comparison_leaf_counts':counts,'report_json_matches_checkpoint':True,'implementation_sha256':ft.implementation_hashes(),'fine_temporal_check_passed':result['fine_temporal_check_passed'],'full_validation_passed':result['full_validation_passed'],'comparison':result['comparison']}
+          (root/'evidence/independent-replay.json').write_text(json.dumps(evidence,indent=2)+'\n')
+          print(json.dumps(evidence,indent=2))
+          PY
+      - name: Preserve exact source checkout and audit evidence
+        run: |
+          git archive --format=zip HEAD -o audit/evidence/pinned-source.zip
+          cp audit/comparison/summary/{result.json,REPORT.md} audit/evidence/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kg-fine-time-independent-48284985526
+          path: audit/evidence/
+          if-no-files-found: error
+          retention-days: 90
