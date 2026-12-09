@@ -1,6 +1,7 @@
 /* Longitudinal floating bonding network, using verified complex FEMM basis. */
 (function(root,factory){const api=factory(typeof module==='object'&&module.exports?require('./shell_length_ui.js'):root.IPBShellLength,typeof module==='object'&&module.exports?require('./shell_connection_ui.js'):root.IPBShellStudy);if(typeof module==='object'&&module.exports)module.exports=api;root.IPBIntermediate=api;})(globalThis,function(length,baseUI){
 'use strict';
+const Archive=globalThis.IPBStudyArchive||(typeof require==='function'?require('./study_archive_ui.js'):null);
 const PRESETS={
  no_middle:{lengths_m:[100],links_microohm:[[10,1000,10],[10,10,10]]},
  symmetric:{lengths_m:[50,50],links_microohm:[[10,10,10],[10,10,10],[10,10,10]]},
@@ -112,10 +113,10 @@ async function mount(doc,fetcher=fetch){
  $('interStatus').textContent='Расчёт по ранее проверенному комплексному отклику FEMM; промежуточные связи — совместное решение продольных цепей.';
  $('interVerification').textContent='Прямые проверки новой схемы ещё не опубликованы. Токи и поле получены из базовых решений FEMM, а не из новых независимых полевых расчётов.';
  $('interContent').hidden=false;set('ideal_middle');
- try{const prefix='./studies/shell-intermediate/',r=await fetcher(prefix+'index.json',{cache:'no-store'});if(!r.ok)return;const ix=await r.json();ok(ix.schema==='ipb-intermediate-bonds-index-v1'&&Number.isSafeInteger(ix.run_id)&&ix.path==='run-'+ix.run_id+'.json'&&/^[0-9a-f]{40}$/.test(ix.source_commit_sha),'Неверный каталог');const s=validate(await get(prefix+ix.path),base,response);ok(s.provenance?.workflow_run_id===ix.run_id&&s.provenance?.source_commit_sha===ix.source_commit_sha,'Несовпадение происхождения');
+ try{const prefix='./studies/shell-intermediate/',r=await fetcher(prefix+'index.json',{cache:'no-store'});if(!r.ok)return;const ix=await r.json();ok(ix.schema==='ipb-intermediate-bonds-index-v1'&&Number.isSafeInteger(ix.run_id)&&Archive.summary(ix)&&/^[0-9a-f]{40}$/.test(ix.source_commit_sha),'Неверный каталог');const s=validate(await get(prefix+ix.path),base,response);ok(Archive.matches(ix,s.provenance),'Несовпадение происхождения');
  table(doc,$('interChecks'),['Постановка','Участок','Поле / максимум, %','Погонные потери, %','Невязка контура, %'],s.cases.flatMap(a=>{const p=predict(base,response,a.lengths_m,a.links_microohm);return a.direct_sections.map((v,i)=>{const e=length.compare(p.sections[i],v);return [a.case,i+1,fmt(100*e.field_error_over_peak,9),fmt(100*e.section_loss_relative_error,9),fmt(100*a.network.section_loop_residual_relative[i],9)];});}));
  $('interVerification').textContent='Восемь прямых расчётов FEMM проверили четыре схемы по два участка. Проверены также токи в промежуточных связях, напряжения контуров и баланс мощности. Более сложные цепи используют ту же модель; это не отдельная полевая валидация всех возможных схем.';
- $('interRun').href='https://github.com/trashchenkov/ipb-studio/actions/runs/'+ix.run_id;$('interRun').hidden=false;$('interReport').href=prefix+'run-'+ix.run_id+'.md';$('interReport').hidden=false;
+ $('interRun').href=Archive.sourceURL(ix);$('interRun').hidden=false;$('interReport').href=prefix+Archive.report(ix);$('interReport').hidden=false;
  }catch(e){$('interVerification').textContent='Новая проверочная серия не принята: '+e.message+'. Используется исходный комплексный отклик.';}
 }
 return {PRESETS,solve,predict,validate,mount};

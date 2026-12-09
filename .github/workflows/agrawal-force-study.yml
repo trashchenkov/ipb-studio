@@ -68,7 +68,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: agrawal-force-raw-${{ matrix.shape }}-${{ matrix.mode }}-${{ matrix.regime }}
+          name: agrawal-force-raw-${{ matrix.shape }}-${{ matrix.mode }}-${{ matrix.regime }}-${{ github.run_attempt }}
           path: |
             out/**
             !out/**/*.ans
@@ -101,7 +101,7 @@ jobs:
           python-version: '3.12'
       - uses: actions/download-artifact@v4
         with:
-          name: agrawal-force-raw-${{ matrix.shape }}-${{ matrix.mode }}-${{ matrix.regime }}
+          name: agrawal-force-raw-${{ matrix.shape }}-${{ matrix.mode }}-${{ matrix.regime }}-${{ github.run_attempt }}
           path: raw
       - run: python -m pip install 'matplotlib==3.10.7' 'numpy==2.2.6'
       - name: Validate all elemental and block force integrals
@@ -111,7 +111,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: agrawal-force-report-${{ matrix.shape }}-${{ matrix.mode }}-${{ matrix.regime }}
+          name: agrawal-force-report-${{ matrix.shape }}-${{ matrix.mode }}-${{ matrix.regime }}-${{ github.run_attempt }}
           path: report/
           if-no-files-found: ignore
           retention-days: 30
@@ -122,7 +122,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          pattern: agrawal-force-report-*
+          pattern: agrawal-force-report-*-${{ github.run_attempt }}
           path: raw_reports
       - name: Compare geometries at literature-based current settings
         run: |
@@ -130,6 +130,6 @@ jobs:
           cat summary/REPORT.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: agrawal-rated-force-summary
+          name: agrawal-rated-force-summary-${{ github.run_attempt }}
           path: summary/
           retention-days: 30

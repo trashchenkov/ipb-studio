@@ -49,7 +49,7 @@ def render(e,r,raws,source,relative,out,sha):
     local=e.get("local",False)
     attempt=None if local else aa.source_attempt(e)
     ident=e["local_id"] if local else f"{e['run_id']}"+(f" / попытка {attempt}" if attempt is not None else "")+f" / {e['case']}"
-    run_url=None if local else p.REPO+"/actions/runs/"+str(e["run_id"])+(f"/attempts/{attempt}" if attempt is not None else "")
+    run_url=None if local else p.publication_url(e)
     def text(s,k="p"):story.append(p.para(s,S[k]))
     def heading(s):text(s,"h")
     def table(h,rows,widths=None):story.append(p.table(h,rows,S,widths));story.append(Spacer(1,5))

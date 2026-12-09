@@ -64,6 +64,20 @@ class LegacyPublicationTests(unittest.TestCase):
             self.assertEqual([a["id"] for a in proof["artifacts"]], [100, 101])
             self.assertEqual(proof["artifacts"][1]["digest"], result["digest"])
 
+    def test_manual_legacy_network_rejects_input_from_before_exact_attempt_window(self):
+        listed = run_meta(attempt=2)
+        exact = {**listed, "run_started_at": "2026-12-09T02:00:00Z", "updated_at": "2026-12-09T02:20:00Z"}
+        inputs, _ = self.artifact(listed, "network-inputs", 100, {"user.json": "{}"})
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            with patch.object(wa, "fetch_run", side_effect=lambda repo, ident, attempt=None: exact if attempt else listed) as fetch, \
+                    patch.object(wa, "list_artifacts", return_value=[inputs]), patch.object(wa, "download_artifact") as download:
+                with self.assertRaises(wa.ArtifactUnavailable):
+                    prepare.prepare("network", "owner/repo", root / "run.json", root / "source", run_id=123)
+            self.assertEqual(fetch.call_args_list[1].args, ("owner/repo", 123, 2))
+            download.assert_not_called()
+            self.assertFalse((root / "run.json").exists())
+
     def test_stale_event_during_new_attempt_does_not_list_or_download(self):
         run = run_meta()
         for status in ("queued", "in_progress", "completed"):
@@ -96,8 +110,8 @@ class LegacyPublicationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             with patch.object(wa, "api_json", side_effect=api), \
-                    patch.object(wa, "fetch_run", side_effect=lambda repo, ident: newer if ident == 124 else older), \
-                    patch.object(wa, "list_artifacts", side_effect=lambda repo, ident: [inputs2, result2] if ident == 124 else [inputs1, result1]), \
+                    patch.object(wa, "fetch_run", side_effect=lambda repo, ident, attempt=None: newer if ident == 124 else older), \
+                    patch.object(wa, "list_artifacts", side_effect=lambda repo, ident, attempt=None: [inputs2, result2] if ident == 124 else [inputs1, result1]), \
                     patch.object(wa.subprocess, "run", side_effect=download):
                 selected = prepare.prepare("network", "owner/repo", root / "run.json", root / "source")
             self.assertEqual(selected["id"], 123)
@@ -109,7 +123,7 @@ class LegacyPublicationTests(unittest.TestCase):
         current = {**run_meta(attempt=2, kind="results"), "status": "in_progress", "conclusion": None}
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            with patch.object(wa, "fetch_run", side_effect=[run, run, current]), \
+            with patch.object(wa, "fetch_run", side_effect=[run, run, run, current]), \
                     patch.object(wa, "list_artifacts", return_value=[]), patch.object(prepare, "download_source", return_value=[]), \
                     patch.object(wa, "output") as output:
                 with self.assertRaises(wa.SupersededAttempt):

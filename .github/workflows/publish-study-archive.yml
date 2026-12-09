@@ -1,0 +1,105 @@
+name: Publish a verified study archive
+on:
+  workflow_call:
+    inputs:
+      route:
+        required: true
+        type: string
+      source_run:
+        default: ''
+        type: string
+      triangle_run:
+        default: ''
+        type: string
+      cooling_run:
+        default: ''
+        type: string
+      exterior_run:
+        default: ''
+        type: string
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+      MPLBACKEND: Agg
+      OPENBLAS_NUM_THREADS: '1'
+      STUDY_ROUTE: ${{ inputs.route }}
+      SOURCE_RUN: ${{ inputs.source_run }}
+      TRIANGLE_RUN: ${{ inputs.triangle_run }}
+      COOLING_RUN: ${{ inputs.cooling_run }}
+      EXTERIOR_RUN: ${{ inputs.exterior_run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Select complete source attempts and verify artifact ZIP digests
+        id: source
+        run: |
+          set -euo pipefail
+          # GITHUB_EVENT_PATH is the original caller's event, including its
+          # exact workflow_run.run_attempt. Manual/push calls select via API.
+          python femm/study_publication.py fetch --route "$STUDY_ROUTE" \
+            --repo "$GITHUB_REPOSITORY" --workspace "$RUNNER_TEMP/study-source" \
+            --source-run "$SOURCE_RUN" --triangle-run "$TRIANGLE_RUN" \
+            --cooling-run "$COOLING_RUN" --exterior-run "$EXTERIOR_RUN"
+      - name: Install publication and browser dependencies
+        if: steps.source.outputs.ready == 'true'
+        run: |
+          python -m pip install numpy==2.2.6 scipy==1.15.3 matplotlib==3.10.7 reportlab==4.4.9 PyMuPDF==1.26.5
+          npm install --no-save playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Rebuild from current main and publish only current source attempts
+        if: steps.source.outputs.ready == 'true'
+        env:
+          ARCHIVE: ${{ steps.source.outputs.archive }}
+          RUN_ID: ${{ steps.source.outputs.run_id }}
+          RUN_ATTEMPT: ${{ steps.source.outputs.run_attempt }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for retry in $(seq 1 12); do
+            git fetch origin main
+            git reset --hard origin/main
+            status=0
+            python femm/study_publication.py check-current --repo "$GITHUB_REPOSITORY" --workspace "$RUNNER_TEMP/study-source" || status=$?
+            if [ "$status" = 3 ]; then exit 0; fi
+            if [ "$status" != 0 ]; then exit "$status"; fi
+            status=0
+            python femm/study_publication.py build --browser --repo "$GITHUB_REPOSITORY" --workspace "$RUNNER_TEMP/study-source" || status=$?
+            if [ "$status" = 3 ]; then exit 0; fi
+            if [ "$status" != 0 ]; then exit "$status"; fi
+            git add "$ARCHIVE"
+            if git diff --cached --quiet; then exit 0; fi
+            git commit -m "Publish $STUDY_ROUTE from run $RUN_ID attempt $RUN_ATTEMPT"
+            status=0
+            python femm/study_publication.py check-current --repo "$GITHUB_REPOSITORY" --workspace "$RUNNER_TEMP/study-source" || status=$?
+            if [ "$status" = 3 ]; then exit 0; fi
+            if [ "$status" != 0 ]; then exit "$status"; fi
+            if git push origin HEAD:main; then exit 0; fi
+            sleep "$((2 + RANDOM % 4))"
+          done
+          exit 1
+      - name: Retain exact source selection and browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: publication-${{ inputs.route }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/study-source/publication.json
+            ${{ runner.temp }}/study-source/**/run-meta.json
+            ${{ runner.temp }}/study-source/**/artifact-selection.json
+            ${{ runner.temp }}/study-source/browser/
+          if-no-files-found: ignore
+          retention-days: 30

@@ -11,6 +11,8 @@ permissions:
   actions: read
 jobs:
   response:
+    outputs:
+      ready: ${{ steps.upstream.outputs.ready }}
     runs-on: ubuntu-24.04
     env:
       GH_TOKEN: ${{ github.token }}
@@ -18,17 +20,24 @@ jobs:
       - uses: actions/checkout@v4
       - name: Verify length invariance and original archive
         run: python -m unittest discover -s tests -p 'test_shell_length_study.py' -v
-      - name: Retrieve original complex field solutions
+      - name: Select complete current complex field evidence
+        id: upstream
+        run: python femm/study_publication.py fetch --route shell-basis --repo "$GITHUB_REPOSITORY" --workspace "$RUNNER_TEMP/upstream-source"
+      - name: Verify the selected basis against the committed scientific reference
+        if: steps.upstream.outputs.ready == 'true'
         run: |
-          gh run download 47163476667 --repo "$GITHUB_REPOSITORY" --name shell-connection-basis --dir basis
-          python femm/shell_length_study.py response --root basis --out response
+          python femm/study_publication.py check-current --repo "$GITHUB_REPOSITORY" --workspace "$RUNNER_TEMP/upstream-source"
+          python femm/shell_length_study.py response --root "$RUNNER_TEMP/upstream-source/shell-basis/source" --source-run-metadata "$RUNNER_TEMP/upstream-source/shell-basis/run-meta.json" --repo "$GITHUB_REPOSITORY" --out response
+          cp "$RUNNER_TEMP/upstream-source/shell-basis/run-meta.json" response/upstream-run-meta.json
+          cp "$RUNNER_TEMP/upstream-source/shell-basis/artifact-selection.json" response/upstream-artifact-selection.json
       - uses: actions/upload-artifact@v4
         with:
-          name: shell-length-response
+          name: shell-length-response-${{ github.run_attempt }}
           path: response/
           retention-days: 30
   solve:
     needs: response
+    if: needs.response.outputs.ready == 'true'
     runs-on: windows-latest
     timeout-minutes: 50
     strategy:
@@ -78,7 +87,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: shell-length-direct-l${{ matrix.length }}-r${{ matrix.resistance }}
+          name: shell-length-direct-l${{ matrix.length }}-r${{ matrix.resistance }}-${{ github.run_attempt }}
           path: |
             out/**
             !out/**/*.ans
@@ -95,20 +104,22 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: shell-length-response
+          name: shell-length-response-${{ github.run_attempt }}
           path: response
       - uses: actions/download-artifact@v4
         with:
-          pattern: shell-length-direct-*
+          pattern: shell-length-direct-*-${{ github.run_attempt }}
           path: downloads
       - name: Compare complex superposition against independent direct fields
         run: |
           mkdir -p cases
-          for d in downloads/shell-length-direct-*; do mv "$d" "cases/${d##*shell-length-direct-}"; done
+          for d in downloads/shell-length-direct-*-"$GITHUB_RUN_ATTEMPT"; do case_name="${d##*shell-length-direct-}"; mv "$d" "cases/${case_name%-$GITHUB_RUN_ATTEMPT}"; done
           python femm/shell_length_study.py summarize --root cases --response response/response.json --out report
+          cp response/upstream-run-meta.json report/upstream-run-meta.json
+          cp response/upstream-artifact-selection.json report/upstream-artifact-selection.json
           cat report/REPORT.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: shell-length-report
+          name: shell-length-report-${{ github.run_attempt }}
           path: report/
           retention-days: 30

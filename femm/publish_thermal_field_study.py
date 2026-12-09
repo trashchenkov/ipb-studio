@@ -6,6 +6,7 @@ import re
 import shutil
 import geometry_study as gs
 import thermal_field_study as t
+from study_archive import publish_summary
 
 def close(a,b,tol=1e-8):
     return math.isfinite(a) and math.isfinite(b) and abs(a-b)<=tol*max(1,abs(a),abs(b))
@@ -51,20 +52,17 @@ def publish(run,source,out,repo):
     s=gs.read(source/"thermal-field-summary"/"study.json")
     assert s["schema"]=="ipb-thermal-field-study-v1"
     assert [r["case"] for r in s["cases"]]==[t.key(*k) for k in t.CASES]
-    rid=int(run["id"]);out.mkdir(parents=True,exist_ok=True)
+    assets={}
     for k,d in zip(t.CASES,s["cases"]):
         name=t.key(*k);f=source/("heat-report-"+name)
         assert d==gs.read(f/"thermal-study.json") and d["job"]==t.job_for(*k)
         verify_case(d,f)
-        target=out/f"run-{rid}"/name;target.mkdir(parents=True,exist_ok=True)
         for file in ("temperature.png","metal-detail.png","REPORT.md"):
             p=f/file;assert p.is_file() and p.stat().st_size>0
             if p.suffix==".png":assert p.read_bytes()[:8]==bytes.fromhex("89504e470d0a1a0a")
-            shutil.copy2(p,target/file)
-    s["provenance"]={"workflow_run_id":rid,"source_commit_sha":run["head_sha"],"status":"distributed losses and numerical heat balance verified"}
-    gs.dump(out/f"run-{rid}.json",s)
-    (out/f"run-{rid}.md").write_text((source/"thermal-field-summary"/"REPORT.md").read_text(encoding="utf-8")+f"\nSource: https://github.com/{repo}/actions/runs/{rid}, commit {run['head_sha']}.\n",encoding="utf-8")
-    gs.dump(out/"index.json",{"schema":"ipb-thermal-field-index-v1","run_id":rid,"source_commit_sha":run["head_sha"],"path":f"run-{rid}.json"})
+            assets[f"{name}/{file}"]=p.read_bytes()
+    return publish_summary(run,s,(source/"thermal-field-summary"/"REPORT.md").read_text(encoding="utf-8"),out,repo,
+                           "ipb-thermal-field-index-v1","distributed losses and numerical heat balance verified",assets=assets)
 
 if __name__=="__main__":
     p=argparse.ArgumentParser()

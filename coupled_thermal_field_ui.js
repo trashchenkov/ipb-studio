@@ -1,6 +1,7 @@
 /* Read-only converged coupled-thermal archive. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;root.IPBCoupledThermal=api;})(globalThis,function(){
 'use strict';
+const Archive=globalThis.IPBStudyArchive||(typeof require==='function'?require('./study_archive_ui.js'):null);
 const CASES=['circular-bonded-fixed','circular-bonded-surface','four_angles-bonded-fixed','four_angles-bonded-surface','four_angles-isolated-fixed','four_angles-isolated-surface'],BASE=47347137143,SHA='44ab4ad51d05f2bce8959c1fe27569a0260ce8a5';
 const finite=x=>typeof x==='number'&&Number.isFinite(x),ok=(v,m)=>{if(!v)throw Error(m);},near=(a,b,t=1e-8)=>finite(a)&&finite(b)&&Math.abs(a-b)<=t*Math.max(1,Math.abs(a),Math.abs(b)),sum=v=>v.reduce((a,b)=>a+b,0),fmt=(x,d=5)=>finite(x)?x.toLocaleString('ru-RU',{maximumFractionDigits:d}):'—';
 const keys=['conductor_C','shell_C'],phases=['A','B','C'],flatten=t=>phases.flatMap(p=>keys.map(k=>t[p][k])),delta=(a,b)=>Math.max(...flatten(a).map((v,i)=>Math.abs(v-flatten(b)[i])));
@@ -16,8 +17,8 @@ function validRadiation(r,shape){
  for(let i=0;i<n;i++)for(let j=0;j<n;j++)ok(near(A[i]*F[i][j],A[j]*F[j][i],1e-9),'Нарушена взаимность');
  ok(Math.abs(sum(Q))<1e-7*Math.max(1,sum(Q.map(Math.abs))),'Не замкнут лучистый баланс');}
 }
-function validate(s){
- ok(s?.schema==='ipb-coupled-thermal-field-study-v1'&&s.cases?.length===6&&s.cases.every((c,i)=>c.case===CASES[i]),'Неполная серия');
+function validate(s,expectedCases=CASES){
+ ok(expectedCases.every(c=>CASES.includes(c))&&s?.schema==='ipb-coupled-thermal-field-study-v1'&&s.cases?.length===expectedCases.length&&s.cases.every((c,i)=>c.case===expectedCases[i]),'Неполная серия');
  for(const c of s.cases){
  ok(c.schema==='ipb-coupled-thermal-field-v1'&&c.converged===true&&c.base_run_id===BASE&&c.base_commit_sha===SHA&&c.case===c.shape+'-'+c.mode+'-'+c.cooling&&c.settings.temperature_tolerance_K===.05&&c.settings.loss_relative_tolerance===.001&&c.settings.relaxation===.85&&c.settings.max_iterations===12,'Неверная постановка');
  ok(c.history?.length>=2&&c.history.length<=12,'Неполная история');let used=Object.fromEntries(phases.map(p=>[p,{conductor_C:105,shell_C:95}])),prev=null;
@@ -46,9 +47,9 @@ function plot(doc,svg,h,key,unit){svg.replaceChildren();const a=h.map(x=>x[key])
 }
 async function mount(doc,fetcher=fetch){
  const $=id=>doc.getElementById(id),prefix='./studies/coupled-thermal-field/',get=async url=>{const r=await fetcher(url,{cache:'no-store'});ok(r.ok,'нет опубликованного архива');return r.json();};
- const ix=await get(prefix+'index.json');ok(ix.schema==='ipb-coupled-thermal-field-index-v1'&&Number.isSafeInteger(ix.run_id)&&ix.path==='run-'+ix.run_id+'.json'&&/^[0-9a-f]{40}$/.test(ix.source_commit_sha),'Неверный каталог');
- const s=validate(await get(prefix+ix.path));ok(s.provenance?.workflow_run_id===ix.run_id&&s.provenance?.source_commit_sha===ix.source_commit_sha,'Неверное происхождение');
- const folder=prefix+'run-'+ix.run_id+'/';for(const c of s.cases){const o=doc.createElement('option');o.value=c.case;o.textContent=label(c);$('ctCase').append(o);}$('ctCase').value='four_angles-bonded-surface';
+ const ix=await get(prefix+'index.json');ok(ix.schema==='ipb-coupled-thermal-field-index-v1'&&Number.isSafeInteger(ix.run_id)&&Archive.summary(ix)&&/^[0-9a-f]{40}$/.test(ix.source_commit_sha),'Неверный каталог');
+ const s=validate(await get(prefix+ix.path));ok(Archive.matches(ix,s.provenance),'Неверное происхождение');
+ const folder=prefix+Archive.assets(ix);for(const c of s.cases){const o=doc.createElement('option');o.value=c.case;o.textContent=label(c);$('ctCase').append(o);}$('ctCase').value='four_angles-bonded-surface';
  function render(){const c=s.cases.find(v=>v.case===$('ctCase').value),h=c.history.at(-1),v=finalStats(c),kind=$('ctMap').value;
  const m=$('ctMetrics');m.replaceChildren();for(const [name,value] of [['Итераций',c.history.length],['Потери, Вт/м',v.loss],['Макс. проводника, °C',v.main],['Макс. оболочки, °C',v.shell],['Перепад оболочки, К',v.span],['Невязка, К',v.residual]]){const a=doc.createElement('div');a.className='metric';a.textContent=name;const b=doc.createElement('strong');b.textContent=fmt(value);b.dataset.value=value;a.append(b);m.append(a);}
  plot(doc,$('ctLossPlot'),c.history,'total_loss_W_per_m','Вт/м');plot(doc,$('ctResidualPlot'),c.history,'temperature_residual_K','К');
@@ -65,7 +66,7 @@ async function mount(doc,fetcher=fetch){
  }
  for(const id of ['ctCase','ctMap','ctPhase'])$(id).onchange=render;
  table(doc,$('ctCompare'),['Постановка','Итераций','Начальные потери, Вт/м','Итоговые потери, Вт/м','Tмакс пров., °C','Tмакс обол., °C','Перепад обол., К'],s.cases.map(c=>{const a=finalStats(c);return [label(c),c.history.length,fmt(c.history[0].total_loss_W_per_m),fmt(a.loss),fmt(a.main),fmt(a.shell),fmt(a.span)];}));
- $('ctRun').href='https://github.com/trashchenkov/ipb-studio/actions/runs/'+ix.run_id;$('ctReport').href=prefix+'run-'+ix.run_id+'.md';$('ctStatus').textContent='Шесть сходящихся расчётов FEMM с распределёнными тепловыми источниками. Серия №'+ix.run_id+'.';$('ctContent').hidden=false;render();return s;
+ $('ctRun').href=Archive.sourceURL(ix);$('ctReport').href=prefix+Archive.report(ix);$('ctStatus').textContent='Шесть сходящихся расчётов FEMM с распределёнными тепловыми источниками. Серия №'+ix.run_id+'.';$('ctContent').hidden=false;render();return s;
 }
 return {CASES,validate,validRadiation,finalStats,mount};
 });

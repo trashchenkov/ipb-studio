@@ -9,6 +9,7 @@ import thermal_field_study as tf
 import coupled_thermal_field_study as c
 import gap_radiation as rad
 from publish_thermal_field_study import verify_case, close
+from study_archive import publish_summary
 
 def verify_final(r,folder,raw):
     import numpy as np
@@ -35,7 +36,7 @@ def publish(run,source,out,repo):
     assert run["head_branch"]=="main" and run["head_repository"]["full_name"]==repo and re.fullmatch(r"[0-9a-f]{40}",run["head_sha"])
     s=gs.read(source/"coupled-thermal-field-summary"/"study.json")
     assert s["schema"]=="ipb-coupled-thermal-field-study-v1" and [a["case"] for a in s["cases"]]==[c.key(*k) for k in c.CASES]
-    rid=int(run["id"]);out.mkdir(parents=True,exist_ok=True)
+    assets={}
     rays={}
     for r in s["cases"]:
         c.verify_result(r)
@@ -46,15 +47,12 @@ def publish(run,source,out,repo):
             if r["shape"] not in rays:rays[r["shape"]]=rad.trace(r["final_job"]["geometry"])
             raw=rays[r["shape"]]
         verify_final(r,folder,raw)
-        target=out/f"run-{rid}"/r["case"];target.mkdir(parents=True,exist_ok=True)
         for name in ("temperature.png","metal-detail.png","REPORT.md"):
             p=folder/name;assert p.is_file() and p.stat().st_size>0
             if p.suffix==".png":assert p.read_bytes()[:8]==bytes.fromhex("89504e470d0a1a0a")
-            shutil.copy2(p,target/name)
-    s["provenance"]={"workflow_run_id":rid,"source_commit_sha":run["head_sha"],"status":"converged electrical/thermal histories and final heat and radiation balances verified"}
-    gs.dump(out/f"run-{rid}.json",s)
-    (out/f"run-{rid}.md").write_text((source/"coupled-thermal-field-summary"/"REPORT.md").read_text(encoding="utf-8")+f"\nSource: https://github.com/{repo}/actions/runs/{rid}, commit {run['head_sha']}.\n",encoding="utf-8")
-    gs.dump(out/"index.json",{"schema":"ipb-coupled-thermal-field-index-v1","run_id":rid,"source_commit_sha":run["head_sha"],"path":f"run-{rid}.json"})
+            assets[r["case"]+"/"+name]=p.read_bytes()
+    return publish_summary(run,s,(source/"coupled-thermal-field-summary"/"REPORT.md").read_text(encoding="utf-8"),out,repo,
+                           "ipb-coupled-thermal-field-index-v1","converged electrical/thermal histories and final heat and radiation balances verified",assets=assets)
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--run",type=Path,required=True);p.add_argument("--source",type=Path,required=True)
     p.add_argument("--out",type=Path,required=True);p.add_argument("--repo",required=True)

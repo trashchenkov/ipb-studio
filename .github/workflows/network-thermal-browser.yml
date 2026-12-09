@@ -9,6 +9,8 @@ on:
   push:
     branches: [main]
     paths:
+      - 'femm/source_provenance.py'
+      - 'femm/archive_attempts.py'
       - 'shell-network-thermal.html'
       - 'shell_network_thermal_ui.js'
       - 'tests/browser-network-thermal.cjs'

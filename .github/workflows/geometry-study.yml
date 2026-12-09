@@ -76,7 +76,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: geometry-${{ matrix.shape }}-${{ matrix.layout }}-${{ matrix.mode }}
+          name: geometry-${{ matrix.shape }}-${{ matrix.layout }}-${{ matrix.mode }}-${{ github.run_attempt }}
           path: |
             geometry_out/**
             !geometry_out/**/*.ans
@@ -94,7 +94,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          pattern: geometry-*
+          pattern: geometry-*-${{ github.run_attempt }}
           path: _geometry_study
       - name: Revalidate all 24 cases and compute controlled comparisons
         run: |
@@ -103,6 +103,6 @@ jobs:
       - name: Retain study report
         uses: actions/upload-artifact@v4
         with:
-          name: ipb-geometry-study-report
+          name: ipb-geometry-study-report-${{ github.run_attempt }}
           path: geometry-report/
           retention-days: 30

@@ -1,6 +1,7 @@
 /* Physical length in the validated uniform-section shell circuit. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;root.IPBShellLength=api;})(globalThis,function(){
 'use strict';
+const Archive=globalThis.IPBStudyArchive||(typeof require==='function'?require('./study_archive_ui.js'):null);
 const NAMES=['isolated','basis_a','basis_b'],LENGTHS=[8,25,50,100,200,300],COLORS=['#e5b86a','#72c6a4','#82bdf1'];
 const finite=x=>typeof x==='number'&&Number.isFinite(x),ok=(x,m)=>{if(!x)throw Error(m);};
 const z=(re=0,im=0)=>({re,im}),valid=x=>x&&finite(x.re)&&finite(x.im);
@@ -38,6 +39,7 @@ function compare(pred,a){
 function validateStudy(s,base){
  ok(s?.schema==='ipb-shell-length-study-v1'&&s.base_run_id===base.provenance.workflow_run_id&&s.base_commit_sha===base.provenance.source_commit_sha,'Не совпадает исходная полевая серия');
  const r=s.response;ok(r?.schema==='ipb-shell-linear-response-v1'&&r.base_run_id===s.base_run_id&&r.base_commit_sha===s.base_commit_sha&&r.basis_A_rms===base.model.basis_A_rms,'Неверный отклик FEMM');
+ if(r.initial_source_provenance){const p=Archive.source(r.initial_source_provenance),a=r.initial_artifact_selection;ok(p.source_provenance_version===2&&p.source_workflow==='IPB finite end resistance study'&&p.repository==='trashchenkov/ipb-studio'&&a?.schema==='ipb-workflow-artifact-selection-v1'&&a.run_id===Archive.runId(p)&&a.run_attempt===Archive.attempt(p)&&a.source_commit_sha===p.source_commit_sha&&a.artifacts?.length&&a.artifacts.every(v=>Number.isSafeInteger(v.id)&&v.id>0&&/^sha256:[a-f0-9]{64}$/.test(v.digest)&&v.run_attempt===Archive.attempt(p)),'Неверная исходная попытка комплексного базиса');}
  for(const n of NAMES){const b=r.basis[n];ok(b?.probe_B_rms_T?.length===72&&b.probe_B_rms_T.every(v=>v?.length===2&&v.every(valid))&&b.terminal_voltage_rms_V_per_m?.length===6&&b.terminal_voltage_rms_V_per_m.every(valid),'Нет комплексных базисных полей');}
  for(const a of base.cases)compare(predict(base,base.model.length_m,a.resistance_mohm_per_shell,r),a);
  const expected=[8,50,300].flatMap(L=>[1,10].map(R=>'l'+L+'-r'+R));
@@ -81,13 +83,16 @@ async function mount(doc,base,fetcher=fetch){
  $('physicalLength').addEventListener('input',render);$('physicalResistance').addEventListener('input',render);render();
  try{
   const x=await fetcher(prefix+'index.json',{cache:'no-store'});if(!x.ok)return {study,render};
-  const ix=await x.json();ok(ix.schema==='ipb-shell-length-index-v1'&&Number.isSafeInteger(ix.run_id)&&ix.path==='run-'+ix.run_id+'.json'&&/^[0-9a-f]{40}$/.test(ix.source_commit_sha),'Неверный каталог');
-  const y=await fetcher(prefix+ix.path,{cache:'no-store'});ok(y.ok,'Полевой отклик отсутствует');study=validateStudy(await y.json(),base);
-  ok(study.provenance?.workflow_run_id===ix.run_id&&study.provenance?.source_commit_sha===ix.source_commit_sha,'Несовпадение происхождения отклика');
+  const ix=await x.json();ok(ix.schema==='ipb-shell-length-index-v1'&&Number.isSafeInteger(ix.run_id)&&Archive.summary(ix)&&/^[0-9a-f]{40}$/.test(ix.source_commit_sha),'Неверный каталог');
+  const y=await fetcher(prefix+ix.path,{cache:'no-store'});ok(y.ok,'Полевой отклик отсутствует');const data=await y.json();
+  ok(Number.isSafeInteger(data.base_run_id)&&data.base_run_id>0&&/^[0-9a-f]{40}$/.test(data.base_commit_sha),'Неверный численный эталон');
+  const baseline=await fetcher('./studies/shell-connections/run-'+data.base_run_id+'.json',{cache:'no-store'});ok(baseline.ok,'Исходный численный эталон отсутствует');
+  const baseUI=globalThis.IPBShellStudy||(typeof require==='function'?require('./shell_connection_ui.js'):null);base=baseUI.validate(await baseline.json());study=validateStudy(data,base);
+  ok(Archive.matches(ix,study.provenance),'Несовпадение происхождения отклика');
   const error=Math.max(...study.cases.map(a=>compare(predict(base,a.length_m,a.resistance_mohm_per_shell,study.response),a.actual).field_error_over_peak));
-  $('shellLengthValidation').textContent='Верификация на 6 новых прямых расчётах и 5 исходных вариантах: максимальная невязка нового поля / максимум эталона '+fmt(error*100,7)+'%. Это проверка внутри двумерной модели, не физическая погрешность установки.';
-  $('shellLengthRun').href='https://github.com/trashchenkov/ipb-studio/actions/runs/'+ix.run_id;$('shellLengthRun').hidden=false;
-  $('shellLengthReport').href=prefix+'run-'+ix.run_id+'.md';$('shellLengthReport').hidden=false;render();
+  $('shellLengthValidation').textContent='Верификация на 6 новых прямых расчётах и 5 исходных вариантах: максимальная невязка нового поля / максимум эталона '+fmt(error*100,7)+'%. Численный эталон №'+study.base_run_id+'.'+(study.response.initial_source_provenance?' Исходный базис: '+Archive.label(study.response.initial_source_provenance)+'.':'')+' Это проверка внутри двумерной модели, не физическая погрешность установки.';
+  $('shellLengthRun').href=Archive.sourceURL(ix);$('shellLengthRun').hidden=false;
+  $('shellLengthReport').href=prefix+Archive.report(ix);$('shellLengthReport').hidden=false;render();
  }catch(e){study=null;render();$('shellLengthValidation').textContent='Полевой архив не принят: '+e.message+'. Используется только проверенная цепная часть.';}
  return {study,render};
 }

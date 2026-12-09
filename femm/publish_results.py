@@ -8,9 +8,10 @@ import sys
 
 import geometry_study as gs
 import prepare_publication as source
+from source_provenance import SOURCE_PROVENANCE_VERSION, exact_provenance, parse_source_url, source_created_at, source_url
 
 
-def store_result(run, record, out):
+def store_result(run, record, out, *, source_name="GitHub Actions Windows FEMM 4.2"):
     """Write a validated record without rolling back a newer run or attempt."""
     rid = source.wa.positive_integer(run["id"])
     attempt = source.wa.positive_integer(run["run_attempt"])
@@ -33,12 +34,28 @@ def store_result(run, record, out):
     record = dict(record)
     record["provenance"] = dict(workflow_run_id=rid, workflow_run_attempt=attempt,
                                 source_commit_sha=run["head_sha"],
-                                source="GitHub Actions Windows FEMM 4.2", status="validated")
+                                source=source_name, status="validated",
+                                repository=run["head_repository"]["full_name"],
+                                source_run_url=source_url(run), created_at=source_created_at(run),
+                                source_provenance_version=SOURCE_PROVENANCE_VERSION)
     entry = dict(run_id=rid, run_attempt=attempt, path=f"results/run-{rid}.json",
                  mode=record["job"]["electrical"]["mode"], mesh_mm=record["job"]["solver"]["mesh_mm"])
     text = json.dumps(record, ensure_ascii=False, allow_nan=False, separators=(",", ":")) + "\n"
     if previous and old_attempt == attempt:
-        assert archived == record, "Existing source attempt has different result evidence"
+        expected=dict(record)
+        old_provenance=archived.get("provenance",{})
+        if not exact_provenance(old_provenance):
+            # An exact repeat may validate an old result, but must not change
+            # its bytes/hashes solely to add fields introduced by this release.
+            expected["provenance"]=dict(record["provenance"])
+            for key in ("repository","source_run_url","created_at","source_provenance_version"):
+                if key not in old_provenance:expected["provenance"].pop(key,None)
+            if "source_run_url" in old_provenance:
+                repo,url_run,url_attempt=parse_source_url(old_provenance["source_run_url"])
+                assert repo==run["head_repository"]["full_name"] and url_run==rid and url_attempt in (None,attempt)
+                expected["provenance"]["source_run_url"]=old_provenance["source_run_url"]
+        assert archived == expected, "Existing source attempt has different result evidence"
+        return False
     out.mkdir(parents=True, exist_ok=True)
     target.write_text(text, encoding="utf-8")
     manifest["runs"] = sorted([item for item in entries if item["run_id"] != rid] + [entry], key=lambda item: -item["run_id"])

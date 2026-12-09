@@ -115,7 +115,16 @@ def maxes(r):
     return {k:max(v["max_C"] for v in r["regions"] if v["region"]==k) for k in ("main","shell")}
 
 def verify(data):
-    assert data["schema"]=="ipb-cooling-sensitivity-v1" and data["source_run_id"]==SOURCE_RUN and data["source_commit_sha"]==SOURCE_SHA
+    assert data["schema"]=="ipb-cooling-sensitivity-v1"
+    if "source_provenance" in data:
+        from study_publication import check_upstream
+        check_upstream(data,"coupled-thermal-field")
+        source_result=ct.verify_result(data["source_result"])
+        assert source_result["case"]==data["base_case"]
+        assert source_result["final_job"]==data["source_job"]
+        assert source_result["history"][-1]["computed_temperatures_C"]==data["source_temperatures_C"]
+    else:
+        assert data["source_run_id"]==SOURCE_RUN and data["source_commit_sha"]==SOURCE_SHA
     assert data["base_case"] in BASES and [r["case"] for r in data["cases"]]==list(VARIANTS)
     base=data["cases"][0];ref=maxes(base)
     for r in data["cases"]:
@@ -142,7 +151,12 @@ def verify(data):
     assert max(abs(v) for v in data["reference_replay_error_K"].values())<.15
     return data
 
-def analyze(folder,out,base):
+def analyze(folder,out,base,source_metadata=None,repo=None):
+    provenance=None
+    if source_metadata is not None:
+        from study_publication import upstream_provenance
+        assert repo, "Explicit upstream metadata requires its repository"
+        provenance=upstream_provenance(gs.read(source_metadata),repo,"coupled-thermal-field")
     r,mesh=source(folder,base);rows=[]
     for name in VARIANTS:
         a=solve_case(r,mesh,name);rows.append(a)
@@ -156,8 +170,12 @@ def analyze(folder,out,base):
           "only thermal feedback of gap convection, nonlinear radiation and conduction is re-solved",
           "one-at-a-time synthetic sensitivity values, not OEM coefficients or validation",
           "no CFD, mutual enclosure heating, or electrical feedback in perturbed cases"]}
+    if provenance is not None:
+        data.update(source_run_id=provenance["workflow_run_id"],source_run_attempt=provenance["workflow_run_attempt"],
+                    source_commit_sha=provenance["source_commit_sha"],source_provenance=provenance,source_result=r)
     verify(data);out.mkdir(parents=True,exist_ok=True);gs.dump(out/"result.json",data)
-    lines=["# Cooling sensitivity at frozen converged Joule load",f"Source {SOURCE_RUN}, case {base}.","",
+    source_label=provenance["run_url"] if provenance is not None else str(SOURCE_RUN)
+    lines=["# Cooling sensitivity at frozen converged Joule load",f"Source {source_label}, case {base}.","",
            "| Variant | Max conductor C | Delta K | Max shell C | Delta K | Thermal iterations |",
            "|---|---:|---:|---:|---:|---:|"]
     for a in rows:
@@ -179,6 +197,7 @@ def summarize(root,out):
 
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("task",choices=("analyze","summarize"));p.add_argument("--root",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--base",choices=BASES)
+    p.add_argument("--source-run-metadata",type=Path);p.add_argument("--repo")
     a=p.parse_args()
-    if a.task=="analyze":analyze(a.root,a.out,a.base)
+    if a.task=="analyze":analyze(a.root,a.out,a.base,a.source_run_metadata,a.repo)
     else:summarize(a.root,a.out)

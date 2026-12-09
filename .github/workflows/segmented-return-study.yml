@@ -12,6 +12,8 @@ permissions:
   actions: read
 jobs:
   preflight:
+    outputs:
+      ready: ${{ steps.upstream.outputs.ready }}
     runs-on: ubuntu-24.04
     env:
       GH_TOKEN: ${{ github.token }}
@@ -19,18 +21,34 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check exact open-link constraints and predecessor model
         run: python -m unittest discover -s tests -p 'test_segmented_return_study.py' -v
-      - name: Recover and verify successful original FEMM return study
+      - name: Select complete current metallic return evidence
+        id: upstream
+        run: python femm/study_publication.py fetch --route metallic-source --repo "$GITHUB_REPOSITORY" --workspace "$RUNNER_TEMP/upstream-source"
+      - name: Verify and retain exact upstream model and artifact provenance
+        if: steps.upstream.outputs.ready == 'true'
         run: |
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/47341099866" > run-meta.json
-          gh run download 47341099866 --repo "$GITHUB_REPOSITORY" --name metallic-return-report --dir _source
-          python femm/publish_metallic_return_study.py --run run-meta.json --source _source --out verified --repo "$GITHUB_REPOSITORY"
+          set -euo pipefail
+          python femm/study_publication.py check-current --repo "$GITHUB_REPOSITORY" --workspace "$RUNNER_TEMP/upstream-source"
+          python femm/publish_metallic_return_study.py --run "$RUNNER_TEMP/upstream-source/metallic-return/run-meta.json" --source "$RUNNER_TEMP/upstream-source/metallic-return/source" --out "$RUNNER_TEMP/verified-upstream" --repo "$GITHUB_REPOSITORY"
+          python - <<'PYCODE'
+          import json,os,shutil
+          from pathlib import Path
+          temp=Path(os.environ["RUNNER_TEMP"]);out=temp/"upstream-bundle";out.mkdir()
+          index=json.loads((temp/"verified-upstream/index.json").read_text())
+          shutil.copy2(temp/"verified-upstream"/index["path"],out/"study.json")
+          for name in ("run-meta.json","artifact-selection.json"):
+              shutil.copy2(temp/"upstream-source/metallic-return"/name,out/name)
+          PYCODE
       - uses: actions/upload-artifact@v4
         with:
-          name: segmented-return-source
-          path: verified/run-47341099866.json
+          name: segmented-return-source-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/upstream-bundle/
           retention-days: 30
   solve:
     needs: preflight
+    if: needs.preflight.outputs.ready == 'true'
+    env:
+      GH_TOKEN: ${{ github.token }}
     runs-on: windows-latest
     timeout-minutes: 50
     strategy:
@@ -53,10 +71,15 @@ jobs:
           node-version: '22'
       - uses: actions/download-artifact@v4
         with:
-          name: segmented-return-source
+          name: segmented-return-source-${{ github.run_attempt }}
           path: source
       - name: Prepare explicit return section
-        run: python femm/segmented_return_study.py prepare --root out --source source/run-47341099866.json --case ${{ matrix.case }} --section ${{ matrix.section }}
+        shell: pwsh
+        run: |
+          python femm/workflow_artifacts.py check-current --metadata source/run-meta.json --repo "$env:GITHUB_REPOSITORY"
+          if ($LASTEXITCODE -ne 0) { throw "Upstream attempt is no longer current" }
+          python femm/segmented_return_study.py prepare --root out --source source/study.json --source-run-metadata source/run-meta.json --repo "$env:GITHUB_REPOSITORY" --case ${{ matrix.case }} --section ${{ matrix.section }}
+          if ($LASTEXITCODE -ne 0) { throw "Upstream model validation failed" }
       - name: Install official FEMM 4.2
         shell: pwsh
         run: |
@@ -86,7 +109,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: segmented-return-direct-${{ matrix.case }}-s${{ matrix.section }}
+          name: segmented-return-direct-${{ matrix.case }}-s${{ matrix.section }}-${{ github.run_attempt }}
           path: |
             out/**
             !out/**/*.ans
@@ -98,25 +121,30 @@ jobs:
           retention-days: 30
   summarize:
     needs: solve
+    env:
+      GH_TOKEN: ${{ github.token }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: segmented-return-source
+          name: segmented-return-source-${{ github.run_attempt }}
           path: source
       - uses: actions/download-artifact@v4
         with:
-          pattern: segmented-return-direct-*
+          pattern: segmented-return-direct-*-${{ github.run_attempt }}
           path: downloads
       - name: Verify independent fields, closed loops, open links and power
         run: |
           mkdir -p cases
-          for d in downloads/segmented-return-direct-*; do mv "$d" "cases/${d##*segmented-return-direct-}"; done
-          python femm/segmented_return_study.py summarize --root cases --source source/run-47341099866.json --out report
+          for d in downloads/segmented-return-direct-*-"$GITHUB_RUN_ATTEMPT"; do case_name="${d##*segmented-return-direct-}"; mv "$d" "cases/${case_name%-$GITHUB_RUN_ATTEMPT}"; done
+          python femm/workflow_artifacts.py check-current --metadata source/run-meta.json --repo "$GITHUB_REPOSITORY"
+          python femm/segmented_return_study.py summarize --root cases --source source/study.json --source-run-metadata source/run-meta.json --repo "$GITHUB_REPOSITORY" --out report
+          cp source/run-meta.json report/upstream-run-meta.json
+          cp source/artifact-selection.json report/upstream-artifact-selection.json
           cat report/REPORT.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: segmented-return-report
+          name: segmented-return-report-${{ github.run_attempt }}
           path: report/
           retention-days: 30

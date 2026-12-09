@@ -6,13 +6,24 @@ on:
   workflow_dispatch:
     inputs:
       run_id:
-        description: "Completed length study run"
+        description: "Successful source run; empty selects the latest complete current attempt"
         type: string
-        required: true
-        default: "47174125044"
+        required: false
+        default: ''
   push:
     branches: [main]
     paths:
+      - 'femm/source_provenance.py'
+      - 'femm/study_archive.py'
+      - 'femm/archive_attempts.py'
+      - 'study_archive_ui.js'
+      - 'tests/test_study_publication.py'
+      - 'tests/test_study_attempt_archives.py'
+      - 'femm/publish_shell_length_study.py'
+      - 'index.html'
+      - 'femm/workflow_artifacts.py'
+      - 'femm/study_publication.py'
+      - '.github/workflows/publish-study-archive.yml'
       - '.github/workflows/publish-shell-length-study.yml'
       - 'shell_length_ui.js'
       - 'shell-connections.html'
@@ -26,61 +37,7 @@ concurrency:
 jobs:
   publish:
     if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 18
-    env:
-      GH_TOKEN: ${{ github.token }}
-      RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id || '47174125044' }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Check actual FEMM source run
-        id: ready
-        run: |
-          set -euo pipefail
-          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" > run-meta.json
-          python - <<'PY'
-          import json,os
-          r=json.load(open('run-meta.json'))
-          assert r['name']=='IPB physical length and end resistance study'
-          assert r['head_branch']=='main' and r['head_repository']['full_name']==os.environ['GITHUB_REPOSITORY']
-          ready=r['status']=='completed' and r['conclusion']=='success'
-          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('ready='+str(ready).lower()+'\n')
-          PY
-      - name: Archive verified complex response and direct checks
-        if: steps.ready.outputs.ready == 'true'
-        run: |
-          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name shell-length-report --dir _length_report
-          python femm/publish_shell_length_study.py --run run-meta.json --source _length_report --out studies/shell-length --repo "$GITHUB_REPOSITORY"
-      - name: Verify distinct length controls and real data in Chromium
-        run: |
-          npm install --no-save playwright@1.56.1
-          npx playwright install --with-deps chromium
-          node tests/browser-shell-length.cjs length-browser
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: verified-shell-length-browser
-          path: length-browser/
-          if-no-files-found: ignore
-      - name: Publish checked field response
-        if: steps.ready.outputs.ready == 'true'
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add studies/shell-length/
-          if git diff --cached --quiet; then exit 0; fi
-          git commit -m "Publish verified physical length study $RUN_ID"
-          for attempt in 1 2 3 4; do
-            git fetch origin main
-            git rebase origin/main
-            if git push origin HEAD:main; then exit 0; fi
-            sleep 2
-          done
-          exit 1
+    uses: ./.github/workflows/publish-study-archive.yml
+    with:
+      route: shell-length
+      source_run: ${{ inputs.run_id || '' }}

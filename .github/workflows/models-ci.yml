@@ -17,6 +17,7 @@ on:
       - 'forces.html'
       - 'shell-connections.html'
       - 'shell_connection_ui.js'
+      - 'study_archive_ui.js'
       - 'shell_length_ui.js'
       - 'shell-unequal.html'
       - 'shell_unequal_ui.js'
@@ -73,6 +74,7 @@ jobs:
           node --check shell_network_thermal_ui.js
           node --check view3d.js
           node --check force_ui.js
+          node --check study_archive_ui.js
           node --check shell_connection_ui.js
           node --check shell_length_ui.js
           node --check shell_unequal_ui.js

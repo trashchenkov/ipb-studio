@@ -79,6 +79,7 @@ class PublicationAcceptanceTests(unittest.TestCase):
         self.entry = dict(id="run-42/attempt-2/user", path="run-42/attempt-2/user/result.json",
                           run_id=42, run_attempt=2, workflow_run_attempt=2, case="user", kind=kind,
                           status="validated", source_commit_sha=self.run["head_sha"], created_at=self.run["created_at"],
+                          source_provenance_version=2,source_run_url=acceptance.source_url(self.run),
                           section_count=sections, length_m=sum(self.request["network"]["lengths_m"]),
                           iterations=5, total_losses_W=1200, contact_losses_W=100,
                           max_conductor_C=52, max_shell_C=42,
@@ -138,6 +139,11 @@ class PublicationAcceptanceTests(unittest.TestCase):
                 read.assert_called_once_with(self.archive, self.entry)
                 self.assertEqual(pdf.call_count, 2)
                 self.assertEqual(pdf.call_args.kwargs["publication"]["source_commit_sha"], self.run["head_sha"])
+                self.assertEqual(pdf.call_args.kwargs["publication"]["source_run_url"],acceptance.source_url(self.run))
+                self.assertEqual(pdf.call_args.kwargs["publication"]["created_at"],self.run["created_at"])
+                self.assertEqual(evidence["source_run_url"],acceptance.source_url(self.run))
+                self.assertFalse(evidence["public_pdf"]["legacy_provenance"])
+                self.assertEqual(evidence["public_pdf"]["source_created_at"],self.run["created_at"])
 
     def test_untrusted_failed_or_nonmanual_run_never_replays(self):
         self.inputs()
@@ -160,6 +166,7 @@ class PublicationAcceptanceTests(unittest.TestCase):
                 self.verify()
         self.entry = {key: value for key, value in original.items() if key not in ("run_attempt", "workflow_run_attempt")}
         self.entry.update(id="run-42/user", path="run-42/user/result.json")
+        self.entry.pop("source_provenance_version");self.entry.pop("source_run_url")
         self.save_index()
         with self.validators(), self.assertRaisesRegex(AssertionError, "exact source attempt"):
             self.verify()
@@ -170,11 +177,38 @@ class PublicationAcceptanceTests(unittest.TestCase):
         self.folder.rename(old)
         self.folder = old
         self.entry.update(id="run-42/user", path="run-42/user/result.json")
+        self.entry.pop("source_provenance_version");self.entry.pop("source_run_url")
         self.save_index()
         with self.validators():
             self.assertFalse(self.verify()["archive"]["attempt_qualified_path"])
             with self.assertRaisesRegex(AssertionError, "attempt-qualified"):
                 self.verify(require_attempt_path=True)
+
+    def test_complete_origin_rejects_source_date_and_attempt_url_mismatch(self):
+        self.inputs()
+        original=copy.deepcopy(self.entry)
+        for change in ({"created_at":"2026-12-08T23:59:59Z"},
+                       {"source_run_url":acceptance.source_url(self.run["id"],repo=self.repo)},
+                       {"source_run_url":acceptance.source_url(self.run["id"],3,repo=self.repo)},
+                       {"source_run_url":acceptance.source_url(self.run["id"],2,repo="someone/else")}):
+            self.entry={**original,**change};self.save_index()
+            with self.subTest(change=change),self.validators(),self.assertRaises((AssertionError,ValueError)):
+                self.verify()
+
+    def test_legacy_attempt_path_does_not_imply_new_pdf_provenance(self):
+        self.inputs()
+        self.entry.pop("source_provenance_version");self.entry.pop("source_run_url")
+        self.save_index()
+        before=acceptance.tree_files(self.root)
+        with self.validators() as (_,_,pdf):
+            evidence=self.verify(require_attempt_path=True)
+        base=acceptance.source_url(self.run["id"],repo=self.repo)
+        self.assertEqual(pdf.call_args.kwargs["publication"]["source_run_url"],base)
+        self.assertNotIn("created_at",pdf.call_args.kwargs["publication"])
+        self.assertEqual(evidence["source_run_url"],acceptance.source_url(self.run))
+        self.assertEqual(evidence["public_pdf"]["source_run_url"],base)
+        self.assertTrue(evidence["public_pdf"]["legacy_provenance"])
+        self.assertEqual(acceptance.tree_files(self.root),before)
 
     def test_explicit_consent_and_exact_submitted_bytes_are_required(self):
         self.inputs()

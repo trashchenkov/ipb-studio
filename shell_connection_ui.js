@@ -1,6 +1,7 @@
 /* Archive-only visualization of the independently verified FEMM/loop study. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;root.IPBShellStudy=api;})(globalThis,function(){
 'use strict';
+const Archive=globalThis.IPBStudyArchive||(typeof require==='function'?require('./study_archive_ui.js'):null);
 const RS=[0,1,10,100,1000],COLORS=['#e5b86a','#72c6a4','#82bdf1'];
 const finite=x=>typeof x==='number'&&Number.isFinite(x),ok=(a,m)=>{if(!a)throw Error(m);};
 const mag=z=>Math.hypot(z.re,z.im),add=(a,b)=>({re:a.re+b.re,im:a.im+b.im}),sum=v=>v.reduce(add,{re:0,im:0}),complex=z=>z&&finite(z.re)&&finite(z.im);
@@ -54,10 +55,10 @@ function plot(doc,svg,labels,series,unit,{separateLast=false,xLabel='R, мОм (
 }
 async function mount(doc,fetcher=fetch){
  const $=id=>doc.getElementById(id),prefix='./studies/shell-connections/';
- const resp=await fetcher(prefix+'index.json',{cache:'no-store'});ok(resp.ok,'Публикация результатов ещё не завершена (HTTP '+resp.status+')');const ix=await resp.json();ok(ix.schema==='ipb-shell-connection-index-v1'&&Number.isSafeInteger(ix.run_id)&&ix.path==='run-'+ix.run_id+'.json'&&/^[0-9a-f]{40}$/.test(ix.source_commit_sha),'Неверный каталог исследования');
- const r=await fetcher(prefix+ix.path,{cache:'no-store'});ok(r.ok,'Расчётная серия недоступна');const s=validate(await r.json());ok(s.provenance?.workflow_run_id===ix.run_id&&s.provenance?.source_commit_sha===ix.source_commit_sha,'Несовпадение происхождения расчёта');
+ const resp=await fetcher(prefix+'index.json',{cache:'no-store'});ok(resp.ok,'Публикация результатов ещё не завершена (HTTP '+resp.status+')');const ix=await resp.json();ok(ix.schema==='ipb-shell-connection-index-v1'&&Number.isSafeInteger(ix.run_id)&&Archive.summary(ix)&&/^[0-9a-f]{40}$/.test(ix.source_commit_sha),'Неверный каталог исследования');
+ const r=await fetcher(prefix+ix.path,{cache:'no-store'});ok(r.ok,'Расчётная серия недоступна');const s=validate(await r.json());ok(Archive.matches(ix,s.provenance),'Несовпадение происхождения расчёта');
  const L=s.model.length_m,all=rows(s),labels=all.map(r=>r.label),ideal=s.model.basis_records.bonded;
- $('shellRun').href='https://github.com/trashchenkov/ipb-studio/actions/runs/'+ix.run_id;$('shellReport').href=prefix+'run-'+ix.run_id+'.md';
+ $('shellRun').href=Archive.sourceURL(ix);$('shellReport').href=prefix+Archive.report(ix);
  plot(doc,$('shellCurrentPlot'),labels,[0,1,2].map(i=>({name:'ABC'[i],color:COLORS[i],values:all.map(q=>mag(q.shell_current_rms_A[i])/1000)})),'кА',{separateLast:true});
  plot(doc,$('shellFieldPlot'),labels,[3,4,5].map((v,i)=>({name:v+' м',color:COLORS[i],values:all.map(q=>q['Bmax_'+v+'m_mT']*1000)})),'мкТл',{separateLast:true});
  plot(doc,$('shellLossPlot'),labels,[{name:'Проводники',color:COLORS[2],values:all.map(q=>L*q.losses_W_per_m.main/1000)},{name:'Оболочки',color:COLORS[1],values:all.map(q=>L*q.losses_W_per_m.shell/1000)},{name:'Соединения',color:COLORS[0],values:all.map(q=>q.end_losses_W/1000)}],'кВт',{bars:true});

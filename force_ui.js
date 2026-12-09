@@ -1,6 +1,7 @@
 /* Verified FEMM force-study results; no synthetic force reconstruction. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;root.IPBForceUI=api;})(globalThis,function(){
 'use strict';
+const Archive=globalThis.IPBStudyArchive||(typeof require==='function'?require('./study_archive_ui.js'):null);
 const keys=['Fx_dc_N_per_m','Fy_dc_N_per_m','Fx_2f_re_N_per_m','Fx_2f_im_N_per_m','Fy_2f_re_N_per_m','Fy_2f_im_N_per_m'];
 const cases=['circular-row-bonded-h4','four_angles-row-bonded-h4','four_angles-row-bonded-h2','four_angles-triangle-isolated-h4'];
 const seriesCases={nominal:cases,scaling:['bonded','isolated'].flatMap(m=>[[20,2],[100,2],[100,1]].map(([ka,h])=>'ab-'+m+'-'+ka+'ka-h'+h)),agrawal:['circular','four_angles'].flatMap(s=>['bonded','isolated'].flatMap(m=>['ab_test','abc_rating'].map(r=>s+'-'+m+'-'+r)))};
@@ -25,8 +26,11 @@ function validateExcitation(j){
 }
 function caseLabel(j){const s=seriesKey(j);if(s==='nominal')return names[caseKey(j)];return (j.geometry.conductor_shape==='four_angles'?'4 уголка':'Круг')+' · '+(s==='scaling'||j.fault_case.scenario==='ab_test'?'AB':'ABC')+' '+fmt(j.electrical.phase_current_rms_A/1000,2)+' кА · '+(j.electrical.mode==='bonded'?'соединены':'изолированы')+' · '+j.solver.mesh_mm+' мм';}
 function normalizeIndex(index){const runs=index.schema==='ipb-force-index-v1'?[{...index,kind:'nominal'}]:index.schema==='ipb-force-index-v2'?index.runs:null;
- ok(Array.isArray(runs)&&runs.length>0&&new Set(runs.map(r=>r.kind)).size===runs.length,'Некорректный каталог');
- for(const r of runs){const expected=seriesCases[r.kind];ok(expected&&Number.isSafeInteger(r.run_id)&&/^[0-9a-f]{40}$/.test(r.source_commit_sha)&&Array.isArray(r.cases)&&r.cases.length===expected.length&&new Set(r.cases).size===expected.length&&r.cases.every(c=>expected.includes(c)),'Некорректная серия');}return runs;
+ ok(Array.isArray(runs)&&runs.length>0,'Некорректный каталог');const seen=new Set();
+ for(const r of runs){Archive.source(r);const expected=seriesCases[r.kind],key=r.kind+'/'+r.run_id+'/'+Archive.attempt(r);ok(!seen.has(key)&&expected&&Array.isArray(r.cases)&&r.cases.length===expected.length&&new Set(r.cases).size===expected.length&&r.cases.every(c=>expected.includes(c)),'Некорректная серия');seen.add(key);
+  if(r.source_provenance_version===2)ok(r.id==='run-'+r.run_id+'/attempt-'+Archive.attempt(r)&&r.assets_path===r.id+'/','Некорректный адрес попытки');
+ }
+ const kinds=new Set();return [...runs].sort((a,b)=>b.run_id-a.run_id||(Archive.attempt(b)||0)-(Archive.attempt(a)||0)).map(r=>{const selection=kinds.has(r.kind)?r.kind+'@'+(r.id||'run-'+r.run_id):r.kind;kinds.add(r.kind);return {...r,selection};});
 }
 function validate(s,geo){
  ok(s?.schema==='ipb-force-density-v1'&&s.sector_count===72&&s.units.integrated_force==='N/m','Неизвестная схема силовых данных');
@@ -81,19 +85,19 @@ async function mount(doc,fetcher=fetch,geo=globalThis.IPBGeometry){
  const $=id=>doc.getElementById(id),prefix='./studies/forces/';const resp=await fetcher(prefix+'index.json',{cache:'no-store'});ok(resp.ok,'Архив ещё не опубликован (HTTP '+resp.status+')');
  const runs=normalizeIndex(await resp.json()),data=new Map(),series=$('forceSeries');
  for(const run of runs){
-  const option=doc.createElement('option');option.value=run.kind;option.textContent=seriesNames[run.kind];series.append(option);
-  for(const id of run.cases){const folder=prefix+'run-'+run.run_id+'/'+id+'/',r=await fetcher(folder+'force-study.json',{cache:'no-store'});ok(r.ok,'Отсутствует расчёт '+id);const s=validate(await r.json(),geo);ok(seriesKey(s.job)===run.kind&&caseKey(s.job)===id&&s.provenance?.workflow_run_id===run.run_id&&s.provenance?.source_commit_sha===run.source_commit_sha,'Несовпадение происхождения данных');data.set(id,{s,folder,run});}
+  const option=doc.createElement('option');option.value=run.selection;option.textContent=seriesNames[run.kind]+' · '+Archive.label(run);series.append(option);
+  for(const id of run.cases){const folder=prefix+Archive.assets(run)+id+'/',r=await fetcher(folder+'force-study.json',{cache:'no-store'});ok(r.ok,'Отсутствует расчёт '+id);const s=validate(await r.json(),geo);ok(seriesKey(s.job)===run.kind&&caseKey(s.job)===id&&Archive.matches(run,s.provenance),'Несовпадение происхождения данных');data.set(run.selection+':'+id,{s,folder,run,id});}
  }
  series.value=runs.some(r=>r.kind==='nominal')?'nominal':runs[0].kind;
- function populate(){const options=$('forceCase');options.replaceChildren();for(const [id,entry] of data){if(entry.run.kind!==series.value)continue;const option=doc.createElement('option');option.value=id;option.textContent=caseLabel(entry.s.job);options.append(option);}
-  const preferred={nominal:'four_angles-row-bonded-h2',agrawal:'four_angles-bonded-abc_rating',scaling:'ab-bonded-100ka-h1'}[series.value];if(data.has(preferred))options.value=preferred;
+ function populate(){const options=$('forceCase');options.replaceChildren();for(const entry of data.values()){if(entry.run.selection!==series.value)continue;const option=doc.createElement('option');option.value=entry.id;option.textContent=caseLabel(entry.s.job);options.append(option);}
+  const preferred={nominal:'four_angles-row-bonded-h2',agrawal:'four_angles-bonded-abc_rating',scaling:'ab-bonded-100ka-h1'}[runs.find(r=>r.selection===series.value).kind];if(data.has(series.value+':'+preferred))options.value=preferred;
  }
  populate();
  function render(){
-  const id=$('forceCase').value,{s,folder,run}=data.get(id),ph=$('forcePhase').value,kind=$('forceRegion').value,mode=$('forceMode').value,deg=Number($('forceAngle').value),theta=deg*Math.PI/180,r=s.regions.find(q=>q.phase===ph&&q.region===kind),ps=kind==='main'?s.profiles.filter(q=>q.phase===ph):[];
+  const id=$('forceCase').value,{s,folder,run}=data.get(series.value+':'+id),ph=$('forcePhase').value,kind=$('forceRegion').value,mode=$('forceMode').value,deg=Number($('forceAngle').value),theta=deg*Math.PI/180,r=s.regions.find(q=>q.phase===ph&&q.region===kind),ps=kind==='main'?s.profiles.filter(q=>q.phase===ph):[];
   $('forceAngle').disabled=mode==='mean';$('forceTime').textContent=mode==='mean'?'не применяется':deg+'° · '+fmt(deg/360/s.job.electrical.frequency_hz*1000,3)+' мс';
   $('forceSource').textContent=caseLabel(s.job)+' · '+s.job.electrical.frequency_hz+' Гц · T проводника/оболочки '+s.job.materials.conductor_C+'/'+s.job.materials.shell_C+' °C · FEMM #'+run.run_id;
-  $('forceRunLink').href='https://github.com/trashchenkov/ipb-studio/actions/runs/'+run.run_id;$('forceRunLink').textContent='Исходный прогон FEMM #'+run.run_id;
+  $('forceRunLink').href=Archive.sourceURL(run);$('forceRunLink').textContent='Исходный прогон FEMM #'+run.run_id;
   $('forceBasis').textContent=run.kind==='agrawal'?'Агравал, пример 31.1, с. 31/945; §32.3.5, с. 32/957. 122 кА — односекундный рейтинг; 113,46 кА — производное испытательное значение. Заданный гармонический режим, не фактический ток КЗ и не проверка стойкости.':run.kind==='scaling'?'Заданные токи AB для проверки F ∝ I² и чувствительности к сетке. Не расчёт тока КЗ сети.':'Симметричный номинальный режим 20 кА, проектный ток примера 31.1 Агравала.';
   table(doc,$('forceCurrents'),['Фаза','Действующий ток, кА','Фазовый угол, °'],phaseCurrents(s.job).map((p,i)=>{const mag=Math.hypot(p.re,p.im);return ['ABC'[i],fmt(mag/1000,3),mag>1e-9?fmt(Math.atan2(p.im,p.re)*180/Math.PI,2):'—'];}));
   const list=drawVector(doc,$('forceVectorPlot'),s.job.geometry,geo,r,ps,theta,mode);

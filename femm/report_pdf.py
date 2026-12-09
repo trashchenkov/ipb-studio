@@ -38,6 +38,7 @@ from geometry import phase_centers, four_angles
 from material_properties import mass_per_m, validate_materials
 from report_determinism import DeterministicCanvas
 import archive_attempts as aa
+from source_provenance import exact_provenance, source_created_at, source_url
 
 SITE="https://trashchenkov.github.io/ipb-studio/"
 REPO="https://github.com/trashchenkov/ipb-studio"
@@ -74,6 +75,26 @@ def digest(path):
 
 def read(path):
     return json.loads(path.read_text(encoding="utf-8"))
+
+def publication_url(provenance, run=None):
+    """Check saved origin and use the exact attempt for every newly rendered link."""
+    record=dict(provenance)
+    if run is not None:
+        require(record.get("run_id",run)==run,"Report source run mismatch")
+        record["run_id"]=run
+    urls=[record[key] for key in ("source_run_url","run_url") if key in record]
+    kwargs={}
+    if not any(key in record for key in ("repository","repo","head_repository")):
+        kwargs["repo"]=REPO.removeprefix("https://github.com/")
+    precise=source_url(record,**kwargs)
+    strict=exact_provenance(record)
+    if strict:
+        require(aa.source_attempt(record) is not None,"Missing precise source attempt")
+        require(bool(urls),"Missing precise source URL")
+        source_created_at(record)
+    allowed={precise} if strict else {precise,precise.split("/attempts/",1)[0]}
+    require(all(url in allowed for url in urls),"Report source URL mismatch")
+    return precise
 
 def close(a,b,rtol=1e-8,atol=1e-7):
     return finite(a) and finite(b) and math.isclose(a,b,rel_tol=rtol,abs_tol=atol)
@@ -136,6 +157,7 @@ def prepare_femm(obj,entry):
                 "FEMM publication attempt mismatch")
     require(j["electrical"]["mode"]==entry["mode"]==r["mode"] and
             close(j["solver"]["mesh_mm"],entry["mesh_mm"]),"FEMM index mismatch")
+    publication_url(p,entry["run_id"])
     return prepare_femm_data(obj,p)
 
 def prepare_femm_data(obj,p):
@@ -178,8 +200,8 @@ def prepare_distributed(obj,entry):
                 type(p.get("run_attempt")) is int and p["run_attempt"]==entry["run_attempt"],
                 "Thermal publication attempt mismatch")
     require(all(p.get(k)==v for k,v in entry.items()),"Thermal index mismatch")
-    require(p["run_url"]==REPO+"/actions/runs/"+str(entry["run_id"]) and
-            finite(p["final_field_replay_max_K"]) and 0<=p["final_field_replay_max_K"]<=1e-5,
+    publication_url(p,entry["run_id"])
+    require(finite(p["final_field_replay_max_K"]) and 0<=p["final_field_replay_max_K"]<=1e-5,
             "Missing field replay verification")
     return prepare_distributed_data(r,p)
 
@@ -400,6 +422,7 @@ def render_report(data,source,source_path,out,run,case,generator_sha,*,image_dir
     ident=str(run)+(" / "+case if case else "")
     local=data["provenance"].get("local",False)
     attempt=None if local else aa.source_attempt(data["provenance"])
+    run_url=None if local else publication_url(data["provenance"],run)
     image_dir=source.parent if image_dir is None else image_dir
     story=[]
     def p(s,kind="p"):story.append(para(s,S[kind]))
@@ -449,7 +472,7 @@ def render_report(data,source,source_path,out,run,case,generator_sha,*,image_dir
     pair(summary)
     sub("Статус и область применения")
     p(("Локальный результат повторно проверен по исходным численным данным." if local else "Численные результаты опубликованы после проверок расчётного тракта.")+" Это не заключение о соответствии нормативам, не подтверждение допустимого тока и не проверка механической стойкости. Предельные требования в данном расчёте не заданы.")
-    if not local:link("Первичный запуск GitHub Actions № "+str(run),REPO+"/actions/runs/"+str(run))
+    if not local:link("Первичный запуск GitHub Actions № "+str(run),run_url)
     page()
     heading("1. Геометрия и материалы")
     pic(geometry_figure(g,d),"Рис. 1. Масштабная схема поперечного сечения, построенная из исходных размеров. Не рабочий чертёж по ЕСКД.")
@@ -595,7 +618,7 @@ def render_report(data,source,source_path,out,run,case,generator_sha,*,image_dir
         p("Локальная рабочая папка: request.json, manifest.json, "+source_path+". Публичный запуск GitHub Actions не назначен. Сырые файлы находятся в payload.","small")
     else:
         link("Исходный JSON: "+source_path,SITE+source_path)
-        link("Журнал и расчётные артефакты GitHub Actions",REPO+"/actions/runs/"+str(run)+(f"/attempts/{attempt}" if attempt is not None else ""))
+        link("Журнал и расчётные артефакты GitHub Actions",run_url)
     sub("Источники методик")
     docref=generator_sha or "main"
     link("Описание расчётного комплекса",REPO+"/blob/"+docref+"/docs/current-capabilities.md")
@@ -641,8 +664,7 @@ def build(root,out,generator_sha=None,only=None):
         for entry in ix["entries"]:
             run,case=entry["run_id"],entry["case"]
             require(type(run) is int and run>0 and isinstance(case,str) and re.fullmatch(r"[a-z0-9-]{1,80}",case),"Unsafe thermal index")
-            ident=f"run-{run}/{case}"
-            require(entry["id"]==ident and entry["path"]==ident+"/result.json","Unsafe thermal path")
+            ident=aa.validate_entry_identity(entry)
             target="thermal/"+ident+".pdf"
             require(target not in seen,"Duplicate thermal report");seen.add(target)
             if only and target not in only:continue

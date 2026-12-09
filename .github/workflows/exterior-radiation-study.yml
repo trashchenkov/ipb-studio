@@ -13,6 +13,14 @@ permissions:
   actions: read
 jobs:
   preflight:
+    outputs:
+      ready: ${{ steps.row.outputs.ready == 'true' && steps.triangle.outputs.ready == 'true' }}
+      row_run: ${{ steps.row.outputs.run_id }}
+      row_attempt: ${{ steps.row.outputs.run_attempt }}
+      triangle_run: ${{ steps.triangle.outputs.run_id }}
+      triangle_attempt: ${{ steps.triangle.outputs.run_attempt }}
+    env:
+      GH_TOKEN: ${{ github.token }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -24,8 +32,23 @@ jobs:
           python -m unittest discover -s tests -p 'test_thermal_field_study.py' -v
           python -m unittest discover -s tests -p 'test_coupled_thermal_field_study.py' -v
           python -m unittest discover -s tests -p 'test_exterior_radiation.py' -v
+      - name: Pin one complete current row source
+        id: row
+        run: python femm/study_publication.py pin --route coupled-source --repo "$GITHUB_REPOSITORY" --workspace "$RUNNER_TEMP/row-pin"
+      - name: Pin one complete current triangle source
+        id: triangle
+        run: python femm/study_publication.py pin --route triangle-source --repo "$GITHUB_REPOSITORY" --workspace "$RUNNER_TEMP/triangle-pin"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exterior-source-selection-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/row-pin/
+            ${{ runner.temp }}/triangle-pin/
+          retention-days: 30
   solve:
     needs: preflight
+    if: needs.preflight.outputs.ready == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -33,37 +56,41 @@ jobs:
       max-parallel: 3
       matrix:
         include:
-          - {layout: row, shape: circular, mode: bonded, run: 47354845145, artifact: coupled-heat-final-circular-bonded-surface}
-          - {layout: row, shape: four_angles, mode: bonded, run: 47354845145, artifact: coupled-heat-final-four_angles-bonded-surface}
-          - {layout: row, shape: four_angles, mode: isolated, run: 47354845145, artifact: coupled-heat-final-four_angles-isolated-surface}
-          - {layout: triangle, shape: circular, mode: bonded, run: 47356617230, artifact: triangle-heat-final-circular-triangle-bonded}
-          - {layout: triangle, shape: four_angles, mode: bonded, run: 47356617230, artifact: triangle-heat-final-four_angles-triangle-bonded}
-          - {layout: triangle, shape: four_angles, mode: isolated, run: 47356617230, artifact: triangle-heat-final-four_angles-triangle-isolated}
+          - {layout: row, shape: circular, mode: bonded, route: coupled-source, source_case: circular-bonded-surface}
+          - {layout: row, shape: four_angles, mode: bonded, route: coupled-source, source_case: four_angles-bonded-surface}
+          - {layout: row, shape: four_angles, mode: isolated, route: coupled-source, source_case: four_angles-isolated-surface}
+          - {layout: triangle, shape: circular, mode: bonded, route: triangle-source, source_case: circular-triangle-bonded}
+          - {layout: triangle, shape: four_angles, mode: bonded, route: triangle-source, source_case: four_angles-triangle-bonded}
+          - {layout: triangle, shape: four_angles, mode: isolated, route: triangle-source, source_case: four_angles-triangle-isolated}
     env:
       GH_TOKEN: ${{ github.token }}
       OPENBLAS_NUM_THREADS: '2'
+      UPSTREAM_RUN: ${{ matrix.layout == 'row' && needs.preflight.outputs.row_run || needs.preflight.outputs.triangle_run }}
+      UPSTREAM_ATTEMPT: ${{ matrix.layout == 'row' && needs.preflight.outputs.row_attempt || needs.preflight.outputs.triangle_attempt }}
+      SOURCE_ROUTE: ${{ matrix.route }}
+      SOURCE_CASE: ${{ matrix.source_case }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: python -m pip install 'numpy==2.2.6' 'scipy==1.15.3'
-      - name: Check source provenance and retrieve converged fields
-        run: |
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/${{ matrix.run }}" > source.json
-          python - <<'PY'
-          import json,os
-          r=json.load(open("source.json"))
-          expected={47354845145:"e9b3a3d0539b9bad216cee276b1a0b8e080d144d",47356617230:"6b0e638a4e42dd4b26d5ea06b7108d17214ab1eb"}
-          assert r["status"]=="completed" and r["conclusion"]=="success" and r["head_sha"]==expected[r["id"]]
-          assert r["head_branch"]=="main" and r["head_repository"]["full_name"]==os.environ["GITHUB_REPOSITORY"]
-          PY
-          gh run download ${{ matrix.run }} --repo "$GITHUB_REPOSITORY" --name ${{ matrix.artifact }} --dir source
+      - name: Download the pinned field by immutable ID and verify its ZIP digest
+        id: upstream
+        run: python femm/study_publication.py fetch --route "$SOURCE_ROUTE" --repo "$GITHUB_REPOSITORY" --workspace "$RUNNER_TEMP/upstream-source" --source-run "$UPSTREAM_RUN" --source-attempt "$UPSTREAM_ATTEMPT" --case "$SOURCE_CASE"
       - name: Compare independent and mutual radiation on the same source mesh
-        run: python femm/exterior_radiation_study.py analyze --root source --out report --layout ${{ matrix.layout }} --shape ${{ matrix.shape }} --mode ${{ matrix.mode }}
+        if: steps.upstream.outputs.ready == 'true'
+        env:
+          SOURCE_PATH: ${{ steps.upstream.outputs.source }}
+          SOURCE_METADATA: ${{ steps.upstream.outputs.metadata }}
+        run: |
+          python femm/study_publication.py check-current --repo "$GITHUB_REPOSITORY" --workspace "$RUNNER_TEMP/upstream-source"
+          python femm/exterior_radiation_study.py analyze --root "$SOURCE_PATH" --source-run-metadata "$SOURCE_METADATA" --repo "$GITHUB_REPOSITORY" --out report --layout ${{ matrix.layout }} --shape ${{ matrix.shape }} --mode ${{ matrix.mode }}
+          cp "$SOURCE_METADATA" report/upstream-run-meta.json
+          cp "$(dirname "$SOURCE_METADATA")/artifact-selection.json" report/upstream-artifact-selection.json
       - uses: actions/upload-artifact@v4
         with:
-          name: exterior-radiation-${{ matrix.layout }}-${{ matrix.shape }}-${{ matrix.mode }}
+          name: exterior-radiation-${{ matrix.layout }}-${{ matrix.shape }}-${{ matrix.mode }}-${{ github.run_attempt }}
           path: report/
           retention-days: 30
   summarize:
@@ -73,16 +100,16 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          pattern: exterior-radiation-*
+          pattern: exterior-radiation-*-${{ github.run_attempt }}
           path: downloads
       - name: Compare exterior radiation effects
         run: |
           mkdir -p cases
-          for d in downloads/exterior-radiation-*; do mv "$d" "cases/${d##*exterior-radiation-}"; done
+          for d in downloads/exterior-radiation-*-"$GITHUB_RUN_ATTEMPT"; do case_name="${d##*exterior-radiation-}"; mv "$d" "cases/${case_name%-$GITHUB_RUN_ATTEMPT}"; done
           python femm/exterior_radiation_study.py summarize --root cases --out summary
           cat summary/REPORT.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: exterior-radiation-summary
+          name: exterior-radiation-summary-${{ github.run_attempt }}
           path: summary/
           retention-days: 30

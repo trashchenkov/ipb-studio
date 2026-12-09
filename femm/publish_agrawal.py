@@ -15,6 +15,8 @@ import re
 import subprocess
 import sys
 import tempfile
+from archive_attempts import source_attempt
+from source_provenance import source_url, source_created_at, SOURCE_PROVENANCE_VERSION
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 REQUIRED_ROOT_FILES = ("manifest.json", "study.json", "reference.json", "report.md", "report.html")
@@ -98,9 +100,12 @@ def validate_identity(source, source_sha, run_id):
     return study
 
 
-def pointer(run_id, source_sha, convergence_passed):
+def pointer(run_id, source_sha, convergence_passed, run_attempt=None, created_at=None):
     prefix = f"run-{run_id}"
-    return {
+    if run_attempt is not None:
+        run_attempt = int(decimal_id(run_attempt, "workflow run attempt"))
+        prefix += f"/attempt-{run_attempt}"
+    result = {
         "run_id": run_id,
         "source_sha": source_sha,
         "status": "completed",
@@ -109,8 +114,13 @@ def pointer(run_id, source_sha, convergence_passed):
         "study_path": f"{prefix}/study.json",
         "reference_path": f"{prefix}/reference.json",
         "provenance_path": f"{prefix}/provenance.json",
-        "workflow_url": f"https://github.com/trashchenkov/ipb-studio/actions/runs/{run_id}",
+        "workflow_url": source_url(int(run_id), run_attempt, repo="trashchenkov/ipb-studio"),
     }
+    if run_attempt is not None:
+        result.update(run_attempt=run_attempt, workflow_run_attempt=run_attempt,
+                      created_at=source_created_at({"created_at": created_at}),
+                      source_provenance_version=SOURCE_PROVENANCE_VERSION)
+    return result
 
 
 def read_index(destination):
@@ -125,9 +135,11 @@ def read_index(destination):
         run_id = decimal_id(entry.get("run_id"), "indexed run ID")
         source_sha = commit_sha(entry.get("source_sha"))
         fail_unless(type(entry.get("convergence_passed")) is bool, "Invalid indexed convergence outcome")
-        fail_unless(entry == pointer(run_id, source_sha, entry["convergence_passed"]), "Invalid paths or provenance in existing study index")
-        fail_unless(run_id not in found, "Duplicate study in index")
-        found.add(run_id)
+        attempt = source_attempt(entry)
+        fail_unless(entry == pointer(run_id, source_sha, entry["convergence_passed"], attempt, entry.get("created_at")), "Invalid paths or provenance in existing study index")
+        key = (run_id, attempt)
+        fail_unless(key not in found, "Duplicate study in index")
+        found.add(key)
     return index
 
 
@@ -165,10 +177,19 @@ def latest_html(entry):
             f"<p><a href=\"{target}\">Открыть полный отчёт</a></p></body></html>\n").encode("utf-8")
 
 
-def publish(source, destination, source_sha, run_id, run_attempt="1"):
+def publish(source, destination, source_sha=None, run_id=None, run_attempt=None, *, created_at=None, run=None):
     source, destination = Path(source), Path(destination)
+    if run is not None:
+        fail_unless(run["name"] == "Validate Agrawal example 31.1 (FEMM)" and
+                    run["status"] == "completed" and run["conclusion"] == "success" and
+                    run["head_branch"] == "main" and run["head_repository"]["full_name"] == "trashchenkov/ipb-studio", "Unexpected source workflow")
+        for supplied, actual in ((source_sha, run["head_sha"]), (run_id, run["id"]), (run_attempt, run["run_attempt"])):
+            fail_unless(supplied is None or str(supplied) == str(actual), "Conflicting source identity")
+        source_sha, run_id, run_attempt = run["head_sha"], run["id"], source_attempt(run, required=True)
+        created_at = source_created_at(run)
     source_sha, run_id = commit_sha(source_sha), decimal_id(run_id, "workflow run ID")
     run_attempt = decimal_id(run_attempt, "workflow run attempt")
+    created_at = source_created_at({"created_at": created_at})
     inventory = safe_inventory(source)
     study = validate_identity(source, source_sha, run_id)
     subprocess.run([
@@ -182,6 +203,10 @@ def publish(source, destination, source_sha, run_id, run_attempt="1"):
         "schema": "ipb-agrawal-publication-v1",
         "workflow_run_id": int(run_id),
         "workflow_run_attempt": int(run_attempt),
+        "run_attempt": int(run_attempt),
+        "created_at": created_at,
+        "source_provenance_version": SOURCE_PROVENANCE_VERSION,
+        "run_url": source_url(int(run_id), int(run_attempt), repo="trashchenkov/ipb-studio"),
         "source_commit_sha": source_sha,
         "source": "GitHub Actions Windows FEMM 4.2",
         "status": "validated",
@@ -192,14 +217,16 @@ def publish(source, destination, source_sha, run_id, run_attempt="1"):
     payload["provenance.json"] = encoded_json(provenance)
     fail_unless(not destination.is_symlink(), "Publication root must not be a symlink")
     index = read_index(destination)
-    entry = pointer(run_id, source_sha, study["convergence"]["passed"])
-    previous = next((x for x in index["runs"] if x["run_id"] == run_id), None)
+    entry = pointer(run_id, source_sha, study["convergence"]["passed"], int(run_attempt), created_at)
+    same_attempt = lambda x: x["run_id"] == run_id and source_attempt(x) == int(run_attempt)
+    previous = next((x for x in index["runs"] if same_attempt(x)), None)
     fail_unless(previous is None or previous == entry, "Published run identity or convergence outcome cannot change")
-    target = destination / f"run-{run_id}"
+    target = destination / f"run-{run_id}/attempt-{run_attempt}"
     if target.exists() or target.is_symlink():
-        fail_unless(existing_payload(target) == payload, "This run ID already has different published evidence; preserve it and start a new workflow run")
+        fail_unless(existing_payload(target) == payload, "This run attempt already has different published evidence; preserve it and start a new workflow attempt")
     else:
-        destination.mkdir(parents=True, exist_ok=True)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        fail_unless(not target.parent.is_symlink(), "Publication run must not be a symlink")
         with tempfile.TemporaryDirectory(dir=destination, prefix=".publish-agrawal-") as temporary:
             staging = Path(temporary) / "study"
             staging.mkdir()
@@ -208,8 +235,8 @@ def publish(source, destination, source_sha, run_id, run_attempt="1"):
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(data)
             staging.rename(target)
-    index["runs"] = [x for x in index["runs"] if x["run_id"] != run_id] + [entry]
-    index["runs"].sort(key=lambda x: int(x["run_id"]), reverse=True)
+    index["runs"] = [x for x in index["runs"] if not same_attempt(x)] + [entry]
+    index["runs"].sort(key=lambda x: (int(x["run_id"]), source_attempt(x) or 0), reverse=True)
     latest = index["runs"][0]
     # All files enter one git commit; each local replacement is also atomic.
     atomic_write(destination / "index.json", encoded_json(index))
@@ -222,11 +249,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--destination", type=Path, default=Path("studies/agrawal"))
-    parser.add_argument("--source-sha", required=True)
-    parser.add_argument("--run-id", required=True)
-    parser.add_argument("--run-attempt", default="1")
+    parser.add_argument("--source-sha")
+    parser.add_argument("--run-id")
+    parser.add_argument("--run-attempt")
+    parser.add_argument("--created-at")
+    parser.add_argument("--run", type=Path, help="Exact-attempt GitHub API metadata including created_at")
     arguments = parser.parse_args()
-    entry = publish(arguments.source, arguments.destination, arguments.source_sha, arguments.run_id, arguments.run_attempt)
+    entry = publish(arguments.source, arguments.destination, arguments.source_sha, arguments.run_id, arguments.run_attempt,
+                    created_at=arguments.created_at, run=read_json(arguments.run) if arguments.run else None)
     print(f"Published completed Agrawal study {entry['run_id']}; numerical convergence passed: {entry['convergence_passed']}")
 
 

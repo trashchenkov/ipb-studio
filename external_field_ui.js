@@ -1,6 +1,7 @@
 /* Direct FEMM external-field samples. No reconstruction from the raster map. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;root.IPBFieldStudies=api;})(globalThis,function(){
 'use strict';
+const Archive=globalThis.IPBStudyArchive||(typeof require==='function'?require('./study_archive_ui.js'):null);
 const SCHEMAS=['ipb-nominal-geometry-study-v1','ipb-external-field-sensitivity-v1'];
 const RADII=[3,4,5],N=24,COLORS=['#78b5f5','#f1b864'];
 const finite=x=>typeof x==='number'&&Number.isFinite(x),nonnegative=x=>finite(x)&&x>=0;
@@ -60,10 +61,10 @@ async function mount(doc,fetcher=fetch){
  const index=await response.json();requireThat(index.schema==='ipb-field-study-index-v1'&&Array.isArray(index.runs),'Некорректный каталог серий');
  const data=new Map(),failures=[];
  for(const entry of index.runs){
-  try{requireThat(Number.isSafeInteger(entry.run_id)&&entry.path==='run-'+entry.run_id+'.json','Некорректная запись каталога');const resp=await fetcher(prefix+entry.path,{cache:'no-store'});requireThat(resp.ok,'HTTP '+resp.status);const s=validate(await resp.json());requireThat(s.provenance?.workflow_run_id===entry.run_id&&s.provenance?.source_commit_sha===entry.source_commit_sha,'Не совпадает происхождение серии');data.set(String(entry.run_id),{entry,s});}catch(e){failures.push(String(entry.run_id)+': '+e.message);}
+  try{requireThat(Number.isSafeInteger(entry.run_id)&&Archive.summary(entry),'Некорректная запись каталога');const resp=await fetcher(prefix+entry.path,{cache:'no-store'});requireThat(resp.ok,'HTTP '+resp.status);const s=validate(await resp.json());requireThat(Archive.matches(entry,s.provenance),'Не совпадает происхождение серии');data.set(entry.id||String(entry.run_id),{entry,s});}catch(e){failures.push(String(entry.run_id)+': '+e.message);}
  }
  requireThat(data.size>0,'Нет доступных проверенных расчётных серий'+(failures.length?' ('+failures.join('; ')+')':''));
- const options=[...data].map(([id,{entry,s}])=>[id,(s.schema===SCHEMAS[0]?'Геометрия и сетка':'Воздух и внешняя граница')+' · #'+entry.run_id]);
+ const options=[...data].map(([id,{entry,s}])=>[id,(s.schema===SCHEMAS[0]?'Геометрия и сетка':'Воздух и внешняя граница')+' · '+Archive.label(entry)]);
  for(const side of ['A','B'])setupSelect(doc,$('study'+side),options,options[0][0]);
  function setCases(side,prefer){const s=data.get($('study'+side).value).s,ordered=caseOrder(s);setupSelect(doc,$('case'+side),ordered.map(c=>[c.case,label(c)]),prefer??ordered[0].case);}
  setCases('A');const sa=data.get($('studyA').value).s,ca=sa.cases.find(c=>c.case===$('caseA').value);
@@ -71,14 +72,14 @@ async function mount(doc,fetcher=fetch){
  function selected(side){const d=data.get($('study'+side).value);return {...d,c:d.s.cases.find(c=>c.case===$('case'+side).value)};}
  function render(){
   const a=selected('A'),b=selected('B'),radius=Number($('ring').value),log=$('scale').value==='log',rows=[ringSamples(a.c,radius),ringSamples(b.c,radius)];
-  for(const [side,x] of [['A',a],['B',b]]){const p=$('source'+side);p.replaceChildren(doc.createTextNode(label(x.c)+' · '));const link=doc.createElement('a');link.href='https://github.com/trashchenkov/ipb-studio/actions/runs/'+x.entry.run_id;link.textContent='исходный прогон FEMM';p.append(link);}
+  for(const [side,x] of [['A',a],['B',b]]){const p=$('source'+side);p.replaceChildren(doc.createTextNode(label(x.c)+' · '));const link=doc.createElement('a');link.href=Archive.sourceURL(x.entry);link.textContent='исходный прогон FEMM';p.append(link);}
   $('comparisonNote').textContent='Сопоставляются одинаковые координаты контрольных точек. Условия: ток 20 кА, 50 Гц, заданные температуры 105/95 °C; форма, схема, сетка и граница зависят от выбранной постановки. При различии нескольких параметров причинный эффект одного параметра не выделяется.';
   const actual=plot(doc,$('anglePlot'),rows,{log});plot(doc,$('radiusPlot'),[profile(a.c),profile(b.c)],{height:300,xMin:3,xMax:5,xTicks:RADII,xLabel:'Расстояние, м',log});
   $('plotNote').textContent='Маркеры — 24 прямых значения FEMM; отрезки соединяют соседние точки, не определяя поле между ними.'+(log&&!actual?' Логарифмическая шкала недоступна для нулевых значений; показана линейная.':'');
   table(doc,$('pointTable'),['Угол, °','A, мкТл','B, мкТл','B − A, мкТл'],rows[0].map((v,i)=>[v.angle,format(v.uT,5),format(rows[1][i].uT,5),format(rows[1][i].uT-v.uT,5)]));
   table(doc,$('ringTable'),['Расстояние, м','Макс. A, мкТл','Макс. B, мкТл','Среднее A, мкТл','Среднее B, мкТл','B/A (макс.)'],RADII.map((r,i)=>{const x=a.c.external_rings[i],y=b.c.external_rings[i];return [r,format(x.max_mT*1000,5),format(y.max_mT*1000,5),format(x.mean_mT*1000,5),format(y.mean_mT*1000,5),x.max_mT>0?format(y.max_mT/x.max_mT,3):'—'];}));
   const seen=new Set(),checks=[];
-  for(const d of [a,b]){for(const c of d.s.mesh_comparisons??d.s.comparisons){if(c.case!==d.c.case&&c.reference!==d.c.case)continue;const key=d.entry.run_id+'/'+c.case+'/'+c.reference;if(seen.has(key))continue;seen.add(key);checks.push(['#'+d.entry.run_id+' · '+(c.change??c.case+' ↔ '+c.reference),format(c.max_region_loss_delta_percent,4),format(c.external_delta_relative_to_max_reference_percent,4),format(c.max_sample_delta_mT*1000,5),c.loss_field_screen_pass?'Порог пройден':'Требует уточнения']);}}
+  for(const d of [a,b]){for(const c of d.s.mesh_comparisons??d.s.comparisons){if(c.case!==d.c.case&&c.reference!==d.c.case)continue;const key=(d.entry.id||d.entry.run_id)+'/'+c.case+'/'+c.reference;if(seen.has(key))continue;seen.add(key);checks.push(['#'+d.entry.run_id+' · '+(c.change??c.case+' ↔ '+c.reference),format(c.max_region_loss_delta_percent,4),format(c.external_delta_relative_to_max_reference_percent,4),format(c.max_sample_delta_mT*1000,5),c.loss_field_screen_pass?'Порог пройден':'Требует уточнения']);}}
   table(doc,$('convergence'),['Сравнение','Макс. Δ потерь, %','ΔB / Bмакс, %','Макс. |ΔB|, мкТл','Порог 1%'],checks.length?checks:[['Нет сопоставимой проверки','—','—','—','—']]);
  }
  for(const side of ['A','B']){$('study'+side).onchange=()=>{setCases(side);render();};$('case'+side).onchange=render;}$('ring').onchange=render;$('scale').onchange=render;

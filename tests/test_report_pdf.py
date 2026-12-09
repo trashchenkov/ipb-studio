@@ -1,8 +1,12 @@
 import importlib.util
+import copy
 import json
 from pathlib import Path
+import re
 import sys
+import tempfile
 import unittest
+from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"femm"))
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -33,3 +37,63 @@ class ReportTests(unittest.TestCase):
             self.assertEqual(len(d["rows"]),6)
             self.assertTrue(d["thermal"]["converged"])
             p.geometry_data(d["job"]["geometry"])
+
+    @unittest.skipUnless(importlib.util.find_spec("fitz"),"PDF inspection runtime")
+    def test_complete_femm_origin_requires_matching_attempt_url_and_date(self):
+        import report_pdf as p
+        import fitz
+        e=json.loads((ROOT/"results/index.json").read_text())["runs"][0]
+        obj=p.read(ROOT/e["path"])
+        e={**e,"run_attempt":3}
+        origin={**obj["provenance"],"workflow_run_attempt":3,"source_provenance_version":2,
+                "created_at":"2026-12-09T01:02:03Z",
+                "source_run_url":p.REPO+f"/actions/runs/{e['run_id']}/attempts/3"}
+        obj["provenance"]=origin
+        data=p.prepare_femm(obj,e)
+        self.assertEqual(data["provenance"],origin)
+        with tempfile.TemporaryDirectory() as directory:
+            source=Path(directory)/"source.json";pdf=Path(directory)/"report.pdf"
+            source.write_text(json.dumps(obj))
+            p.render_report(data,source,e["path"],pdf,e["run_id"],None,"b"*40)
+            with fitz.open(pdf) as document:
+                text=re.sub(r"\s+","","\n".join(page.get_text() for page in document))
+                links=[link["uri"] for page in document for link in page.get_links()
+                       if "/actions/runs/" in link.get("uri","")]
+            self.assertIn("Времяисходногозапуска:"+origin["created_at"],text)
+            self.assertTrue(links)
+            self.assertEqual(set(links),{origin["source_run_url"]})
+        for change in ({"source_run_url":origin["source_run_url"].split("/attempts/")[0]},
+                       {"source_run_url":origin["source_run_url"][:-1]+"2"},
+                       {"source_run_url":origin["source_run_url"].replace("trashchenkov/ipb-studio","someone/else")},
+                       {"created_at":None}):
+            with self.subTest(change=change),self.assertRaises(ValueError):
+                p.prepare_femm({**obj,"provenance":{**origin,**change}},e)
+
+    def test_report_builder_preserves_legacy_and_attempt_qualified_distributed_paths(self):
+        import report_pdf as p
+        legacy=p.read(ROOT/"studies/distributed-thermal/index.json")["entries"][0]
+        original=p.read(ROOT/"studies/distributed-thermal"/legacy["path"])
+        ident=f"run-{legacy['run_id']}/attempt-3/{legacy['case']}"
+        entry={**legacy,"id":ident,"path":ident+"/result.json","run_attempt":3,
+               "workflow_run_attempt":3,"source_provenance_version":2}
+        current=copy.deepcopy(original)
+        current["provenance"].update(entry,run_url=p.REPO+f"/actions/runs/{legacy['run_id']}/attempts/3")
+        p.prepare_distributed(current,entry)
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)/"site";out=Path(directory)/"reports"
+            (root/"results").mkdir(parents=True)
+            (root/"results/index.json").write_text(json.dumps(dict(schema="ipb-results-index-v1",runs=[])))
+            base=root/"studies/distributed-thermal";base.mkdir(parents=True)
+            (base/"index.json").write_text(json.dumps(dict(schema="ipb-distributed-thermal-index-v1",entries=[entry,legacy])))
+            for item,record in ((entry,current),(legacy,original)):
+                path=base/item["path"];path.parent.mkdir(parents=True);path.write_text(json.dumps(record))
+            def rendered(data,source,relative,target,*args):
+                target.parent.mkdir(parents=True,exist_ok=True)
+                target.write_bytes(b"report path test; renderer is tested separately")
+            with patch.object(p,"render_report",side_effect=rendered) as render:
+                manifest=p.build(root,out)
+            self.assertEqual(render.call_count,2)
+            self.assertEqual({e["path"] for e in manifest["entries"]},
+                             {"thermal/"+item["id"]+".pdf" for item in (entry,legacy)})
+            self.assertEqual(p.publication_url(render.call_args_list[0].args[0]["provenance"]),
+                             current["provenance"]["run_url"])

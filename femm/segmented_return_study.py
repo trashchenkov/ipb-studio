@@ -142,10 +142,17 @@ def predict(model,L,R,G):
     return {"lengths_m":list(L),"shell_links_microohm":[list(r) for r in R],"return_links_microohm":list(G),
             "sections":sections,**closure(model,L,R,G,I,V,metal)}
 
-def load_source(path=BASE_PATH):
+def load_source(path=BASE_PATH,source_metadata=None,repo=None):
     s=gs.read(path)
     assert s["schema"]=="ipb-metallic-return-study-v1" and s["return_path"]==mr.RETURN
-    assert s["provenance"]["workflow_run_id"]==BASE_RUN and s["provenance"]["source_commit_sha"]==BASE_SHA
+    if source_metadata is None:
+        assert s["provenance"]["workflow_run_id"]==BASE_RUN and s["provenance"]["source_commit_sha"]==BASE_SHA
+    else:
+        from study_publication import upstream_provenance
+        assert repo, "Explicit upstream metadata requires its repository"
+        p=upstream_provenance(gs.read(source_metadata),repo,"metallic-return")
+        for key in ("workflow_run_id","workflow_run_attempt","source_commit_sha","created_at","run_url"):
+            assert s["provenance"][key]==p[key], "Upstream archive and API metadata disagree"
     assert [a["case"] for a in s["cases"]]==list(mr.CASES)
     for a in s["cases"]:
         I=mr.solve(s["model"],s["length_m"],a["shell_links_microohm"],a["return_links_microohm"])
@@ -155,19 +162,27 @@ def load_source(path=BASE_PATH):
         assert sc.vnorm(sc.subtract(I,sc.uv(a["actual"]["currents_rms_A"])))<.005*max(1,sc.vnorm(I))
     return s
 
-def job_for(model,name,k):
+def job_for(model,name,k,source_run_id=BASE_RUN,source_run_attempt=None):
     c=CASES[name];L=c["lengths_m"];R=c["shell_links_microohm"];G=c["return_links_microohm"]
     I=solve(model,L,R,G)[k];j=mr.job_for("prescribed_return",I[:3])
     j["shell_connection"]={"type":"segmented_metallic_return","case":name,"section_index":k,
-        "section_length_m":L[k],"source_run_id":BASE_RUN,**c}
+        "section_length_m":L[k],"source_run_id":source_run_id,**c}
+    if source_run_attempt is not None:
+        j["shell_connection"]["source_run_attempt"]=source_run_attempt
     return j
 
-def summarize(root,out,source):
+def summarize(root,out,source,source_metadata=None,repo=None):
+    provenance=None
+    if source_metadata is not None:
+        from study_publication import upstream_provenance
+        provenance=upstream_provenance(gs.read(source_metadata),repo,"metallic-return")
+    source_run=provenance["workflow_run_id"] if provenance else BASE_RUN
+    source_attempt=provenance["workflow_run_attempt"] if provenance else None
     model=source["model"];rows=[]
     for name,c in CASES.items():
         L=c["lengths_m"];R=c["shell_links_microohm"];G=c["return_links_microohm"]
         p=predict(model,L,R,G)
-        direct=[mr.read(root/f"{name}-s{k}",job_for(model,name,k)) for k in range(len(L))]
+        direct=[mr.read(root/f"{name}-s{k}",job_for(model,name,k,source_run,source_attempt)) for k in range(len(L))]
         errors=[]
         for a,b in zip(p["sections"],direct):
             target=b["external_samples_mT"]
@@ -186,9 +201,12 @@ def summarize(root,out,source):
         "continuous four metallic longitudinal branches; no earth conduction or external source",
         "open G attachments impose exact continuity; no voltage assigned to open terminal",
         "piecewise 2D fields away from stations, no 3D end fields or thermal qualification"]}
+    if provenance is not None:
+        s.update(source_run_id=source_run,source_run_attempt=source_attempt,source_commit_sha=provenance["source_commit_sha"],
+                 source_provenance=provenance,source_study=source)
     out.mkdir(parents=True,exist_ok=True);gs.dump(out/"study.json",s)
     lines=["# Intermediate shell bonds with a continuous metallic return","",
-        "100 m, 20 kA RMS, explicit copper return from study 47341099866. All four schemes use two uniform sections.",
+        f"100 m, 20 kA RMS, explicit copper return from study {source_run}. All four schemes use two uniform sections.",
         "Open return attachment is an exact constraint. The same return conductor remains in the FEMM geometry.","",
         "| Case | IG section 1 A | IG section 2 A | Bmax 3m section 1 uT | Bmax 3m section 2 uT | Intermediate G link A | All links kW | Max field error / peak % |",
         "|---|---:|---:|---:|---:|---:|---:|---:|"]
@@ -204,7 +222,9 @@ if __name__=="__main__":
     p.add_argument("task",choices=("prepare","summarize"))
     p.add_argument("--root",type=Path,required=True);p.add_argument("--source",type=Path,default=BASE_PATH)
     p.add_argument("--case",choices=CASES);p.add_argument("--section",type=int,choices=(0,1));p.add_argument("--out",type=Path)
-    a=p.parse_args();source=load_source(a.source)
+    p.add_argument("--source-run-metadata",type=Path);p.add_argument("--repo")
+    a=p.parse_args();source=load_source(a.source,a.source_run_metadata,a.repo)
     if a.task=="prepare":
-        a.root.mkdir(parents=True,exist_ok=True);gs.dump(a.root/"job.json",job_for(source["model"],a.case,a.section))
-    else:summarize(a.root,a.out,source)
+        kwargs={"source_run_id":source["provenance"]["workflow_run_id"],"source_run_attempt":source["provenance"]["workflow_run_attempt"]} if a.source_run_metadata else {}
+        a.root.mkdir(parents=True,exist_ok=True);gs.dump(a.root/"job.json",job_for(source["model"],a.case,a.section,**kwargs))
+    else:summarize(a.root,a.out,source,a.source_run_metadata,a.repo)

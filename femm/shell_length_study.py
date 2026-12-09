@@ -116,10 +116,19 @@ def errors(pred,actual):
     assert current<.005,f"Current prediction error {current}"
     return {"field_error_over_peak":field,"section_loss_relative_error":loss,"shell_current_relative_error":current}
 
-def prepare_response(basis,out,base):
+def prepare_response(basis,out,base,source_metadata=None,repo=None):
     response={"schema":"ipb-shell-linear-response-v1","base_run_id":BASE_RUN,
               "base_commit_sha":BASE_SHA,"basis_A_rms":sc.BASIS_A,
               "basis":{n:raw_basis(basis/n,n,base) for n in NAMES}}
+    if source_metadata is not None:
+        from study_publication import upstream_provenance
+        assert repo, "Explicit upstream metadata requires its repository"
+        provenance=upstream_provenance(gs.read(source_metadata),repo,"shell-basis")
+        selection=gs.read(source_metadata.with_name("artifact-selection.json"))
+        assert selection["run_id"]==provenance["workflow_run_id"] and selection["run_attempt"]==provenance["workflow_run_attempt"]
+        assert selection["source_commit_sha"]==provenance["source_commit_sha"]
+        assert selection["artifacts"] and all(r.get("zip_verified") is not False for r in selection["artifacts"])
+        response.update(initial_source_provenance=provenance,initial_artifact_selection=selection)
     # All five previous finite-R direct solves are independent of the basis.
     checks=[]
     for actual in base["cases"]:
@@ -154,8 +163,9 @@ def summary(root,response,out,base):
                          "short 8 m case tests algebraic coupling only; omitted end effects can be substantial",
                          "no ground return, end fields, intermediate links, thermal feedback or structural qualification"]}
     out.mkdir(parents=True,exist_ok=True);gs.dump(out/"study.json",data)
+    source_label=response["initial_source_provenance"]["run_url"] if "initial_source_provenance" in response else str(BASE_RUN)
     lines=["# Physical length and end resistance of a uniform IPB section","",
-        "Source model: verified FEMM run 47163476667. RMS complex field and voltage response extracted from its three original basis solutions.",
+        f"Scientific reference model: verified FEMM run {BASE_RUN}. RMS complex field and voltage response extracted from three basis solutions of {source_label}.",
         "The length L enters only the longitudinal circuit equations and total loss integration. FEMM remains a 1 m deep 2D section.",
         "The 8 m case is a mathematical sensitivity check, not a validated short physical duct; finite-length end effects are excluded.","",
         "| L m | R mOhm | Max shell current kA | Bmax at 3 m uT | End loss kW | Total loss kW | Field error / peak % | Section loss error % |",
@@ -173,8 +183,9 @@ def main():
     p.add_argument("--root",type=Path,required=True);p.add_argument("--out",type=Path)
     p.add_argument("--response",type=Path);p.add_argument("--length",type=int,choices=LENGTHS)
     p.add_argument("--resistance",type=int,choices=RESISTANCES)
+    p.add_argument("--source-run-metadata",type=Path);p.add_argument("--repo")
     a=p.parse_args();base=load_base()
-    if a.task=="response":prepare_response(a.root,a.out,base)
+    if a.task=="response":prepare_response(a.root,a.out,base,a.source_run_metadata,a.repo)
     elif a.task=="prepare":
         a.root.mkdir(parents=True,exist_ok=True);gs.dump(a.root/"job.json",job_for(base,a.length,a.resistance))
     else:summary(a.root,gs.read(a.response),a.out,base)

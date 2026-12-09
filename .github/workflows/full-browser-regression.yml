@@ -37,6 +37,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - {label: study-attempts, script: "tests/browser-study-attempts.cjs browser/study-attempts"}
           - {label: geometry, script: "tests/browser-view3d.cjs browser/geometry"}
           - {label: import-row, script: "tests/browser-femm-smoke.cjs results/run-47110565550.json browser/import-row"}
           - {label: import-triangle, script: "tests/browser-femm-smoke.cjs results/run-47110565527.json browser/import-triangle"}
@@ -79,6 +80,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: regression-${{ matrix.label }}
+          name: regression-${{ matrix.label }}-${{ github.run_attempt }}
           path: browser/
           if-no-files-found: ignore

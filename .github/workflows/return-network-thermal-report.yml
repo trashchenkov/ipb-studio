@@ -1,9 +1,20 @@
 name: IPB return electrothermal technical reports
 on:
   workflow_dispatch:
+    inputs:
+      source_run:
+        description: "Successful pilot; empty selects the latest complete current attempt"
+        type: string
+        default: ''
   push:
     branches: [main]
     paths:
+      - 'femm/source_provenance.py'
+      - 'femm/archive_attempts.py'
+      - 'tests/test_source_provenance.py'
+      - 'tests/test_study_publication.py'
+      - 'femm/workflow_artifacts.py'
+      - 'femm/study_publication.py'
       - '.github/workflows/return-network-thermal-report.yml'
 permissions:
   contents: read
@@ -18,6 +29,7 @@ jobs:
         case: [circular-open-middle, angles-one-attachment]
     env:
       GH_TOKEN: ${{ github.token }}
+      SOURCE_RUN: ${{ inputs.source_run || '' }}
       CASE: ${{ matrix.case }}
       MPLBACKEND: Agg
       OPENBLAS_NUM_THREADS: '1'
@@ -30,23 +42,27 @@ jobs:
         with:
           node-version: '22'
       - run: python -m pip install numpy==2.2.6 scipy==1.15.3 matplotlib==3.10.7 reportlab==4.4.9 PyMuPDF==1.26.5
-      - name: Obtain exact successful Windows pilot
+      - name: Select a complete current pilot and verify immutable artifact digests
+        id: source
         run: |
           set -euo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/48146505795" > meta.json
-          python - <<'PY'
-          import json,os
-          r=json.load(open("meta.json"))
-          assert r["head_sha"]=="1145566cc374ef8b457f552bff4f604d2b9da99f"
-          assert r["status"]=="completed" and r["conclusion"]=="success" and r["head_branch"]=="main"
-          assert r["head_repository"]["full_name"]==os.environ["GITHUB_REPOSITORY"]
-          PY
-          gh run download 48146505795 --repo "$GITHUB_REPOSITORY" --name return-thermal-inputs --dir inputs
-          gh run download 48146505795 --repo "$GITHUB_REPOSITORY" --name "return-thermal-raw-$CASE" --dir calculation/payload
-          gh run download 48146505795 --repo "$GITHUB_REPOSITORY" --name "return-thermal-final-$CASE" --dir final
+          python femm/study_publication.py fetch --route return-network-thermal --repo "$GITHUB_REPOSITORY" \
+            --workspace "$RUNNER_TEMP/report-source" --source-run "$SOURCE_RUN" --case "$CASE"
       - name: Build and verify local envelope and technical PDF
+        if: steps.source.outputs.ready == 'true'
         run: |
           set -euo pipefail
+          status=0
+          python femm/study_publication.py check-current --repo "$GITHUB_REPOSITORY" --workspace "$RUNNER_TEMP/report-source" || status=$?
+          if [ "$status" = 3 ]; then exit 0; fi
+          if [ "$status" != 0 ]; then exit "$status"; fi
+          mkdir -p "$RUNNER_TEMP/report-work/calculation"
+          cd "$RUNNER_TEMP/report-work"
+          ln -s "$GITHUB_WORKSPACE/femm" femm
+          cp "$RUNNER_TEMP/report-source/return-network-thermal/run-meta.json" meta.json
+          cp -a "$RUNNER_TEMP/report-source/return-network-thermal/source/inputs" inputs
+          cp -a "$RUNNER_TEMP/report-source/return-network-thermal/source/raw-$CASE" calculation/payload
+          cp -a "$RUNNER_TEMP/report-source/return-network-thermal/source/final-$CASE" final
           python - <<'PY'
           import os,sys,json,shutil
           from pathlib import Path
@@ -64,7 +80,7 @@ jobs:
           cli.write_atomic(root/"manifest.json",dict(schema=cli.ENVELOPE,kind=kind,input_schema=request["schema"],status="verified",
                     request_path="request.json",request_sha256=cli.digest(root/"request.json"),result_path=cli.RESULT_PATH[kind],
                     result_sha256=cli.digest(source),started_utc=r["created_at"],finished_utc=r["updated_at"],
-                    source_version=dict(repository_commit_sha=r["head_sha"],working_tree_dirty=None),adopted_pilot_run_id=r["id"]))
+                    source_version=dict(repository_commit_sha=r["head_sha"],working_tree_dirty=None),adopted_pilot_run_id=r["id"],adopted_pilot_run_attempt=r["run_attempt"]))
           PY
           python femm/ipb_cli.py report --out calculation > report.json || { cat report.json; exit 1; }
           python - <<'PY'
@@ -74,6 +90,7 @@ jobs:
           import report_local as r
           m=json.load(open("report.json"))
           assert m["status"]=="verified" and m["kind"]=="femm_return_network_thermal"
+          assert m["generator_version"]["working_tree_dirty"] is False
           assert r.cli.digest(Path("calculation/report.pdf"))==m["report_sha256"]
           assert r.check_pdf(Path("calculation/report.pdf"),m["request_sha256"],m["result_sha256"],"local-"+m["request_sha256"][:16],m["kind"],Path("previews"))==m["pages"]
           print(m)
@@ -101,11 +118,14 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: return-thermal-report-${{ matrix.case }}
+          name: return-thermal-report-${{ matrix.case }}-${{ github.run_attempt }}
           path: |
-            report.json
-            calculation/report.pdf
-            previews/
-            archive-preview/
+            ${{ runner.temp }}/report-work/report.json
+            ${{ runner.temp }}/report-work/calculation/report.pdf
+            ${{ runner.temp }}/report-work/previews/
+            ${{ runner.temp }}/report-work/archive-preview/
+            ${{ runner.temp }}/report-source/publication.json
+            ${{ runner.temp }}/report-source/**/run-meta.json
+            ${{ runner.temp }}/report-source/**/artifact-selection.json
           if-no-files-found: warn
           retention-days: 30

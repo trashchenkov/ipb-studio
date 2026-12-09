@@ -23,6 +23,7 @@ SMOKE = "IPB unified calculation interface — real solver smoke"
 SMOKE_WORKFLOW = "ipb-cli-smoke.yml"
 MODES = ("harmonic", "fault", "coupled", "distributed", "network", "return-network",
          "network-thermal", "return-network-thermal")
+CHAINED_STUDIES = frozenset({"IPB cooling sensitivity at converged losses"})
 
 
 class SupersededAttempt(RuntimeError):
@@ -69,12 +70,27 @@ def fetch_run(repo, run_id, attempt=None):
     return api_json(repo, path)
 
 
+def exact_attempt(candidate, repo):
+    """Use the attempt endpoint, never listing/base timestamps, as its window."""
+    selected = fetch_run(repo, positive_integer(candidate["id"]), positive_integer(candidate["run_attempt"]))
+    for key in ("id", "run_attempt", "head_sha", "name", "event", "head_branch"):
+        assert selected[key] == candidate[key], f"Attempt metadata disagrees with candidate {key}"
+    assert selected["head_repository"]["id"] == candidate["head_repository"]["id"]
+    assert selected["head_repository"]["full_name"] == candidate["head_repository"]["full_name"]
+    return selected
+
+
+def allowed_events(workflow):
+    if workflow == UNIFIED:
+        return ("workflow_dispatch",)
+    return ("push", "workflow_dispatch", "workflow_run") if workflow in CHAINED_STUDIES else ("push", "workflow_dispatch")
+
+
 def latest_attempt(selected, current, repo, *, workflow=None):
     """A new attempt supersedes delayed publication, even while it is running."""
     workflow = workflow or selected["name"]
     check_run(selected, repo, workflow=workflow)
-    allowed = ("workflow_dispatch",) if workflow == UNIFIED else ("push", "workflow_dispatch")
-    assert selected["event"] in allowed
+    assert selected["event"] in allowed_events(workflow)
     assert current["id"] == selected["id"] and current["head_sha"] == selected["head_sha"]
     assert current["head_repository"]["id"] == selected["head_repository"]["id"]
     assert current["head_repository"]["full_name"] == selected["head_repository"]["full_name"]
@@ -137,20 +153,28 @@ def check_source(run, repo, workflows):
     assert run["name"] in workflows.values(), "Unexpected source workflow"
     if "path" in run:
         assert workflows.get(run["path"].removeprefix(".github/workflows/").split("@", 1)[0]) == run["name"], "Unexpected source workflow file"
-    allowed = ("workflow_dispatch",) if run["name"] == UNIFIED else ("push", "workflow_dispatch")
-    assert run["event"] in allowed, "Unexpected source event"
+    assert run["event"] in allowed_events(run["name"]), "Unexpected source event"
     return run
 
 
 def select_source(repo, workflows, *, event=None, run_id=None, attempt=None, required_artifacts=()):
+    """Select a current, complete source before any publication is built.
+
+    Matrix producers may supply a callable ``required_artifacts(run, available)``
+    which reads their digest-checked input artifact and returns the complete
+    expected set. This keeps variable user cases under the same attempt policy.
+    """
     explicit = event is not None or run_id is not None
     for run in source_candidates(repo, workflows, event=event, run_id=run_id, attempt=attempt):
+        if event is None and attempt is None:
+            run = exact_attempt(run, repo)
         check_source(run, repo, workflows)
         try:
             require_current(run, repo)
             if required_artifacts:
                 available = list_artifacts(repo, run["id"])
-                for name in required_artifacts:
+                names = required_artifacts(run, available) if callable(required_artifacts) else required_artifacts
+                for name in names:
                     select_attempt_artifact(run, repo, available, name)
         except (SupersededAttempt, ArtifactUnavailable):
             if explicit:
@@ -294,6 +318,8 @@ def smoke_source(repo, modes, *, event=None, run_id=None):
     workflows = {SMOKE_WORKFLOW: SMOKE}
     candidates = source_candidates(repo, workflows, event=event, run_id=run_id)
     for run in candidates:
+        if event is None:
+            run = exact_attempt(run, repo)
         check_run(run, repo, workflow=SMOKE)
         assert run["event"] in ("push", "workflow_dispatch")
         try:
@@ -326,6 +352,7 @@ def main():
     parser.add_argument("--workflow-file", action="append", default=[], metavar="FILE=DISPLAY_NAME")
     parser.add_argument("--event", type=Path)
     parser.add_argument("--artifact", action="append", default=[], metavar="BASE_NAME=DESTINATION")
+    parser.add_argument("--require-artifact", action="append", default=[], metavar="BASE_NAME")
     args = parser.parse_args()
     if args.command == "fetch-unified":
         assert None not in (args.run_id, args.attempt, args.bundle, args.proof)
@@ -334,7 +361,8 @@ def main():
         workflows = dict(item.split("=", 1) for item in args.workflow_file)
         event = json.loads(args.event.read_text(encoding="utf-8")) if args.event else None
         try:
-            selected = select_source(args.repo, workflows, event=event, run_id=args.run_id, attempt=args.attempt)
+            selected = select_source(args.repo, workflows, event=event, run_id=args.run_id, attempt=args.attempt,
+                                     required_artifacts=args.require_artifact)
         except SupersededAttempt as exc:
             print(str(exc), flush=True)
             output("ready", "false")

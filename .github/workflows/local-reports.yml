@@ -12,12 +12,17 @@ on:
   push:
     branches: [main]
     paths:
+      - 'femm/source_provenance.py'
+      - 'femm/archive_attempts.py'
+      - 'tests/test_source_provenance.py'
       - 'femm/report_local.py'
       - 'femm/report_pdf.py'
       - 'femm/report_network_pdf.py'
       - 'femm/report_shell_network_thermal.py'
       - 'femm/report_determinism.py'
       - 'tests/test_report_local.py'
+      - 'tests/test_source_version.py'
+      - '.gitignore'
       - '.github/workflows/local-reports.yml'
 permissions:
   contents: read
@@ -67,6 +72,7 @@ jobs:
           for name in ("harmonic","fault","coupled","distributed","network","return-network","network-thermal","return-network-thermal"):
               m=json.loads(Path("reports",name+".json").read_text())
               assert m["status"]=="verified"
+              assert m["generator_version"]["working_tree_dirty"] is False, "Report generator checkout is dirty"
               assert r.cli.digest(Path("reports",name+".pdf"))==m["report_sha256"]
               pages=r.check_pdf(Path("reports",name+".pdf"),m["request_sha256"],m["result_sha256"],"local-"+m["request_sha256"][:16],m["kind"],Path("previews",name))
               assert pages==m["pages"]
@@ -79,7 +85,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: local-technical-reports
+          name: local-technical-reports-${{ github.run_attempt }}
           path: |
             reports/
             previews/

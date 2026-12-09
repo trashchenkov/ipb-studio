@@ -5,10 +5,12 @@ import json
 from pathlib import Path
 import subprocess
 import tempfile
+import sys
 import unittest
 from unittest.mock import patch
 
 MODULE = Path(__file__).resolve().parents[1] / "femm/publish_agrawal.py"
+sys.path.insert(0, str(MODULE.parent))
 SPEC = importlib.util.spec_from_file_location("publish_agrawal", MODULE)
 publisher = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(publisher)
@@ -59,8 +61,8 @@ class AgrawalPublicationTests(unittest.TestCase):
         self.addCleanup(self.verifier.stop)
         self.addCleanup(self.temporary.cleanup)
 
-    def publish(self, source, run_id="101"):
-        return publisher.publish(source, self.destination, SHA, run_id, "1")
+    def publish(self, source, run_id="101", attempt="1"):
+        return publisher.publish(source, self.destination, SHA, run_id, attempt, created_at="2026-12-09T00:00:00Z")
 
     def test_publication_is_idempotent_and_preserves_reference_and_other_studies(self):
         self.destination.mkdir(parents=True)
@@ -70,7 +72,7 @@ class AgrawalPublicationTests(unittest.TestCase):
         source_before = snapshot(first)
         self.publish(first)
         self.assertEqual(snapshot(first), source_before)
-        published = snapshot(self.destination / "run-101")
+        published = snapshot(self.destination / "run-101/attempt-1")
         for name, data in source_before.items():
             self.assertEqual(published[name], data)
         provenance = json.loads(published["provenance.json"])
@@ -88,10 +90,10 @@ class AgrawalPublicationTests(unittest.TestCase):
         self.publish(first)
         self.assertEqual(snapshot(self.destination), all_before)
         self.assertEqual((self.destination / "reference.md").read_bytes(), reference)
-        self.assertEqual(snapshot(self.destination / "run-101"), published)
+        self.assertEqual(snapshot(self.destination / "run-101/attempt-1"), published)
         latest = json.loads((self.destination / "latest.json").read_text())
         self.assertEqual(latest["run_id"], "102")
-        self.assertIn("run-102/report.html", (self.destination / "latest.html").read_text())
+        self.assertIn("run-102/attempt-1/report.html", (self.destination / "latest.html").read_text())
 
     def test_failed_convergence_is_published_as_completed_with_false_gate(self):
         source = fixture(self.root / "source", passed=False)
@@ -100,8 +102,36 @@ class AgrawalPublicationTests(unittest.TestCase):
         self.assertEqual(latest["status"], "completed")
         self.assertIs(latest["convergence_passed"], False)
         self.assertIn("не выполнен", (self.destination / "latest.html").read_text(encoding="utf-8"))
-        study = json.loads((self.destination / "run-101/study.json").read_text())
+        study = json.loads((self.destination / "run-101/attempt-1/study.json").read_text())
         self.assertIs(study["convergence"]["passed"], False)
+
+    def test_attempts_have_separate_immutable_evidence_and_late_attempt_cannot_roll_back_latest(self):
+        source = fixture(self.root / "source")
+        original = (source / "report.md").read_bytes()
+        self.publish(source)
+        first = snapshot(self.destination / "run-101/attempt-1")
+        (source / "report.md").write_bytes(original + b"\nUpdated report in the second completed attempt.\n")
+        self.publish(source, attempt="2")
+        self.assertEqual(snapshot(self.destination / "run-101/attempt-1"), first)
+        before = snapshot(self.destination)
+        (source / "report.md").write_bytes(original)
+        self.publish(source)
+        self.assertEqual(snapshot(self.destination), before)
+        latest = json.loads((self.destination / "latest.json").read_text())
+        self.assertEqual(latest["run_attempt"], 2)
+        self.assertTrue(latest["workflow_url"].endswith("/101/attempts/2"))
+
+    def test_historical_unknown_attempt_remains_a_readable_separate_entry(self):
+        source = fixture(self.root / "source")
+        historical = publisher.pointer("101", SHA, True)
+        write_json(self.destination / "index.json", {"schema": "ipb-agrawal-index-v1", "runs": [historical]})
+        path = self.destination / "run-101/report.html";path.parent.mkdir()
+        path.write_bytes(b"Historical report must remain unchanged\n")
+        self.publish(source)
+        self.assertEqual(path.read_bytes(), b"Historical report must remain unchanged\n")
+        runs = json.loads((self.destination / "index.json").read_text())["runs"]
+        self.assertEqual(runs[-1], historical)
+        self.assertNotIn("run_attempt", runs[-1])
 
     def test_incomplete_wrong_identity_and_traversal_are_rejected_before_publication(self):
         source = fixture(self.root / "source")
@@ -169,14 +199,14 @@ class AgrawalPublicationIntegrationTests(unittest.TestCase):
                     destination.mkdir()
                     reference = b"Separate literal reference remains unchanged\n"
                     (destination / "reference.md").write_bytes(reference)
-                    entry = publisher.publish(source, destination, TEST_SHA, TEST_RUN_ID)
+                    entry = publisher.publish(source, destination, TEST_SHA, TEST_RUN_ID, "1", created_at="2026-12-09T00:00:00Z")
                     self.assertIs(entry["convergence_passed"], passed)
                     self.assertEqual(snapshot(source), source_before)
-                    copied = snapshot(destination / ("run-" + TEST_RUN_ID))
+                    copied = snapshot(destination / ("run-" + TEST_RUN_ID + "/attempt-1"))
                     for name, payload in source_before.items():
                         self.assertEqual(copied[name], payload)
                     complete_before = snapshot(destination)
-                    publisher.publish(source, destination, TEST_SHA, TEST_RUN_ID)
+                    publisher.publish(source, destination, TEST_SHA, TEST_RUN_ID, "1", created_at="2026-12-09T00:00:00Z")
                     self.assertEqual(snapshot(destination), complete_before)
                     self.assertEqual((destination / "reference.md").read_bytes(), reference)
                     self.assertIs(json.loads((destination / "latest.json").read_text())["convergence_passed"], passed)

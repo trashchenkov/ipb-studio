@@ -1,5 +1,6 @@
 """Archive the exact successful field/circuit study and its report."""
 import argparse
+from study_archive import publish_summary
 import json
 from pathlib import Path
 import re
@@ -20,13 +21,8 @@ def publish(run,source,out,repo):
         assert r["loop_residual_relative"]<.001
         assert len(r["external_samples_mT"])==72
     assert data["model"]["bonded_current_relative_error"]<.005 and data["zero_R_field_relative_error"]<.02
-    run_id=int(run["id"]);out.mkdir(parents=True,exist_ok=True)
-    data["provenance"]={"workflow_run_id":run_id,"source_commit_sha":run["head_sha"],
-        "workflow_run_attempt":run["run_attempt"],"status":"field/circuit closure checks passed"}
-    gs.dump(out/f"run-{run_id}.json",data)
-    (out/f"run-{run_id}.md").write_text((source/"REPORT.md").read_text(encoding="utf-8")+f"\nSource: https://github.com/{repo}/actions/runs/{run_id}, commit {run['head_sha']}.\n",encoding="utf-8")
-    gs.dump(out/"index.json",{"schema":"ipb-shell-connection-index-v1","run_id":run_id,
-        "source_commit_sha":run["head_sha"],"path":f"run-{run_id}.json"})
+    return publish_summary(run,data,(source/"REPORT.md").read_text(encoding="utf-8"),out,repo,
+                           "ipb-shell-connection-index-v1","field/circuit closure checks passed")
 
 if __name__=="__main__":
     p=argparse.ArgumentParser()

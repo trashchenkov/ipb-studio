@@ -84,7 +84,12 @@ def solve(r,mesh,inner,outer,mutual):
 
 def maxes(r):return {k:max(v["max_C"] for v in r["regions"] if v["region"]==k) for k in ("main","shell")}
 
-def analyze(folder,out,layout,shape,mode):
+def analyze(folder,out,layout,shape,mode,source_metadata=None,repo=None):
+    provenance=None
+    if source_metadata is not None:
+        from study_publication import upstream_provenance
+        assert repo, "Explicit upstream metadata requires its repository"
+        provenance=upstream_provenance(gs.read(source_metadata),repo,"coupled-thermal-field" if layout=="row" else "triangle")
     import numpy as np
     r,mesh=load(folder,layout,shape,mode);xy,tri,grp,area,q,edges,eg=mesh;g=r["final_job"]["geometry"]
     inner=rad.build(xy,tri,grp,g,tf.SETTINGS)
@@ -104,6 +109,9 @@ def analyze(folder,out,layout,shape,mode):
         "limitations":["frozen Joule losses; no electrical feedback for the changed exterior conditions",
         "12 angular surface groups per shell; one radiosity per group, exact-circle ray geometry",
         "black surroundings at 25 C, no solar radiation, constant h=10, no coupled airflow or supports"]}
+    if provenance is not None:
+        data.update(source_run_id=provenance["workflow_run_id"],source_run_attempt=provenance["workflow_run_attempt"],
+                    source_commit_sha=provenance["source_commit_sha"],source_provenance=provenance,source_result=r)
     out.mkdir(parents=True,exist_ok=True);gs.dump(out/"result.json",data)
     np.savez_compressed(out/"comparison.npz",xy_m=xy,triangles=tri,groups=grp,q_W_m3=q,T_independent_C=Ta,T_mutual_C=Tb)
     print(f"{data['case']}: independent {before}; mutual {after}; delta {data['delta_max_K']}; F={b['phase_view_factors']}",flush=True)
@@ -112,6 +120,12 @@ def summarize(root,out):
     rows=[gs.read(root/key(*c)/"result.json") for c in CASES]
     for r,c in zip(rows,CASES):
         assert r["case"]==key(*c) and r["schema"]=="ipb-exterior-radiation-v1"
+        if "source_provenance" in r:
+            from study_publication import check_upstream
+            check_upstream(r,"coupled-thermal-field" if r["layout"]=="row" else "triangle")
+            original=r["source_result"]
+            (ct.verify_result if r["layout"]=="row" else tl.verify)(original)
+            assert original["final_job"]==r["source_job"]
         assert r["ray_checks"]["raw_reciprocity_error"]<.008 and r["ray_checks"]["refinement_error"]<.008
         for name in ("independent","mutual"):
             a=r[name];assert len(a["balances"])==3 and all(v["relative_residual"]<1e-6 for v in a["balances"])
@@ -129,6 +143,7 @@ def summarize(root,out):
 
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("task",choices=("analyze","summarize"));p.add_argument("--root",type=Path,required=True);p.add_argument("--out",type=Path,required=True)
-    p.add_argument("--layout",choices=("row","triangle"));p.add_argument("--shape",choices=("circular","four_angles"));p.add_argument("--mode",choices=("bonded","isolated"));a=p.parse_args()
-    if a.task=="analyze":analyze(a.root,a.out,a.layout,a.shape,a.mode)
+    p.add_argument("--layout",choices=("row","triangle"));p.add_argument("--shape",choices=("circular","four_angles"));p.add_argument("--mode",choices=("bonded","isolated"))
+    p.add_argument("--source-run-metadata",type=Path);p.add_argument("--repo");a=p.parse_args()
+    if a.task=="analyze":analyze(a.root,a.out,a.layout,a.shape,a.mode,a.source_run_metadata,a.repo)
     else:summarize(a.root,a.out)

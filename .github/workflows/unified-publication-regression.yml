@@ -9,6 +9,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'femm/source_provenance.py'
       - '.github/workflows/unified-publication-regression.yml'
       - 'femm/publish_unified.py'
       - 'femm/unified_workflow.py'

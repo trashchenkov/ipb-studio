@@ -1,6 +1,7 @@
 /* Archive of verified user-defined distributed thermal fields. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else api.mount(document);})(globalThis,function(){
 'use strict';
+const Archive=globalThis.IPBStudyArchive||(typeof require==='function'?require('./study_archive_ui.js'):null);
 const ok=(v,m)=>{if(!v)throw Error(m);},finite=x=>typeof x==='number'&&Number.isFinite(x),near=(a,b,t=1e-8)=>finite(a)&&finite(b)&&Math.abs(a-b)<=t*Math.max(1,Math.abs(a),Math.abs(b)),sum=a=>a.reduce((x,y)=>x+y,0);
 const P=['A','B','C'],K=['conductor_C','shell_C'],flat=t=>P.flatMap(p=>K.map(k=>t[p][k]));
 const delta=(a,b)=>Math.max(...flat(a).map((v,i)=>Math.abs(v-flat(b)[i])));
@@ -13,8 +14,7 @@ function validateIndex(s){
  ok(s?.schema==='ipb-distributed-thermal-index-v1'&&Array.isArray(s.entries),'Некорректный индекс');
  const seen=new Set();
  for(const e of s.entries){
-  ok(Number.isSafeInteger(e.run_id)&&e.run_id>0&&/^[a-z0-9-]{1,80}$/.test(e.case)&&/^[a-f0-9]{40}$/.test(e.source_commit_sha)&&
-     e.id==='run-'+e.run_id+'/'+e.case&&e.path===e.id+'/result.json'&&!seen.has(e.id),'Некорректный адрес архива');
+  Archive.caseEntry(e);ok(!seen.has(e.id),'Повторяющийся адрес архива');
   ok(['circular','four_angles'].includes(e.shape)&&['bonded','isolated'].includes(e.mode)&&finite(e.current_rms_A)&&e.current_rms_A>0&&finite(e.frequency_hz)&&e.frequency_hz>0,'Неверные параметры записи');
   seen.add(e.id);
  }
@@ -29,7 +29,8 @@ function validatePublication(p,e){
  ok(p?.schema==='ipb-distributed-thermal-publication-v1','Неизвестный формат результата');
  const v=p.provenance,r=p.result;
  for(const k of Object.keys(e))ok(same(v?.[k],e[k]),'Несовпадение происхождения');
- ok(v.run_url==='https://github.com/trashchenkov/ipb-studio/actions/runs/'+e.run_id&&finite(v.final_field_replay_max_K)&&v.final_field_replay_max_K>=0&&v.final_field_replay_max_K<=1e-5,'Нет подтверждения повторного расчёта');
+ Archive.matches(e,v);
+ ok(v.run_url===(v.source_provenance_version===2?Archive.sourceURL(e):'https://github.com/trashchenkov/ipb-studio/actions/runs/'+e.run_id)&&finite(v.final_field_replay_max_K)&&v.final_field_replay_max_K>=0&&v.final_field_replay_max_K<=1e-5,'Нет подтверждения повторного расчёта');
  ok(r?.schema==='ipb-distributed-thermal-result-v1'&&r.converged===true&&r.requested_job?.schema==='ipb-distributed-thermal-job-v1','Нет подтверждённого решения');
  const j=r.requested_job.electromagnetic_job,g=j.geometry,m=j.materials,t=r.settings,f=r.final_job;
  ok((g.conductor_shape||'circular')===e.shape&&j.electrical.mode===e.mode&&j.electrical.phase_current_rms_A===e.current_rms_A&&j.electrical.frequency_hz===e.frequency_hz,'Исходные данные не соответствуют индексу');
@@ -68,7 +69,7 @@ function mount(doc){
  const el=(tag,text,parent)=>{const x=doc.createElement(tag);if(text!==null&&text!==undefined)x.textContent=text;if(parent)parent.append(x);return x;};
  function table(parent,heads,rows,id){const wrap=el('div',null,parent);wrap.className='tablewrap';const t=el('table',null,wrap);if(id)t.id=id;const tr=el('tr',null,el('thead',null,t));heads.forEach(h=>el('th',h,tr));const body=el('tbody',null,t);for(const row of rows){const line=el('tr',null,body);row.forEach(v=>el('td',String(v),line));}return t;}
  const root='./studies/distributed-thermal/';
- function label(e){return '#'+e.run_id+' / '+e.case+' · '+shape(e.shape)+' · '+fmt(e.current_rms_A/1000,3)+' кА';}
+ function label(e){return Archive.label(e)+' / '+e.case+' · '+shape(e.shape)+' · '+fmt(e.current_rms_A/1000,3)+' кА';}
  async function load(e){if(!cache.has(e.id)){const p=fetch(root+e.path,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json();}).then(r=>validatePublication(r,e)).catch(err=>{cache.delete(e.id);throw err;});cache.set(e.id,p);}return cache.get(e.id);}
  function link(parent,url,text){const a=el('a',text,parent);a.href=url;return a;}
  function render(target,p,side){target.replaceChildren();const v=p.provenance,r=p.result,j=r.requested_job.electromagnetic_job,g=j.geometry,t=r.settings,h=r.history.at(-1),s=finalStats(r);

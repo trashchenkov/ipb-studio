@@ -66,7 +66,7 @@ class PublishedStudyReplayTests(unittest.TestCase):
         module = importlib.import_module(module_name)
         run = dict(id=run_id, name=workflow_name, status="completed", conclusion="success",
                    head_branch="main", head_sha=data["provenance"]["source_commit_sha"],
-                   head_repository={"full_name": "trashchenkov/ipb-studio"}, run_attempt=1)
+                   head_repository={"full_name": "trashchenkov/ipb-studio"}, run_attempt=1, created_at="2026-12-09T00:00:00Z")
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             source = root / "source"
@@ -75,7 +75,7 @@ class PublishedStudyReplayTests(unittest.TestCase):
             original = ROOT / "studies" / kind / f"run-{run_id}.md"
             shutil.copyfile(original, source / "REPORT.md")
             module.publish(run, source, root / "published", "trashchenkov/ipb-studio")
-            self.assertTrue((root / "published" / f"run-{run_id}.json").is_file())
+            self.assertTrue((root / "published" / f"run-{run_id}/attempt-1/result.json").is_file())
 
     def archived(self, spec):
         kind, run_id, *_ = spec

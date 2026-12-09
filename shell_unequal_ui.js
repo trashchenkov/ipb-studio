@@ -1,6 +1,7 @@
 /* Independent contact resistances; reuses the verified complex FEMM response. */
 (function(root,factory){const api=factory(typeof module==='object'&&module.exports?require('./shell_length_ui.js'):root.IPBShellLength,typeof module==='object'&&module.exports?require('./shell_connection_ui.js'):root.IPBShellStudy);if(typeof module==='object'&&module.exports)module.exports=api;root.IPBUnequalShell=api;})(globalThis,function(length,baseUI){
 'use strict';
+const Archive=globalThis.IPBStudyArchive||(typeof require==='function'?require('./study_archive_ui.js'):null);
 const CASES={equal10:[10,10,10,10,10,10],b_start50:[10,50,10,10,10,10],b_start100:[10,100,10,10,10,10],b_start200:[10,200,10,10,10,10],b_start1000:[10,1000,10,10,10,10],b_end200:[10,10,10,10,200,10],a_start200:[200,10,10,10,10,10],c_start200:[10,10,200,10,10,10]};
 const CONTACTS=['A_start','B_start','C_start','A_end','B_end','C_end'],LABELS=['A · начало','B · начало','C · начало','A · конец','B · конец','C · конец'];
 const finite=x=>typeof x==='number'&&Number.isFinite(x),ok=(x,m)=>{if(!x)throw Error(m);},mag=z=>Math.hypot(z.re,z.im),fmt=(x,d=4)=>finite(x)?x.toLocaleString('ru-RU',{maximumFractionDigits:d}):'—';
@@ -79,14 +80,14 @@ async function mount(doc,fetcher=fetch){
  $('unequalContent').hidden=false;render();
  try{
   const prefix='./studies/shell-unequal/',r=await fetcher(prefix+'index.json',{cache:'no-store'});if(!r.ok)return;
-  const ix=await r.json();ok(ix.schema==='ipb-unequal-end-index-v1'&&Number.isSafeInteger(ix.run_id)&&ix.path==='run-'+ix.run_id+'.json'&&/^[0-9a-f]{40}$/.test(ix.source_commit_sha),'Неверный каталог');
+  const ix=await r.json();ok(ix.schema==='ipb-unequal-end-index-v1'&&Number.isSafeInteger(ix.run_id)&&Archive.summary(ix)&&/^[0-9a-f]{40}$/.test(ix.source_commit_sha),'Неверный каталог');
   const verified=validate(await get(prefix+ix.path),base,response);
-  ok(verified.provenance?.workflow_run_id===ix.run_id&&verified.provenance?.source_commit_sha===ix.source_commit_sha,'Несовпадение происхождения');
+  ok(Archive.matches(ix,verified.provenance),'Несовпадение происхождения');
   const check=verified.cases.map(a=>{const e=length.compare(predict(base,response,a.length_m,a.contact_resistances_microohm),a.actual);return [a.case,fmt(100*e.field_error_over_peak,9),fmt(100*e.section_loss_relative_error,9),fmt(100*a.loop_residual_relative,9)];});
   table(doc,$('unequalChecks'),['Постановка','Поле / максимум, %','Погонные потери, %','Невязка контуров, %'],check);
   $('unequalVerification').textContent='Восемь прямых полевых расчётов FEMM подтвердили обобщённую модель. Невязки отражают согласованность в рамках двумерной постановки, а не абсолютную физическую погрешность.';
-  $('unequalRun').href='https://github.com/trashchenkov/ipb-studio/actions/runs/'+ix.run_id;$('unequalRun').hidden=false;
-  $('unequalReport').href=prefix+'run-'+ix.run_id+'.md';$('unequalReport').hidden=false;
+  $('unequalRun').href=Archive.sourceURL(ix);$('unequalRun').hidden=false;
+  $('unequalReport').href=prefix+Archive.report(ix);$('unequalReport').hidden=false;
  }catch(e){$('unequalVerification').textContent='Новый архив не принят: '+e.message+'. Используется только исходный проверенный отклик и контурная модель.';}
 }
 return {CASES,CONTACTS,predict,validate,mount};

@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
     paths:
+      - 'femm/source_provenance.py'
+      - 'femm/archive_attempts.py'
+      - 'tests/test_source_provenance.py'
       - 'index.html'
       - 'external-field.html'
       - 'external_field_ui.js'
@@ -13,6 +16,7 @@ on:
       - 'force_ui.js'
       - 'shell-connections.html'
       - 'shell_connection_ui.js'
+      - 'study_archive_ui.js'
       - 'shell_length_ui.js'
       - 'shell-unequal.html'
       - 'shell_unequal_ui.js'
@@ -91,6 +95,7 @@ jobs:
           cp forces.html _site/forces.html
           cp force_ui.js _site/force_ui.js
           cp shell-connections.html _site/shell-connections.html
+          cp study_archive_ui.js _site/study_archive_ui.js
           cp shell_connection_ui.js _site/shell_connection_ui.js
           cp shell_length_ui.js _site/shell_length_ui.js
           cp shell-unequal.html _site/shell-unequal.html

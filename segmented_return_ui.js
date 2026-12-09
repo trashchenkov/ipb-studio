@@ -1,6 +1,7 @@
 /* Independent multi-section model; verified metallic-return basis. */
 (function(root,factory){const api=factory(typeof module==='object'&&module.exports?require('./metallic_return_ui.js'):root.IPBMetallicReturn);if(typeof module==='object'&&module.exports)module.exports=api;root.IPBSegmentedReturn=api;})(globalThis,function(mr){
 'use strict';
+const Archive=globalThis.IPBStudyArchive||(typeof require==='function'?require('./study_archive_ui.js'):null);
 const RUN=47341099866,SHA='e7a9c803af8c0a93e25c9a93cc239ef492527205';
 const CASES={
  ends_only:{lengths_m:[50,50],shell_links_microohm:[[10,1000,10],[10,10,10],[10,10,10]],return_links_microohm:[10,null,10]},
@@ -55,12 +56,15 @@ function predict(model,L,R,G){
  return {lengths_m:L,shell_links_microohm:R,return_links_microohm:G,sections,...closure(model,L,R,G,I,V,metal)};
 }
 function validate(s,source){
- ok(s?.schema==='ipb-segmented-return-study-v1'&&s.source_run_id===RUN&&s.source_commit_sha===SHA&&JSON.stringify(s.return_path)===JSON.stringify(source.return_path),'Неверное происхождение серии');
+ ok(s?.schema==='ipb-segmented-return-study-v1','Неверное происхождение серии');
+ if(s.source_provenance){Archive.upstream(s,'IPB explicit metallic return study');source=mr.validate(s.source_study);Archive.matches(s.source_provenance,source.provenance);}
+ else ok(s.source_run_id===RUN&&s.source_commit_sha===SHA,'Неверное происхождение исторической серии');
+ ok(JSON.stringify(s.return_path)===JSON.stringify(source.return_path),'Изменилась возвратная сеть');
  ok(s.cases?.length===4&&new Set(s.cases.map(a=>a.case)).size===4,'Неполная серия');
  for(const a of s.cases){const c=CASES[a.case];ok(c&&Object.keys(c).every(k=>JSON.stringify(c[k])===JSON.stringify(a[k]))&&a.direct_sections?.length===2,'Не совпадает постановка');
  const L=c.lengths_m,R=c.shell_links_microohm,G=c.return_links_microohm,p=predict(source.model,L,R,G);
  for(let k=0;k<2;k++){const b=a.direct_sections[k],j=b.job.shell_connection,ref=b.external_samples_mT,u=p.sections[k];
- ok(j?.type==='segmented_metallic_return'&&j.case===a.case&&j.section_index===k&&j.section_length_m===L[k]&&j.source_run_id===RUN&&Object.keys(c).every(k=>JSON.stringify(c[k])===JSON.stringify(j[k])),'Не совпадает задание FEMM');
+ ok(j?.type==='segmented_metallic_return'&&j.case===a.case&&j.section_index===k&&j.section_length_m===L[k]&&j.source_run_id===s.source_run_id&&(!s.source_provenance||j.source_run_attempt===s.source_run_attempt)&&Object.keys(c).every(k=>JSON.stringify(c[k])===JSON.stringify(j[k])),'Не совпадает задание FEMM');
  ok(ref?.length===72&&ref.every(v=>finite(v)&&v>=0)&&Math.max(...ref)>0,'Нет прямых полей');
  ok(rel(u.currents_rms_A,b.currents_rms_A)<.005&&Math.max(...ref.map((v,i)=>Math.abs(v-u.external_samples_mT[i])))/Math.max(...ref)<.005&&Math.abs(u.section_loss_W_per_m/b.losses_W_per_m.total-1)<.005,'Прямое решение не подтвердило отклик');}
  const direct=closure(source.model,L,R,G,a.direct_sections.map(v=>v.currents_rms_A),a.direct_sections.map(v=>v.loop_conductor_voltage_rms_V_per_m),sn(a.direct_sections.map((v,k)=>L[k]*v.losses_W_per_m.total)));
@@ -83,9 +87,10 @@ function formTable(doc,host,head,rows){host.replaceChildren();const t=doc.create
 const Bmax=(a,k)=>1000*Math.max(...a.external_samples_mT.slice(24*k,24*(k+1)));
 async function mount(doc,fetcher=fetch){
  const $=id=>doc.getElementById(id),get=async url=>{const r=await fetcher(url,{cache:'no-store'});ok(r.ok,'Нет опубликованного архива');return r.json();};
- const source=mr.validate(await get('./studies/metallic-return/run-'+RUN+'.json'));ok(source.provenance?.workflow_run_id===RUN&&source.provenance?.source_commit_sha===SHA,'Неверный архив FEMM');
- const prefix='./studies/segmented-return/',ix=await get(prefix+'index.json');ok(ix.schema==='ipb-segmented-return-index-v1'&&Number.isSafeInteger(ix.run_id)&&ix.path==='run-'+ix.run_id+'.json'&&/^[0-9a-f]{40}$/.test(ix.source_commit_sha),'Неверный каталог');
- const study=validate(await get(prefix+ix.path),source);ok(study.provenance?.workflow_run_id===ix.run_id&&study.provenance?.source_commit_sha===ix.source_commit_sha,'Неверное происхождение архива');
+ const prefix='./studies/segmented-return/',ix=await get(prefix+'index.json');ok(ix.schema==='ipb-segmented-return-index-v1'&&Number.isSafeInteger(ix.run_id)&&Archive.summary(ix)&&/^[0-9a-f]{40}$/.test(ix.source_commit_sha),'Неверный каталог');
+ const data=await get(prefix+ix.path),source=mr.validate(data.source_study||await get('./studies/metallic-return/run-'+RUN+'.json'));
+ if(!data.source_provenance)ok(source.provenance?.workflow_run_id===RUN&&source.provenance?.source_commit_sha===SHA,'Неверный архив FEMM');
+ const study=validate(data,source);ok(Archive.matches(ix,study.provenance),'Неверное происхождение архива');
  let n=2;const model=source.model,readNum=id=>Number($(id).value||NaN);
  function read(){return {L:Array.from({length:n},(_,i)=>readNum('segL'+i)),R:Array.from({length:n+1},(_,k)=>Array.from({length:3},(_,i)=>readNum('segR'+k+'_'+i))),G:Array.from({length:n+1},(_,k)=>$('segG'+k).checked?readNum('segR'+k+'_3'):null)};}
  function fields(L,R,G){
@@ -115,7 +120,7 @@ async function mount(doc,fetcher=fetch){
  const edge=r=>r.every(v=>finite(v)&&v>=0&&v<=10000)?r:[10,10,10],g=v=>v===null||finite(v)&&v>=0&&v<=10000?v:null;
  fields(Array(k).fill(total/k),[edge(R[0]),...Array.from({length:k-1},()=>[10,10,10]),edge(R.at(-1))],[g(G[0]),...Array(k-1).fill(null),g(G.at(-1))]);$('segPreset').value='custom';render();};
  table(doc,$('segDirect'),['Схема / участок','IG, А','B 3 м, мкТл','Невязка поля, %','Невязка потерь, %'],study.cases.flatMap(a=>a.direct_sections.map((v,k)=>[a.case+' / '+(k+1),fmt(mag(v.currents_rms_A[3])),fmt(Bmax(v,0)),fmt(100*a.comparison[k].field_error_over_peak,9),fmt(100*a.comparison[k].section_loss_relative_error,9)])));
- $('segRun').href='https://github.com/trashchenkov/ipb-studio/actions/runs/'+ix.run_id;$('segReport').href=prefix+'run-'+ix.run_id+'.md';
+ $('segRun').href=Archive.sourceURL(ix);$('segReport').href=prefix+Archive.report(ix);
  $('segStatus').textContent='Восемь прямых FEMM решений подтвердили четыре двухучастковые схемы. Расчёт произвольной схемы — обобщённая кусочно-двумерная модель.';$('segContent').hidden=false;set('ends_only');return study;
 }
 return {CASES,solve,predict,validate,mount};

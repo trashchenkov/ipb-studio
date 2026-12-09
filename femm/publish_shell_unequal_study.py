@@ -1,5 +1,6 @@
 """Archive only a completed, independently verified unequal-link FEMM study."""
 import argparse
+from study_archive import publish_summary
 import re
 from pathlib import Path
 import geometry_study as gs
@@ -21,11 +22,8 @@ def publish(run,source,out,repo):
         assert same_numeric(r["actual"]["job"],u.job_for(base,r["case"])), "Unexpected direct FEMM job"
         sl.errors(u.predict(base,response,r["length_m"],v),r["actual"])
         assert r["loop_residual_relative"]<.001
-    rid=int(run["id"]);out.mkdir(parents=True,exist_ok=True)
-    data["provenance"]={"workflow_run_id":rid,"source_commit_sha":run["head_sha"],"status":"direct field/circuit checks passed"}
-    gs.dump(out/f"run-{rid}.json",data)
-    (out/f"run-{rid}.md").write_text((source/"REPORT.md").read_text(encoding="utf-8")+f"\nSource: https://github.com/{repo}/actions/runs/{rid}, commit {run['head_sha']}.\n",encoding="utf-8")
-    gs.dump(out/"index.json",{"schema":"ipb-unequal-end-index-v1","run_id":rid,"source_commit_sha":run["head_sha"],"path":f"run-{rid}.json"})
+    return publish_summary(run,data,(source/"REPORT.md").read_text(encoding="utf-8"),out,repo,
+                           "ipb-unequal-end-index-v1","direct field/circuit checks passed")
 
 if __name__=="__main__":
     p=argparse.ArgumentParser()

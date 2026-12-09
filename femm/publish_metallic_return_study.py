@@ -1,5 +1,6 @@
 """Publish a complete, validated metallic-return FEMM study."""
 import argparse
+from study_archive import publish_summary
 from pathlib import Path
 import re
 import geometry_study as gs
@@ -11,7 +12,12 @@ def publish(run,source,out,repo):
     assert run["name"]=="IPB explicit metallic return study" and run["status"]=="completed" and run["conclusion"]=="success"
     assert run["head_branch"]=="main" and run["head_repository"]["full_name"]==repo
     assert re.fullmatch(r"[0-9a-f]{40}",run["head_sha"])
-    s=gs.read(source/"study.json");model=s["model"]
+    s=verify_study(gs.read(source/"study.json"))
+    return publish_summary(run,s,(source/"REPORT.md").read_text(encoding="utf-8"),out,repo,
+                           "ipb-metallic-return-index-v1","direct FEMM return closure checks passed")
+
+def verify_study(s):
+    model=s["model"]
     assert s["schema"]=="ipb-metallic-return-study-v1" and s["length_m"]==m.LENGTH_M and s["return_path"]==m.RETURN
     assert list(model["basis_records"])==list(m.BASIS)
     for name in m.BASIS:assert same_numeric(model["basis_records"][name]["job"],m.basis_job(name))
@@ -30,11 +36,7 @@ def publish(run,source,out,repo):
         assert abs(P/r["losses_W_per_m"]["total"]-1)<.005
         assert sc.vnorm(sc.subtract(I,sc.uv(r["currents_rms_A"])))/max(1,sc.vnorm(I))<.005
         assert 0<=a["loop_residual_relative"]<.001
-    rid=int(run["id"]);out.mkdir(parents=True,exist_ok=True)
-    s["provenance"]={"workflow_run_id":rid,"source_commit_sha":run["head_sha"],"status":"direct FEMM return closure checks passed"}
-    gs.dump(out/f"run-{rid}.json",s)
-    (out/f"run-{rid}.md").write_text((source/"REPORT.md").read_text(encoding="utf-8")+f"\nSource: https://github.com/{repo}/actions/runs/{rid}, commit {run['head_sha']}.\n",encoding="utf-8")
-    gs.dump(out/"index.json",{"schema":"ipb-metallic-return-index-v1","run_id":rid,"source_commit_sha":run["head_sha"],"path":f"run-{rid}.json"})
+    return s
 
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--run",type=Path,required=True);p.add_argument("--source",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--repo",required=True)

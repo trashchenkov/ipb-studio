@@ -1,5 +1,6 @@
 """Archive only a completed verified intermediate-bond study."""
 import argparse
+from study_archive import publish_summary
 from pathlib import Path
 import re
 import geometry_study as gs
@@ -23,11 +24,8 @@ def publish(run,source,out,repo):
             assert same_numeric(a["job"],m.job_for(base,name,i)), "Unexpected direct FEMM job"
             sl.errors(pred["sections"][i],a)
         assert max(r["network"]["section_loop_residual_relative"])<.001
-    rid=int(run["id"]);out.mkdir(parents=True,exist_ok=True)
-    s["provenance"]={"workflow_run_id":rid,"source_commit_sha":run["head_sha"],"status":"direct section FEMM and network closure checks passed"}
-    gs.dump(out/f"run-{rid}.json",s)
-    (out/f"run-{rid}.md").write_text((source/"REPORT.md").read_text(encoding="utf-8")+f"\nSource: https://github.com/{repo}/actions/runs/{rid}, commit {run['head_sha']}.\n",encoding="utf-8")
-    gs.dump(out/"index.json",{"schema":"ipb-intermediate-bonds-index-v1","run_id":rid,"source_commit_sha":run["head_sha"],"path":f"run-{rid}.json"})
+    return publish_summary(run,s,(source/"REPORT.md").read_text(encoding="utf-8"),out,repo,
+                           "ipb-intermediate-bonds-index-v1","direct section FEMM and network closure checks passed")
 
 if __name__=="__main__":
     p=argparse.ArgumentParser()

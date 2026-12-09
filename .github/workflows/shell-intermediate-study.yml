@@ -67,7 +67,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: intermediate-direct-${{ matrix.case }}-s${{ matrix.section }}
+          name: intermediate-direct-${{ matrix.case }}-s${{ matrix.section }}-${{ github.run_attempt }}
           path: |
             out/**
             !out/**/*.ans
@@ -84,16 +84,16 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          pattern: intermediate-direct-*
+          pattern: intermediate-direct-*-${{ github.run_attempt }}
           path: downloads
       - name: Check section fields and assembled network KVL and power
         run: |
           mkdir -p cases
-          for d in downloads/intermediate-direct-*; do mv "$d" "cases/${d##*intermediate-direct-}"; done
+          for d in downloads/intermediate-direct-*-"$GITHUB_RUN_ATTEMPT"; do case_name="${d##*intermediate-direct-}"; mv "$d" "cases/${case_name%-$GITHUB_RUN_ATTEMPT}"; done
           python femm/shell_intermediate_study.py summarize --root cases --out report
           cat report/REPORT.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: shell-intermediate-report
+          name: shell-intermediate-report-${{ github.run_attempt }}
           path: report/
           retention-days: 30

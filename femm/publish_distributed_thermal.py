@@ -7,11 +7,14 @@ import argparse
 import math
 from pathlib import Path
 import re
+import tempfile
 
 import distributed_thermal as dt
 import coupled_thermal_field_study as ct
 import thermal_field_study as tf
 import geometry_study as gs
+import archive_attempts as aa
+from study_archive import provenance as source_provenance, encoded_json, check_immutable, write_immutable, atomic_json
 
 LEGACY={"circular-indoor","four-angles-triangle","circular-custom"}
 KNOWN=LEGACY|{"circular-mixed","four-angles-mixed"}
@@ -81,19 +84,19 @@ def verify_fields(request,final,raw):
 
 def item(run,name,r):
     rid=run["id"];j=r["requested_job"]["electromagnetic_job"];g=j["geometry"];e=j["electrical"]
-    ident=f"run-{rid}/{name}"
+    attempt=aa.source_attempt(run,required=True)
+    ident=aa.identity(rid,attempt,name)
     entry=dict(id=ident,path=ident+"/result.json",case=name,run_id=rid,source_commit_sha=run["head_sha"],
                 created_at=run["created_at"],shape=g.get("conductor_shape","circular"),mode=e["mode"],
-                current_rms_A=e["phase_current_rms_A"],frequency_hz=e["frequency_hz"])
-    if "run_attempt" in run:
-        assert type(run["run_attempt"]) is int and run["run_attempt"]>0,"Invalid publication attempt"
-        entry["run_attempt"]=run["run_attempt"]
+                current_rms_A=e["phase_current_rms_A"],frequency_hz=e["frequency_hz"],
+                run_attempt=attempt,workflow_run_attempt=attempt,source_provenance_version=2)
     return entry
 
 def report(r,provenance):
     h=r["history"][-1];j=r["requested_job"]["electromagnetic_job"];e=j["electrical"];t=r["settings"]
     lines=["# Verified user-defined distributed electrothermal result","",
-           f"Case: {provenance['case']}; run {provenance['run_id']}; source commit {provenance['source_commit_sha']}.",
+           f"Case: {provenance['case']}; run {provenance['run_id']}; attempt {provenance['run_attempt']}; source commit {provenance['source_commit_sha']}.",
+           f"Source run created at: {provenance['created_at']}.",
            f"Current {e['phase_current_rms_A']} A RMS, frequency {e['frequency_hz']} Hz, ambient {t['ambient_C']} C.",
            f"Gap model: {t['gap_model']}; external convection {t['h_out_W_m2K']} W/(m² K).",
            f"FEMM iterations: {len(r['history'])}; temperature residual {h['temperature_residual_K']:.8g} K; regional loss change {h['loss_relative_change']:.8g}.",
@@ -116,32 +119,41 @@ def publish(run,source,out,repo):
 def publish_cases(run,cases,out,repo):
     """Call only after validation of the workflow and the case input manifest."""
     rid=run["id"]
-    out.mkdir(parents=True,exist_ok=True)
+    source_meta=source_provenance(run,repo)
     index=out/"index.json"
     old=gs.read(index) if index.exists() else {"schema":INDEX_SCHEMA,"entries":[]}
     assert old["schema"]==INDEX_SCHEMA
-    existing={e["id"]:e for e in old["entries"]};assert len(existing)==len(old["entries"])
-    pending=[]
+    existing={aa.validate_entry_identity(e):e for e in old["entries"]};assert len(existing)==len(old["entries"])
+    pending=[];seen=set()
     # Validate ALL cases before writing new publications or changing index.
     # Keep only metadata here, not all numerical fields from a batch.
     for name,request,final,raw in cases:
         assert re.fullmatch(r"[a-z0-9-]{1,80}",name)
         r,fields,max_replay=verify_fields(request,final,raw)
         e=item(run,name,r)
-        provenance={**e,"run_url":f"https://github.com/{repo}/actions/runs/{rid}",
+        assert e["id"] not in seen,"Repeated source case in one publication"
+        seen.add(e["id"])
+        provenance={**e,**source_meta,
             "final_field_replay_max_K":max_replay,
             "verification":"raw electromagnetic outputs, complete iteration history and final thermal field replay"}
-        target=out/e["id"];target.mkdir(parents=True,exist_ok=True)
+        e["run_url"]=source_meta["run_url"]
+        previous=existing.get(e["id"])
+        assert previous is None or previous==e,"Published thermal identity cannot change"
         xy,tri,grp,T,q=fields
         # Regenerate images from the replayed field; never trust the uploaded PNG.
-        tf.render(xy,tri,grp,T,r["history"][-1]["regions"],target)
-        (target/"REPORT.md").write_text(report(r,provenance),encoding="utf-8")
-        gs.dump(target/"result.json",{"schema":PUBLICATION_SCHEMA,"provenance":provenance,"result":r})
-        pending.append(e)
+        with tempfile.TemporaryDirectory(prefix="ipb-publish-thermal-") as temporary:
+            target=Path(temporary)
+            tf.render(xy,tri,grp,T,r["history"][-1]["regions"],target)
+            payload={p.name:p.read_bytes() for p in target.iterdir() if p.is_file()}
+        payload["REPORT.md"]=report(r,provenance).encode("utf-8")
+        payload["result.json"]=encoded_json({"schema":PUBLICATION_SCHEMA,"provenance":provenance,"result":r})
+        check_immutable(out/e["id"],payload)
+        pending.append((e,payload))
         del fields,xy,tri,grp,T,q
-    existing.update({e["id"]:e for e in pending})
-    entries=sorted(existing.values(),key=lambda e:(-e["run_id"],e["case"]))
-    gs.dump(index,{"schema":INDEX_SCHEMA,"entries":entries})
+    for e,payload in pending:write_immutable(out/e["id"],payload)
+    existing.update({e["id"]:e for e,payload in pending})
+    entries=sorted(existing.values(),key=aa.newest_first)
+    atomic_json(index,{"schema":INDEX_SCHEMA,"entries":entries})
     print(f"Verified {len(pending)} result(s) from run {rid}; {len(entries)} total archived.",flush=True)
 
 if __name__=="__main__":

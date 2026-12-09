@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       resume_run_id:
-        description: "Optional previous run ID with reusable case artifacts (blank = clean run)"
+        description: "Optional successful complete source run (blank = clean run)"
         required: false
         type: string
         default: ""
@@ -14,20 +14,40 @@ on:
       - 'femm/external_field_study.py'
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: ipb-external-field-study
   cancel-in-progress: false
 jobs:
   preflight:
     runs-on: ubuntu-24.04
+    outputs:
+      ready: ${{ !inputs.resume_run_id || steps.resume.outputs.ready == 'true' }}
+      resume_run: ${{ steps.resume.outputs.run_id }}
+      resume_attempt: ${{ steps.resume.outputs.run_attempt }}
+    env:
+      RESUME_RUN_ID: ${{ inputs.resume_run_id || '' }}
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
       - name: Verify experiment construction
         run: python -m unittest discover -s tests -p 'test_external_field_study.py' -v
+      - name: Pin one optional resume attempt for all four matrix jobs
+        if: env.RESUME_RUN_ID != ''
+        id: resume
+        run: python femm/study_publication.py pin --route external-resume --repo "$GITHUB_REPOSITORY" --workspace "$RUNNER_TEMP/resume-pin" --source-run "$RESUME_RUN_ID"
+      - uses: actions/upload-artifact@v4
+        if: steps.resume.outputs.ready == 'true'
+        with:
+          name: resume-source-selection-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/resume-pin/
+          retention-days: 30
   solve:
     needs: preflight
+    if: needs.preflight.outputs.ready == 'true'
     env:
-      RESUME_RUN_ID: ${{ github.event_name == 'push' && '47115651386' || inputs.resume_run_id || '' }}
+      RESUME_RUN_ID: ${{ needs.preflight.outputs.resume_run }}
+      RESUME_ATTEMPT: ${{ needs.preflight.outputs.resume_attempt }}
       GH_TOKEN: ${{ github.token }}
     runs-on: windows-latest
     timeout-minutes: 230
@@ -51,10 +71,14 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           if ($env:RESUME_RUN_ID -notmatch '^\d+$') { throw "Invalid resume run ID" }
-          gh run download "$env:RESUME_RUN_ID" --repo "$env:GITHUB_REPOSITORY" --name "external-${{ matrix.layout }}-${{ matrix.mode }}" --dir previous_cases
-          if ($LASTEXITCODE -ne 0) { throw "Cannot retrieve previous case artifacts" }
-          python femm/resume_external_field.py --previous previous_cases --target external_out --run-id "$env:RESUME_RUN_ID"
+          python femm/study_publication.py fetch --route external-resume --repo "$env:GITHUB_REPOSITORY" --workspace "$env:RUNNER_TEMP/resume-source" --source-run "$env:RESUME_RUN_ID" --source-attempt "$env:RESUME_ATTEMPT" --case "${{ matrix.layout }}-${{ matrix.mode }}"
+          if ($LASTEXITCODE -ne 0) { throw "Cannot retrieve complete previous attempt" }
+          python femm/study_publication.py check-current --repo "$env:GITHUB_REPOSITORY" --workspace "$env:RUNNER_TEMP/resume-source"
+          if ($LASTEXITCODE -ne 0) { throw "Resume source attempt is no longer current" }
+          python femm/resume_external_field.py --previous "$env:RUNNER_TEMP/resume-source/external-resume/source/external-${{ matrix.layout }}-${{ matrix.mode }}" --target external_out --run-id "$env:RESUME_RUN_ID" --run "$env:RUNNER_TEMP/resume-source/external-resume/run-meta.json" --repo "$env:GITHUB_REPOSITORY"
           if ($LASTEXITCODE -ne 0) { throw "Previous artifact validation failed" }
+          Copy-Item "$env:RUNNER_TEMP/resume-source/external-resume/run-meta.json" external_out/resume-run-meta.json
+          Copy-Item "$env:RUNNER_TEMP/resume-source/external-resume/artifact-selection.json" external_out/resume-artifact-selection.json
       - name: Install official FEMM 4.2
         shell: pwsh
         run: |
@@ -98,7 +122,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: external-${{ matrix.layout }}-${{ matrix.mode }}
+          name: external-${{ matrix.layout }}-${{ matrix.mode }}-${{ github.run_attempt }}
           path: |
             external_out/**
             !external_out/**/*.ans
@@ -116,7 +140,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          pattern: external-*
+          pattern: external-*-${{ github.run_attempt }}
           path: _external_study
       - name: Verify 24 cases and report independent increments
         run: |
@@ -124,6 +148,6 @@ jobs:
           cat external-field-report/REPORT.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: ipb-external-field-report
+          name: ipb-external-field-report-${{ github.run_attempt }}
           path: external-field-report/
           retention-days: 30

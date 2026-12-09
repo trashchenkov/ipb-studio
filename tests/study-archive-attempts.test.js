@@ -1,0 +1,42 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const archive=require('../study_archive_ui.js'),force=require('../force_ui.js'),distributed=require('../distributed_thermal_ui.js');
+const read=path=>JSON.parse(fs.readFileSync(path,'utf8'));
+function source(run,attempt){return {run_id:run,run_attempt:attempt,workflow_run_attempt:attempt,source_commit_sha:'a'.repeat(40),source_provenance_version:2,created_at:'2026-12-09T03:04:05Z',run_url:`https://github.com/trashchenkov/ipb-studio/actions/runs/${run}/attempts/${attempt}`};}
+function summary(run,attempt){const id=`run-${run}/attempt-${attempt}`;return {...source(run,attempt),id,path:id+'/result.json',assets_path:id+'/',report_path:id+'/REPORT.md'};}
+
+test('study index preserves legacy links and binds new data, dates and URLs to one attempt',()=>{
+ const legacy=read('studies/shell-connections/index.json');assert.equal(archive.summary(legacy),legacy);assert.equal(archive.attempt(legacy),null);
+ const a=summary(123,1),b=summary(123,2),p={...source(123,2),workflow_run_id:123};
+ assert.equal(archive.summary(b),b);assert.equal(archive.matches(b,p),p);
+ for(const mutation of [{path:a.path},{run_attempt:1},{run_url:a.run_url},{report_path:a.report_path},{created_at:null}])assert.throws(()=>archive.summary({...b,...mutation}));
+ for(const mutation of [{workflow_run_attempt:1},{run_url:a.run_url},{created_at:'2026-12-08T00:00:00Z'}])assert.throws(()=>archive.matches(b,{...p,...mutation}));
+ assert.equal(archive.report(legacy),`run-${legacy.run_id}.md`);assert.equal(archive.assets(b),'run-123/attempt-2/');
+});
+
+test('force catalogue keeps all source attempts selectable without old entries replacing current',()=>{
+ const old=read('studies/forces/index.json').runs.find(r=>r.kind==='nominal');
+ const a={...old,...source(old.run_id,1),id:`run-${old.run_id}/attempt-1`,assets_path:`run-${old.run_id}/attempt-1/`};
+ const b={...a,...source(old.run_id,2),id:`run-${old.run_id}/attempt-2`,assets_path:`run-${old.run_id}/attempt-2/`};
+ const runs=force.normalizeIndex({schema:'ipb-force-index-v2',runs:[old,a,b]});
+ assert.deepEqual(runs.map(r=>archive.attempt(r)),[2,1,null]);assert.equal(runs[0].selection,'nominal');
+ assert.equal(new Set(runs.map(r=>r.selection)).size,3);
+ assert.throws(()=>force.normalizeIndex({schema:'ipb-force-index-v2',runs:[a,{...b,assets_path:a.assets_path}]}));
+});
+
+test('actual distributed result validates at exact attempt paths and restore uses the same entry',async()=>{
+ const legacy=read('studies/distributed-thermal/index.json').entries[0],original=read('studies/distributed-thermal/'+legacy.path);
+ const id=`run-${legacy.run_id}/attempt-2/${legacy.case}`,entry={...legacy,...source(legacy.run_id,2),source_commit_sha:legacy.source_commit_sha,id,path:id+'/result.json'};
+ const publication={...original,provenance:{...original.provenance,...entry,workflow_run_id:entry.run_id}};
+ assert.equal(distributed.validateIndex({schema:'ipb-distributed-thermal-index-v1',entries:[entry,legacy]}).entries.length,2);
+ assert.equal(distributed.validatePublication(publication,entry),publication);
+ assert.throws(()=>distributed.validatePublication({...publication,provenance:{...publication.provenance,run_url:original.provenance.run_url}},entry));
+ const html=fs.readFileSync('index.html','utf8'),start=html.indexOf('async function restoreFromArchive(){'),end=html.indexOf('function unifiedKind()',start),status={textContent:''},requests=[],fetched=[];
+ const body=new TextEncoder().encode(JSON.stringify(publication));
+ const context=vm.createContext({window:{location:{search:'?restore='+encodeURIComponent('thermal:'+id)}},URLSearchParams,TextDecoder,
+  show(){},canonical:x=>x,same:(a,b)=>JSON.stringify(a)===JSON.stringify(b),job:()=>({}),readDistributedSettings:()=>({}),$:key=>key==='restoreCalculationStatus'?status:{value:''},
+  restoreCalculationRequest:request=>requests.push(request),fetch:async url=>{fetched.push(url);return url.endsWith('index.json')?{ok:true,json:async()=>({schema:'ipb-distributed-thermal-index-v1',entries:[entry]})}:{ok:true,arrayBuffer:async()=>body.buffer};}});
+ vm.runInContext(html.slice(start,end),context);await context.restoreFromArchive();
+ assert.equal(requests.length,1,status.textContent);assert.deepEqual(JSON.parse(JSON.stringify(requests[0])),original.result.requested_job);
+ assert(fetched.includes('./studies/distributed-thermal/'+entry.path));
+ entry.run_attempt=1;await context.restoreFromArchive();assert.equal(requests.length,1);assert.match(status.textContent,/Неверное происхождение/);
+});

@@ -15,9 +15,14 @@ from report_network_pdf import scheme
 from report_determinism import DeterministicCanvas
 import thermal_field_study as tf
 import geometry_study as gs
+from source_provenance import exact_provenance, parse_source_url, source_created_at, source_url
 
-def report_identity(meta):
-    """Require explicit, non-interchangeable local and workflow provenance."""
+def report_identity(meta, *, rendering=False):
+    """Validate workflow origin; preserve legacy links only when checking old PDFs.
+
+    New rendering always links the known source attempt. Version 2 metadata
+    also requires that exact URL in the archive and its API creation time.
+    """
     if meta.get("local") is True:
         ident=meta.get("local_id")
         p.require(isinstance(ident,str) and re.fullmatch(r"local-[0-9a-f]{16}",ident),
@@ -32,10 +37,14 @@ def report_identity(meta):
     p.require(isinstance(source,str) and re.fullmatch(r"[0-9a-f]{40}",source),
               "Missing publication source commit")
     url=meta.get("source_run_url")
-    pattern=r"https://github\.com/[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*/actions/runs/"+str(run)
-    p.require(isinstance(url,str) and re.fullmatch(pattern,url),
-              "Publication URL does not identify its source run")
-    return f"run-{run}/attempt-{attempt}",url
+    repo,url_run,url_attempt=parse_source_url(url)
+    p.require(url_run==run and (url_attempt is None or url_attempt==attempt),
+              "Publication URL does not identify its source run and attempt")
+    precise=source_url(meta,repo=repo)
+    if exact_provenance(meta):
+        p.require(url==precise,"Publication URL must identify the exact source attempt")
+        source_created_at(meta)
+    return f"run-{run}/attempt-{attempt}",precise if rendering else url
 
 def convergence(history):
     has_return="return_thermal" in history[-1]["sections"][0]
@@ -78,7 +87,7 @@ def return_images(field,stats,out):
     fig.savefig(out/"return-temperature.png",dpi=155);plt.close(fig)
 
 def render(meta,result,source,relative,out,sha,payload,images):
-    ident,run_url=report_identity(meta);local=run_url is None
+    ident,run_url=report_identity(meta,rendering=True);local=run_url is None
     p.fonts();S=p.styles();n=p.num;story=[]
     request=result["requested_job"];net=request["network"];j=net["electromagnetic_job"];g=j["geometry"];d=p.geometry_data(g)
     L,R=net["lengths_m"],net["links_microohm"];history=result["history"];h=history[-1];sections=h["sections"];c=h["checks"]

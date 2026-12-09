@@ -33,6 +33,7 @@ def render_samples(destination):
     import report_shell_network_thermal as thermal_pdf
     import publish_network as networks
     import publish_shell_network_thermal as thermals
+    from source_provenance import source_url
 
     inputs = destination / "inputs"
     outputs = destination / "pdf"
@@ -103,7 +104,8 @@ def render_samples(destination):
     hashes = dict(request_sha256=p.digest(folder / "request.json"),
                   result_sha256=p.digest(source), source_commit_sha=entry["source_commit_sha"])
     public = dict(local=False, run_id=entry["run_id"], run_attempt=entry["run_attempt"],
-                  source_run_url=p.REPO + "/actions/runs/" + str(entry["run_id"]), **hashes)
+                  source_run_url=source_url(entry,repo="trashchenkov/ipb-studio"),
+                  source_provenance_version=2,created_at=entry["created_at"],**hashes)
     local = dict(local=True, local_id="local-" + hashes["request_sha256"][:16], **hashes)
     for name, meta in (("thermal-public", public), ("thermal-local", local)):
         images = destination / (name + "-images")
@@ -199,7 +201,9 @@ class PDFDeterminismTests(unittest.TestCase):
                     attempt = provenance.get("workflow_run_attempt", provenance.get("run_attempt"))
                     self.assertIn("Попыткаисходногозапуска" + str(attempt), compact)
                     links = [link.get("uri") for page in document for link in page.get_links()]
-                    self.assertIn(f"https://github.com/trashchenkov/ipb-studio/actions/runs/{sample['run_id']}/attempts/{attempt}", links)
+                    cloud_links=[url for url in links if url and "/actions/runs/" in url]
+                    self.assertTrue(cloud_links)
+                    self.assertEqual(set(cloud_links),{f"https://github.com/trashchenkov/ipb-studio/actions/runs/{sample['run_id']}/attempts/{attempt}"})
                 if name == "legacy-femm":
                     self.assertNotIn("Попытка исходного запуска", text)
                     self.assertIn("не записан в архиве", text)

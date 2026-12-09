@@ -11,3 +11,15 @@ node_modules/
 /verified/
 /calculation/
 /cases/
+/reports/
+/previews/
+/browser/
+/browser-archive/
+/historical-replay/
+/report-previews/
+
+# Workflow selection evidence generated beside those temporary workspaces.
+/run-meta.json
+/source-meta.json
+/source-artifacts.json
+/artifact-selection.json

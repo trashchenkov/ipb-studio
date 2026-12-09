@@ -6,13 +6,22 @@ on:
   workflow_dispatch:
     inputs:
       run_id:
-        description: "Completed segmented return study run"
-        required: true
+        description: "Successful source run; empty selects the latest complete current attempt"
+        required: false
         type: string
-        default: "47344041985"
+        default: ''
   push:
     branches: [main]
     paths:
+      - 'femm/source_provenance.py'
+      - 'femm/study_archive.py'
+      - 'femm/archive_attempts.py'
+      - 'study_archive_ui.js'
+      - 'tests/test_study_publication.py'
+      - 'tests/test_study_attempt_archives.py'
+      - 'femm/workflow_artifacts.py'
+      - 'femm/study_publication.py'
+      - '.github/workflows/publish-study-archive.yml'
       - '.github/workflows/publish-segmented-return-study.yml'
       - 'femm/publish_segmented_return_study.py'
       - 'segmented-return.html'
@@ -27,61 +36,7 @@ concurrency:
 jobs:
   publish:
     if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 18
-    env:
-      GH_TOKEN: ${{ github.token }}
-      RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id || '47344041985' }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Check actual FEMM run
-        id: ready
-        run: |
-          set -euo pipefail
-          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" > run-meta.json
-          python - <<'PY'
-          import json,os
-          r=json.load(open('run-meta.json'))
-          assert r['name']=='IPB segmented metallic return study'
-          assert r['head_branch']=='main' and r['head_repository']['full_name']==os.environ['GITHUB_REPOSITORY']
-          ready=r['status']=='completed' and r['conclusion']=='success'
-          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('ready='+str(ready).lower()+'\n')
-          PY
-      - name: Archive direct FEMM checks
-        if: steps.ready.outputs.ready == 'true'
-        run: |
-          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name segmented-return-report --dir _report
-          python femm/publish_segmented_return_study.py --run run-meta.json --source _report --out studies/segmented-return --repo "$GITHUB_REPOSITORY"
-      - name: Check segmented-return network and verified FEMM response in Chromium
-        run: |
-          npm install --no-save playwright@1.56.1
-          npx playwright install --with-deps chromium
-          node tests/browser-segmented-return.cjs segmented-browser
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: verified-metallic-segmented-browser
-          path: segmented-browser/
-          if-no-files-found: ignore
-      - name: Publish verified data
-        if: steps.ready.outputs.ready == 'true'
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add studies/segmented-return/
-          if git diff --cached --quiet; then exit 0; fi
-          git commit -m "Publish verified segmented return study $RUN_ID"
-          for attempt in 1 2 3 4; do
-            git fetch origin main
-            git rebase origin/main
-            if git push origin HEAD:main; then exit 0; fi
-            sleep 2
-          done
-          exit 1
+    uses: ./.github/workflows/publish-study-archive.yml
+    with:
+      route: segmented-return
+      source_run: ${{ inputs.run_id || '' }}

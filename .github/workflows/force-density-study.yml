@@ -65,7 +65,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: force-raw-${{ matrix.shape }}-${{ matrix.layout }}-${{ matrix.mode }}-h${{ matrix.mesh }}
+          name: force-raw-${{ matrix.shape }}-${{ matrix.layout }}-${{ matrix.mode }}-h${{ matrix.mesh }}-${{ github.run_attempt }}
           path: |
             out/**
             !out/**/*.ans
@@ -94,7 +94,7 @@ jobs:
           python-version: '3.12'
       - uses: actions/download-artifact@v4
         with:
-          name: force-raw-${{ matrix.shape }}-${{ matrix.layout }}-${{ matrix.mode }}-h${{ matrix.mesh }}
+          name: force-raw-${{ matrix.shape }}-${{ matrix.layout }}-${{ matrix.mode }}-h${{ matrix.mesh }}-${{ github.run_attempt }}
           path: raw
       - name: Install plotting dependencies
         run: python -m pip install 'matplotlib==3.10.7' 'numpy==2.2.6'
@@ -106,7 +106,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: force-report-${{ matrix.shape }}-${{ matrix.layout }}-${{ matrix.mode }}-h${{ matrix.mesh }}
+          name: force-report-${{ matrix.shape }}-${{ matrix.layout }}-${{ matrix.mode }}-h${{ matrix.mesh }}-${{ github.run_attempt }}
           path: report/
           if-no-files-found: ignore
           retention-days: 30

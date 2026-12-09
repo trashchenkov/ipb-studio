@@ -702,7 +702,7 @@ async function restoreFromArchive(){
   const index=await i.json(),entry=index.entries?.find(e=>e.id===id);
   if(index.schema!==(iscoupled?'ipb-shell-network-thermal-index-v1':isnet?'ipb-network-index-v1':'ipb-distributed-thermal-index-v1')||!entry||entry.path!==id+'/result.json')throw Error('Запись не найдена в индексе');
   const attempts=['run_attempt','workflow_run_attempt'].filter(k=>Object.hasOwn(entry,k)).map(k=>entry[k]);
-  if(!attempts.every(a=>Number.isSafeInteger(a)&&a>0&&a===attempts[0])||!Number.isSafeInteger(entry.run_id)||entry.run_id<=0||typeof entry.case!=='string'||!/^[a-z0-9-]{1,80}$/.test(entry.case)||!(id==='run-'+entry.run_id+'/'+entry.case||(isnet||iscoupled)&&attempts.length&&id==='run-'+entry.run_id+'/attempt-'+attempts[0]+'/'+entry.case))throw Error('Неверное происхождение записи архива');
+  if(!attempts.every(a=>Number.isSafeInteger(a)&&a>0&&a===attempts[0])||!Number.isSafeInteger(entry.run_id)||entry.run_id<=0||typeof entry.case!=='string'||!/^[a-z0-9-]{1,80}$/.test(entry.case)||!(id==='run-'+entry.run_id+'/'+entry.case||attempts.length&&id==='run-'+entry.run_id+'/attempt-'+attempts[0]+'/'+entry.case))throw Error('Неверное происхождение записи архива');
   const r=await fetch(root+entry.path,{cache:'no-cache'});if(!r.ok)throw Error('Исходные данные недоступны');
   const bytes=await r.arrayBuffer();
   if(isnet||iscoupled){

@@ -15,6 +15,7 @@ import ipb_cli as cli
 import geometry_study as gs
 import shell_network_thermal as nt
 import return_network_thermal as rt
+from source_provenance import SOURCE_PROVENANCE_VERSION, exact_provenance, parse_source_url, source_created_at, source_url
 
 INDEX="ipb-shell-network-thermal-index-v1"
 KIND="femm_shell_network_thermal"
@@ -35,6 +36,11 @@ def entry_valid(e):
     aa.validate_entry_identity(e)
     assert e["status"]=="validated" and e["kind"] in KINDS and SHA.fullmatch(e["source_commit_sha"])
     assert isinstance(e["created_at"],str) and e["created_at"]
+    if exact_provenance(e):
+        aa.source_attempt(e,required=True)
+        source_created_at(e)
+        repo,_,_=parse_source_url(e.get("source_run_url"))
+        assert e["source_run_url"]==source_url(e,repo=repo),"Archive source attempt URL mismatch"
     n=e["section_count"];files=e["files_sha256"]
     assert isinstance(files,dict) and set(files)==expected_files(n,e["kind"])
     assert all(isinstance(v,str) and SHA256.fullmatch(v) for v in files.values())
@@ -121,6 +127,8 @@ def build_case(run,name,calc,stage):
     assert re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",repo)
     assert run["status"]=="completed" and run["conclusion"]=="success" and SHA.fullmatch(run["head_sha"])
     assert run["head_branch"]=="main"
+    created_at=source_created_at(run);run_url=source_url(run)
+    generator=cli.source_version()
     calc=calc.resolve();v=cli.verify(calc)
     kind=v["kind"];assert kind in KINDS
     ret=kind==RETURN_KIND
@@ -136,10 +144,10 @@ def build_case(run,name,calc,stage):
     report_id=f"run-{rid}/attempt-{attempt}"
     payload=calc/"payload";h=r["history"][-1]
     meta=dict(local=False,run_id=rid,run_attempt=attempt,
-              source_run_url=f"https://github.com/{repo}/actions/runs/{rid}",
+              source_run_url=run_url,created_at=created_at,source_provenance_version=SOURCE_PROVENANCE_VERSION,
               request_sha256=request_sha,result_sha256=result_sha,source_commit_sha=run["head_sha"])
     with tempfile.TemporaryDirectory() as d:
-        render(meta,r,source,v["result_path"],dest/"report.pdf",cli.source_version()["repository_commit_sha"],payload,Path(d))
+        render(meta,r,source,v["result_path"],dest/"report.pdf",generator["repository_commit_sha"],payload,Path(d))
         rl.check_pdf(dest/"report.pdf",request_sha,result_sha,report_id,kind,publication=meta)
         # Renderer regenerates the PNGs from the verified NPZ, not uploaded PNGs.
         for k,s in enumerate(h["sections"],1):
@@ -156,7 +164,8 @@ def build_case(run,name,calc,stage):
                 shutil.copyfile(Path(d)/f"{k:03d}"/image,folder/image)
     assert cli.digest(dest/"request.json")==request_sha and cli.digest(dest/"result.json")==result_sha
     e=dict(id=ident,path=ident+"/result.json",run_id=rid,run_attempt=attempt,workflow_run_attempt=attempt,case=name,kind=kind,status="validated",
-           source_commit_sha=run["head_sha"],created_at=run["created_at"],**metrics(r))
+           source_commit_sha=run["head_sha"],created_at=created_at,source_run_url=run_url,
+           source_provenance_version=SOURCE_PROVENANCE_VERSION,**metrics(r))
     e["files_sha256"]={rel:cli.digest(dest/rel) for rel in sorted(expected_files(e["section_count"],kind))}
     read_publication(stage,e)
     return e

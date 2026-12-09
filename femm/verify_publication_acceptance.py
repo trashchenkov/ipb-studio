@@ -20,6 +20,7 @@ import publish_shell_network_thermal as archive
 import report_local
 import unified_workflow as unified
 import workflow_artifacts as artifacts
+from source_provenance import SOURCE_PROVENANCE_VERSION, exact_provenance, source_created_at, source_url
 
 SCHEMA = "ipb-publication-acceptance-v1"
 
@@ -169,10 +170,22 @@ def verify(run, repo, request_file, bundle, proof, archive_root, *, case="user",
     assert entry["files_sha256"]["request.json"] == verified["request_sha256"]
     assert entry["files_sha256"]["result.json"] == verified["result_sha256"], "Public result differs from replayed result"
     raw_files = check_raw_fields(bundle, folder, entry, result)
-    source_url = f"https://github.com/{repo}/actions/runs/{run['id']}"
+    run_url = source_url(run,repo=repo)
+    precise_origin = exact_provenance(entry)
+    # Attempt-qualified archives existed before PDFs acquired exact attempt
+    # links. Only the explicit provenance version can require the new contract;
+    # validating an older immutable PDF must never rewrite it.
+    legacy_url = source_url(run["id"],repo=repo)
+    pdf_url = entry.get("source_run_url", legacy_url)
+    assert pdf_url in (run_url,legacy_url),"Archive source URL mismatch"
+    if precise_origin:
+        assert pdf_url == run_url,"Archive source URL mismatch"
+        assert source_created_at(entry) == source_created_at(run),"Archive source creation timestamp mismatch"
     publication = dict(local=False, run_id=run["id"], run_attempt=run["run_attempt"],
-                       source_commit_sha=run["head_sha"], source_run_url=source_url,
+                       source_commit_sha=run["head_sha"], source_run_url=pdf_url,
                        request_sha256=verified["request_sha256"], result_sha256=verified["result_sha256"])
+    if precise_origin:
+        publication.update(source_provenance_version=SOURCE_PROVENANCE_VERSION,created_at=entry["created_at"])
     pages = report_local.check_pdf(folder / "report.pdf", verified["request_sha256"], verified["result_sha256"],
                                    f"run-{run['id']}/attempt-{run['run_attempt']}", kind, publication=publication)
     proof_record = cli.gs.read(proof / "verification.json")
@@ -202,15 +215,18 @@ def verify(run, repo, request_file, bundle, proof, archive_root, *, case="user",
                    input_artifact=input_bundle is not None, artifact_zip_integrity=checked_artifacts is not None,
                    restored_json=restored is not None, clipboard_json=clipboard is not None,
                    downloaded_files=downloads is not None, live_browser_interactions=False),
-        source_run={key: run[key] for key in ("id", "run_attempt", "event", "head_branch", "head_sha", "status", "conclusion")},
-        source_run_url=source_url, publish_result=True,
+        source_run={key: run[key] for key in ("id", "run_attempt", "event", "head_branch", "head_sha", "status", "conclusion", "created_at") if key in run},
+        source_run_url=run_url, publish_result=True,
         request=dict(**request_record, exact_bytes_preserved=True, locations=["submitted", *request_locations]),
         result=dict(sha256=verified["result_sha256"], full_raw_replay=True),
         archive=dict(id=entry["id"], path=entry["path"], run_attempt=aa.source_attempt(entry, required=True),
                      attempt_qualified_path=qualified, source_commit_sha=entry["source_commit_sha"],
                      section_count=entry["section_count"], files=archive_before, raw_file_sources=raw_files),
-        public_pdf=dict(**file_record(folder / "report.pdf"), pages=pages, source_run_url=source_url,
-                        run_attempt=run["run_attempt"], source_commit_sha=run["head_sha"]),
+        public_pdf=dict(**file_record(folder / "report.pdf"), pages=pages, source_run_url=pdf_url,
+                        run_attempt=run["run_attempt"], source_commit_sha=run["head_sha"],
+                        source_provenance_version=entry.get("source_provenance_version"),
+                        source_created_at=entry["created_at"] if precise_origin else None,
+                        legacy_provenance=not precise_origin),
         verified_artifact_pdf=dict(**file_record(proof / "report.pdf"), pages=proof_record["report_pages"]),
         artifact_zips=checked_artifacts, browser_captures=captures,
         unchanged_evidence={name: tree_record(files) for name, files in snapshots.items()},

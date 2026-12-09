@@ -132,8 +132,13 @@ def loss_change(previous,rows):
 def converged(record):
     return record["temperature_residual_K"]<=SETTINGS["temperature_tolerance_K"] and record["loss_relative_change"] is not None and record["loss_relative_change"]<=SETTINGS["loss_relative_tolerance"] and record["gap_k_relative_residual"]<=.002
 
-def couple(root,initial,shape,mode,cooling,femm_exe):
+def couple(root,initial,shape,mode,cooling,femm_exe,source_metadata=None,repo=None):
     import numpy as np
+    initial_provenance=None
+    if source_metadata is not None:
+        from study_publication import upstream_provenance
+        assert repo, "Explicit upstream metadata requires its repository"
+        initial_provenance=upstream_provenance(gs.read(source_metadata),repo,"thermal-raw")
     assert (shape,mode,cooling) in CASES and not root.exists(),"Use a fresh output directory"
     root.mkdir(parents=True);history=[];used=initial_temperatures();previous=None
     source=load_source();base_case=next(c for c in source["cases"] if c["case"]==tf.key(shape,mode,H))
@@ -168,6 +173,8 @@ def couple(root,initial,shape,mode,cooling,femm_exe):
                 "surface radiosity uses one surface-mean temperature per profile and inner shell, uniform group flux",
                 "Agrawal convective correlation applied to circular reference; equivalent conductivity in gaps is not CFD",
                 "constant outside h and emissivity; no axial, support, solar or interphase thermal coupling"]}
+            if initial_provenance is not None:
+                result.update(initial_source_provenance=initial_provenance,initial_source_result=gs.read(initial/"ipb_result.json"))
             gs.dump(out/"result.json",result)
             lines=["# Coupled thermal field",f"Case {result['case']}; {n} iterations; fixed current 20 kA RMS.","",
                   "| Iteration | Total loss W/m | Max mean temperature residual K | Relative loss change |","|---:|---:|---:|---:|"]
@@ -182,6 +189,12 @@ def verify_result(r):
     assert r["schema"]=="ipb-coupled-thermal-field-v1" and r["converged"] is True and r["settings"]==SETTINGS
     assert (r["shape"],r["mode"],r["cooling"]) in CASES and r["case"]==key(r["shape"],r["mode"],r["cooling"])
     assert r["base_run_id"]==BASE_RUN and r["base_commit_sha"]==BASE_SHA
+    if "initial_source_provenance" in r:
+        from study_publication import check_upstream
+        p=r["initial_source_provenance"]
+        check_upstream(dict(source_provenance=p,source_run_id=p["workflow_run_id"],
+                            source_run_attempt=p["workflow_run_attempt"],source_commit_sha=p["source_commit_sha"]),"thermal-raw")
+        assert r["initial_source_result"]["job"]==job_for(r["shape"],r["mode"])
     hist=r["history"];assert 2<=len(hist)<=SETTINGS["max_iterations"]
     used=initial_temperatures();previous=None
     for n,a in enumerate(hist,1):
@@ -225,6 +238,7 @@ if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("task",choices=("couple","summarize"))
     p.add_argument("--root",type=Path,required=True);p.add_argument("--initial",type=Path);p.add_argument("--out",type=Path)
     p.add_argument("--shape",choices=("circular","four_angles"));p.add_argument("--mode",choices=("bonded","isolated"));p.add_argument("--cooling",choices=("fixed","surface"));p.add_argument("--femm-exe")
+    p.add_argument("--source-run-metadata",type=Path);p.add_argument("--repo")
     a=p.parse_args()
-    if a.task=="couple":couple(a.root,a.initial,a.shape,a.mode,a.cooling,a.femm_exe)
+    if a.task=="couple":couple(a.root,a.initial,a.shape,a.mode,a.cooling,a.femm_exe,a.source_run_metadata,a.repo)
     else:summarize(a.root,a.out)

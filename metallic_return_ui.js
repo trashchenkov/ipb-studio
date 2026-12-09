@@ -1,6 +1,7 @@
 /* Explicit metallic return, verified FEMM basis only. No conductive earth. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;root.IPBMetallicReturn=api;})(globalThis,function(){
 'use strict';
+const Archive=globalThis.IPBStudyArchive||(typeof require==='function'?require('./study_archive_ui.js'):null);
 const CASES={one_point:{shell_links_microohm:[[10,1000,10],[10,10,10]],return_links_microohm:[0,null]},two_point_ideal:{shell_links_microohm:[[0,0,0],[0,0,0]],return_links_microohm:[0,0]},two_point_equal:{shell_links_microohm:[[10,10,10],[10,10,10]],return_links_microohm:[10,10]},two_point_defect:{shell_links_microohm:[[10,1000,10],[10,10,10]],return_links_microohm:[10,10]},two_point_resistive:{shell_links_microohm:[[10,1000,10],[10,10,10]],return_links_microohm:[1000,1000]}};
 const LABELS={one_point:'Одноточечная, дефект B',two_point_ideal:'Двухточечная, идеальная',two_point_equal:'Двухточечная, равные связи',two_point_defect:'Двухточечная, дефект B',two_point_resistive:'Двухточечная, сопротивления G'};
 const NAMES=['zero','a','b','c'],finite=x=>typeof x==='number'&&Number.isFinite(x),ok=(v,m)=>{if(!v)throw Error(m);};
@@ -99,8 +100,8 @@ function field(doc,svg,series){
 }
 async function mount(doc,fetcher=fetch){
  const $=id=>doc.getElementById(id),prefix='./studies/metallic-return/',get=async url=>{const r=await fetcher(url,{cache:'no-store'});ok(r.ok,'нет опубликованного архива');return r.json();};
- const ix=await get(prefix+'index.json');ok(ix.schema==='ipb-metallic-return-index-v1'&&Number.isSafeInteger(ix.run_id)&&ix.path==='run-'+ix.run_id+'.json'&&/^[0-9a-f]{40}$/.test(ix.source_commit_sha),'Неверный каталог');
- const s=validate(await get(prefix+ix.path));ok(s.provenance?.workflow_run_id===ix.run_id&&s.provenance?.source_commit_sha===ix.source_commit_sha,'Несовпадение происхождения');
+ const ix=await get(prefix+'index.json');ok(ix.schema==='ipb-metallic-return-index-v1'&&Number.isSafeInteger(ix.run_id)&&Archive.summary(ix)&&/^[0-9a-f]{40}$/.test(ix.source_commit_sha),'Неверный каталог');
+ const s=validate(await get(prefix+ix.path));ok(Archive.matches(ix,s.provenance),'Несовпадение происхождения');
  const model=s.model,maxB=(p,k=0)=>Math.max(...p.external_samples_mT.slice(24*k,24*(k+1)))*1000;cross(doc,$('returnSection'),model.basis_records.zero.job);
  const read=()=>({L:Number($('returnLength').value||NaN),links:[0,1].map(k=>[0,1,2].map(i=>Number($('returnR'+k+'_'+i).value||NaN))),ground:[0,1].map(k=>$('returnClosed'+k).checked?Number($('returnR'+k+'_3').value||NaN):null)});
  function render(){
@@ -120,7 +121,7 @@ async function mount(doc,fetcher=fetch){
  $('returnRadius').onchange=render;
  table(doc,$('returnDirect'),['Постановка','|IG|, А','B 3 м, мкТл','Потери шины, Вт/м','Потери связей, кВт'],s.cases.map(a=>[LABELS[a.case],fmt(mag(a.actual.currents_rms_A[3])),fmt(maxB(a.actual)),fmt(a.actual.losses_W_per_m.return),fmt(a.link_loss_W/1000)]));
  table(doc,$('returnChecks'),['Показатель','Значение'],[['Невязка взаимности, %',fmt(100*model.reciprocity_residual,9)],['Эталон общей цепи четырёх ветвей, %',fmt(100*model.ideal_current_relative_error,9)],['Эталон разомкнутой G, %',fmt(100*model.floating_current_relative_error,9)],['Макс. невязка поля / максимум, %',fmt(100*Math.max(...s.cases.map(a=>a.field_error_over_peak)),9)],['Макс. невязка потерь, %',fmt(100*Math.max(...s.cases.map(a=>a.section_loss_error)),9)],['Макс. невязка контуров, %',fmt(100*Math.max(...s.cases.map(a=>a.loop_residual_relative)),9)]]);
- $('returnRun').href='https://github.com/trashchenkov/ipb-studio/actions/runs/'+ix.run_id;$('returnReport').href=prefix+'run-'+ix.run_id+'.md';
+ $('returnRun').href=Archive.sourceURL(ix);$('returnReport').href=prefix+Archive.report(ix);
  $('returnStatus').textContent='Опубликован проверенный комплексный отклик: 6 базисных и эталонных постановок, 5 независимых прямых расчётов FEMM. Геометрия шины фиксирована.';$('returnContent').hidden=false;set('one_point');return s;
 }
 return {CASES,solve,predict,validate,mount};

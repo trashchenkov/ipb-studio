@@ -58,6 +58,8 @@ def prepare(kind, repo, metadata, source, *, event=None, run_id=None):
     source.parent.mkdir(parents=True, exist_ok=True)
     metadata.parent.mkdir(parents=True, exist_ok=True)
     for run in wa.source_candidates(repo, workflows, event=event, run_id=run_id):
+        if event is None:
+            run = wa.exact_attempt(run, repo)
         wa.check_source(run, repo, workflows)
         try:
             wa.require_current(run, repo)

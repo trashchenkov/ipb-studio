@@ -13,6 +13,12 @@ permissions:
   actions: read
 jobs:
   preflight:
+    outputs:
+      ready: ${{ steps.upstream.outputs.ready }}
+      run_id: ${{ steps.upstream.outputs.run_id }}
+      run_attempt: ${{ steps.upstream.outputs.run_attempt }}
+    env:
+      GH_TOKEN: ${{ github.token }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -23,8 +29,18 @@ jobs:
       - run: |
           python -m unittest discover -s tests -p 'test_thermal_field_study.py' -v
           python -m unittest discover -s tests -p 'test_coupled_thermal_field_study.py' -v
+      - name: Pin one complete thermal-field attempt for every coupled case
+        id: upstream
+        run: python femm/study_publication.py pin --route thermal-raw --repo "$GITHUB_REPOSITORY" --workspace "$RUNNER_TEMP/upstream-pin"
+      - uses: actions/upload-artifact@v4
+        if: steps.upstream.outputs.ready == 'true'
+        with:
+          name: coupled-source-selection-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/upstream-pin/
+          retention-days: 30
   solve:
     needs: preflight
+    if: needs.preflight.outputs.ready == 'true'
     runs-on: windows-latest
     timeout-minutes: 180
     strategy:
@@ -42,6 +58,9 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       OPENBLAS_NUM_THREADS: '2'
       MPLBACKEND: Agg
+      UPSTREAM_RUN: ${{ needs.preflight.outputs.run_id }}
+      UPSTREAM_ATTEMPT: ${{ needs.preflight.outputs.run_attempt }}
+      SOURCE_CASE: ${{ matrix.shape }}-${{ matrix.mode }}-h2
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -51,8 +70,12 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install 'numpy==2.2.6' 'scipy==1.15.3' 'matplotlib==3.10.7'
-      - name: Reuse the first verified magnetic solve
-        run: gh run download 47347137143 --repo "$env:GITHUB_REPOSITORY" --name heat-raw-${{ matrix.shape }}-${{ matrix.mode }}-h2 --dir initial
+      - name: Download the exact pinned initial field and verify its ZIP digest
+        id: upstream
+        shell: pwsh
+        run: |
+          python femm/study_publication.py fetch --route thermal-raw --repo "$env:GITHUB_REPOSITORY" --workspace "$env:RUNNER_TEMP/upstream-source" --source-run "$env:UPSTREAM_RUN" --source-attempt "$env:UPSTREAM_ATTEMPT" --case "$env:SOURCE_CASE"
+          if ($LASTEXITCODE -ne 0) { throw "Initial field selection failed" }
       - name: Install official FEMM 4.2
         shell: pwsh
         run: |
@@ -75,15 +98,23 @@ jobs:
           "FEMM_EXE=$femm" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           Write-Host "Using FEMM: $femm"
       - name: Recompute actual FEMM losses until field temperatures converge
+        if: steps.upstream.outputs.ready == 'true'
+        env:
+          INITIAL_SOURCE: ${{ steps.upstream.outputs.source }}
+          INITIAL_METADATA: ${{ steps.upstream.outputs.metadata }}
         shell: pwsh
         run: |
-          python femm/coupled_thermal_field_study.py couple --root coupled --initial initial --shape ${{ matrix.shape }} --mode ${{ matrix.mode }} --cooling ${{ matrix.cooling }} --femm-exe "$env:FEMM_EXE"
+          python femm/study_publication.py check-current --repo "$env:GITHUB_REPOSITORY" --workspace "$env:RUNNER_TEMP/upstream-source"
+          if ($LASTEXITCODE -ne 0) { throw "Upstream attempt is no longer current" }
+          python femm/coupled_thermal_field_study.py couple --root coupled --initial "$env:INITIAL_SOURCE" --source-run-metadata "$env:INITIAL_METADATA" --repo "$env:GITHUB_REPOSITORY" --shape ${{ matrix.shape }} --mode ${{ matrix.mode }} --cooling ${{ matrix.cooling }} --femm-exe "$env:FEMM_EXE"
           if ($LASTEXITCODE -ne 0) { throw "Coupled thermal field failed" }
+          Copy-Item "$env:INITIAL_METADATA" coupled/final/upstream-run-meta.json
+          Copy-Item (Join-Path (Split-Path "$env:INITIAL_METADATA") "artifact-selection.json") coupled/final/upstream-artifact-selection.json
           Get-Content coupled/final/REPORT.md | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: coupled-heat-raw-${{ matrix.shape }}-${{ matrix.mode }}-${{ matrix.cooling }}
+          name: coupled-heat-raw-${{ matrix.shape }}-${{ matrix.mode }}-${{ matrix.cooling }}-${{ github.run_attempt }}
           path: |
             coupled/**
             !coupled/**/*.ans
@@ -95,7 +126,7 @@ jobs:
           retention-days: 30
       - uses: actions/upload-artifact@v4
         with:
-          name: coupled-heat-final-${{ matrix.shape }}-${{ matrix.mode }}-${{ matrix.cooling }}
+          name: coupled-heat-final-${{ matrix.shape }}-${{ matrix.mode }}-${{ matrix.cooling }}-${{ github.run_attempt }}
           path: coupled/final/
           retention-days: 30
   summarize:
@@ -105,16 +136,16 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          pattern: coupled-heat-final-*
+          pattern: coupled-heat-final-*-${{ github.run_attempt }}
           path: downloads
       - name: Verify all histories and compare heat-transfer models
         run: |
           mkdir -p cases
-          for d in downloads/coupled-heat-final-*; do mv "$d" "cases/${d##*coupled-heat-final-}"; done
+          for d in downloads/coupled-heat-final-*-"$GITHUB_RUN_ATTEMPT"; do case_name="${d##*coupled-heat-final-}"; mv "$d" "cases/${case_name%-$GITHUB_RUN_ATTEMPT}"; done
           python femm/coupled_thermal_field_study.py summarize --root cases --out summary
           cat summary/REPORT.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: coupled-thermal-field-summary
+          name: coupled-thermal-field-summary-${{ github.run_attempt }}
           path: summary/
           retention-days: 30

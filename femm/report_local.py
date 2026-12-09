@@ -13,6 +13,7 @@ import tempfile
 from pathlib import Path
 
 import ipb_cli as cli
+from source_provenance import exact_provenance, source_created_at
 
 def tree_state(info):
     dirty=info.get("working_tree_dirty")
@@ -58,6 +59,8 @@ def check_pdf(path,request_sha,result_sha,ident,kind,previews=None,*,publication
             assert publication["source_commit_sha"] in compact,"Missing publication source commit"
             assert run_url in compact,"Missing visible source URL"
             assert cloud_links and all(url==run_url for url in cloud_links),"Publication run link mismatch"
+            if exact_provenance(publication):
+                assert "Времяисходногозапуска:"+source_created_at(publication) in compact,"Missing source creation timestamp"
         assert "\ufffd" not in text and "норматив" in text.lower()
         if kind=="femm_distributed_thermal":assert "Температурное поле" in text and "Баланс и согласование" in text
         if kind in ("femm_shell_network","femm_return_network"):assert "Продольная сеть" in text and "Прямое решение участка" in text
@@ -129,7 +132,8 @@ def build(root):
                 raise
         return dict(schema="ipb-local-report-v1",status="verified",kind=kind,
                     report_path="report.pdf",pages=pages,report_sha256=cli.digest(out),
-                    request_sha256=request_sha,result_sha256=result_sha)
+                    request_sha256=request_sha,result_sha256=result_sha,
+                    source_version=ver,generator_version=generator)
 
 def thermal_images(root,images):
     from publish_distributed_thermal import verify_fields

@@ -13,11 +13,12 @@ def source_attempt(record, *, required=False):
     return values[0] if values else None
 
 
-def identity(run_id, attempt, case):
+def identity(run_id, attempt, case=None):
     assert type(run_id) is int and run_id > 0
     assert type(attempt) is int and attempt > 0, "An exact source run attempt is required"
-    assert isinstance(case, str) and CASE.fullmatch(case)
-    return f"run-{run_id}/attempt-{attempt}/{case}"
+    assert case is None or isinstance(case, str) and CASE.fullmatch(case)
+    prefix = f"run-{run_id}/attempt-{attempt}"
+    return prefix if case is None else prefix + "/" + case
 
 
 def validate_entry_identity(entry):

@@ -57,6 +57,39 @@ class WorkflowArtifactTests(unittest.TestCase):
             current.update(status=status, conclusion=None if status != "completed" else "failure")
             self.assertFalse(w.still_current(selected, current, "owner/repo"))
 
+    def test_latest_and_manual_sources_use_exact_attempt_interval_not_broad_listing_dates(self):
+        for explicit in (False, True):
+            listed = self.run_meta(2, "Study calculation")
+            exact = {**listed, "run_started_at": "2026-12-09T02:00:00Z", "updated_at": "2026-12-09T02:20:00Z"}
+            old_artifact = self.artifact("study-report")
+            # This artifact is within the run listing's broad interval, but
+            # was created before attempt 2. A partial rerun must not adopt it.
+            with self.subTest(explicit=explicit), \
+                    patch.object(w, "api_json", return_value={"workflow_runs": [listed]}), \
+                    patch.object(w, "fetch_run", side_effect=lambda repo, ident, attempt=None: exact if attempt else listed) as fetch, \
+                    patch.object(w, "list_artifacts", return_value=[old_artifact]):
+                with self.assertRaises(w.ArtifactUnavailable):
+                    w.select_source("owner/repo", {"study.yml": "Study calculation"},
+                                    run_id=123 if explicit else None, required_artifacts=["study-report"])
+                self.assertIn((("owner/repo", 123, 2), {}), [(call.args, call.kwargs) for call in fetch.call_args_list])
+
+    def test_smoke_source_also_pins_the_exact_attempt_before_legacy_fallback(self):
+        listed = self.run_meta(2, w.SMOKE)
+        exact = {**listed, "run_started_at": "2026-12-09T02:00:00Z", "updated_at": "2026-12-09T02:20:00Z"}
+        with patch.object(w, "api_json", return_value={"workflow_runs": [listed]}), \
+                patch.object(w, "fetch_run", side_effect=lambda repo, ident, attempt=None: exact if attempt else listed) as fetch, \
+                patch.object(w, "list_artifacts", return_value=[self.artifact("cli-harmonic")]):
+            with self.assertRaisesRegex(AssertionError, "No successful smoke"):
+                w.smoke_source("owner/repo", ["harmonic"])
+        self.assertEqual(fetch.call_args_list[0].args, ("owner/repo", 123, 2))
+
+    def test_exact_attempt_must_agree_with_candidate_identity(self):
+        candidate = self.run_meta(2)
+        for changed in ({"id": 124}, {"run_attempt": 3}, {"head_sha": "c" * 40}, {"event": "push"}):
+            with self.subTest(changed=changed), patch.object(w, "fetch_run", return_value={**candidate, **changed}):
+                with self.assertRaisesRegex(AssertionError, "disagrees"):
+                    w.exact_attempt(candidate, "owner/repo")
+
     def test_current_guard_rejects_invalid_identity_and_unsuccessful_same_attempt(self):
         for change in ({"id": 124}, {"head_sha": "b" * 40}, {"head_branch": "feature"},
                        {"run_attempt": 0}, {"status": "in_progress"}, {"conclusion": "failure"},
@@ -233,7 +266,7 @@ class WorkflowArtifactTests(unittest.TestCase):
         latest_artifact["expired"] = True
         runs = {123: older, 124: newer, 125: latest}
         with patch.object(w, "api_json", side_effect=[{"workflow_runs": [older]}, {"workflow_runs": [newer, latest]}]) as listing, \
-                patch.object(w, "fetch_run", side_effect=lambda repo, ident: runs[ident]), \
+                patch.object(w, "fetch_run", side_effect=lambda repo, ident, attempt=None: runs[ident]), \
                 patch.object(w, "list_artifacts", side_effect=[[latest_artifact], [new_artifact], [old_artifact]]):
             selected = w.select_source("owner/repo", {"shell.yml": "Shell network", "return.yml": "Return network"},
                                        required_artifacts=("network-inputs",))

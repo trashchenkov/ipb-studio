@@ -63,6 +63,14 @@ def summary(root,out):
             record=gs.read(prior)
             assert record["case"]==name and isinstance(record["reused_from_workflow_run_id"],int)
             row["reused_from_workflow_run_id"]=record["reused_from_workflow_run_id"]
+            if "source_provenance" in record:
+                from study_publication import check_upstream
+                check_upstream(dict(source_provenance=record["source_provenance"],
+                                    source_run_id=record["reused_from_workflow_run_id"],
+                                    source_run_attempt=record["reused_from_workflow_run_attempt"],
+                                    source_commit_sha=record["source_commit_sha"]),"external-resume")
+                row["reused_from_workflow_run_attempt"]=record["reused_from_workflow_run_attempt"]
+                row["resume_provenance"]=record
         rows.append(row)
     by_id={v["case"]:v for v in rows}
     comparisons=[]

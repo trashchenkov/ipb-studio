@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
 """Route one trusted, verified unified run to its existing scientific archive."""
 import argparse
-import json
 from pathlib import Path
-import re
 
 import ipb_cli as cli
 import unified_workflow as u
 import publish_distributed_thermal as pt
 import publish_network as pn
 import publish_shell_network_thermal as pnt
+from publish_results import store_result
 
 def check_run(run,repo):
     assert run["name"]==u.NAME and run["status"]=="completed" and run["conclusion"]=="success"
@@ -39,21 +38,7 @@ def publish_verified(run,root,calc,kind,request,repo):
     assert kind in ("femm_harmonic","femm_harmonic_fault","femm_lumped_thermal")
     raw=cli.gs.read(calc/cli.RESULT_PATH[kind]);assert raw["schema"]=="ipb-femm-result-v2"
     assert (raw.get("requested_job") if kind=="femm_lumped_thermal" else raw["job"])==request
-    raw["provenance"]=dict(workflow_run_id=rid,workflow_run_attempt=run["run_attempt"],
-                           source_commit_sha=run["head_sha"],source="GitHub Actions Windows FEMM 4.2 (unified)",status="validated")
-    dest=root/"results";dest.mkdir(parents=True,exist_ok=True)
-    entry=dict(run_id=rid,path=f"results/run-{rid}.json",mode=raw["job"]["electrical"]["mode"],mesh_mm=raw["job"]["solver"]["mesh_mm"])
-    if "run_attempt" in run:
-        entry["run_attempt"]=run["run_attempt"]
-    ix=dest/"index.json"
-    manifest=cli.gs.read(ix) if ix.exists() else dict(schema="ipb-results-index-v1",runs=[])
-    assert manifest["schema"]=="ipb-results-index-v1"
-    result=json.dumps(raw,ensure_ascii=False,allow_nan=False,separators=(",",":"))+"\n"
-    (dest/f"run-{rid}.json").write_text(result,encoding="utf-8")
-    manifest["runs"]=sorted([x for x in manifest["runs"] if x["run_id"]!=rid]+[entry],key=lambda e:-e["run_id"])
-    # Preserve latest semantics without replacing a newer result.
-    if manifest["runs"][0]["run_id"]==rid:(dest/"latest.json").write_text(result,encoding="utf-8")
-    cli.gs.dump(ix,manifest)
+    store_result(run,raw,root/"results",source_name="GitHub Actions Windows FEMM 4.2 (unified)")
     return "femm"
 
 def publish(run,bundle,proof,root,repo):
