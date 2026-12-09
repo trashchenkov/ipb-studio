@@ -1,0 +1,27 @@
+{
+  "schema": "ipb-kg-fine-time-preparation-tests-v1",
+  "tests_discovered": 29,
+  "tests_executed": 29,
+  "skipped": 0,
+  "passed": true,
+  "source_run_id": 48167647936,
+  "source_run_attempt": 1,
+  "source_artifact_id": 16261551171,
+  "real_source_preparation_and_replay": true,
+  "solver_or_external_postprocessor_invoked": false,
+  "stage_transport_fixture": "Synthetic solver callback reuses saved fields to exercise both 180→210→240 checkpoint chains and tamper refusals; no new CFD numerical result.",
+  "files_sha256": {
+    "femm/openfoam_kg_fine_time.py": "bb3c7a7d17407295cc30060eef6ee356886daf1d2c82de0fbc1ccc17bd55cb9d",
+    "femm/openfoam_kg_fine_time_source.py": "ba1d5d37c4210b4d3c7954c389788320d5ceac329553a331151f0c0d172fa4ae",
+    "tests/test_openfoam_kg_fine_time.py": "913ecdb6db861193005fc7ac2b51edcc8b5fd46211a2f6698f24f2b4278b9f8a",
+    "tests/test_openfoam_kg_fine_time_source.py": "eb7297a261fb7503f078fe387372a326c901c75c72366dba3c34718efef633a4"
+  },
+  "workflow_validation": {
+    "yaml_files": 2,
+    "bash_blocks": 17,
+    "python_files_parsed": 4,
+    "relative_markdown_links_checked": true,
+    "actionlint_run": false
+  },
+  "scope": "Preparation and contract tests only; scientific temporal result remains pending."
+}

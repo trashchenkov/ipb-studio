@@ -1,0 +1,86 @@
+{
+  "source_run_id": 48167647936,
+  "run_attempt": 1,
+  "commit": "719b950519d249666c1b2236625a4d3b55531ecb",
+  "artifact_id": 16261551171,
+  "zip_sha256": "ef679856638321e786cdc8c76e4c2ed40c0b6b9a27a88e927009d48c9d4f6684",
+  "checkpoint_sha256": "c26c377fb9a027f573032e488b799c4543a76f7933535378e5bea70946d22aea",
+  "all_file_hashes_checked": 174,
+  "implementation_sha256_match": true,
+  "retained_result_matches": true,
+  "independent_replay_passed": true,
+  "end_freefall": 180,
+  "state": "converged",
+  "complete": true,
+  "checks": {
+    "wall_or_mean_drift": 1.1486314799746822e-05,
+    "temperature_change_relative": 0.00025774228381671615,
+    "velocity_change_relative": 0.0011226558844958266,
+    "max_wall_balance_relative": 2.2141490560793898e-05,
+    "max_mass_relative_error": 1.1790568521519162e-13,
+    "bounded_temperature": true,
+    "low_Mach": true,
+    "velocity_screen": true,
+    "accepted": true
+  },
+  "actual_steps": {
+    "end_time": 21.10224958623082,
+    "window": 2.3446943984700956,
+    "samples": 5462,
+    "median_dt": 0.000429273965301,
+    "max_dt": 0.000429273965302,
+    "min_dt": 0.0004292739653,
+    "window_freefall": 20.0,
+    "median_dt_freefall": 0.0036616623947334005
+  },
+  "last_snapshot": {
+    "time_s": 21.10224958623082,
+    "time_freefall": 179.99999999999963,
+    "hot_W_per_m": 45.213379861674646,
+    "cold_W_per_m": 45.21362619464821,
+    "keq_hot": 3.4467745128512424,
+    "keq_cold": 3.4467932916777215,
+    "keq_mean": 3.446783902264482,
+    "wall_balance_relative": 5.448202108364135e-06,
+    "temperature_min_K": 293.664243451,
+    "temperature_max_K": 362.655030132,
+    "mass_kg_per_m": 0.006379599976504359,
+    "mass_relative_error": 1.1790568521519162e-13,
+    "mean_pressure_Pa": 100380.10448336469,
+    "max_Mach": 0.00034294794783286056,
+    "max_velocity_m_s": 0.1261892050234395,
+    "Ra_based_on_mean_pressure": 95547.94218598958
+  },
+  "confirmation": {
+    "eligible": true,
+    "confirmed": true,
+    "relative_flux_change": {
+      "keq_hot": 1.2137839034975784e-05,
+      "keq_cold": 2.724974243228928e-05,
+      "keq_mean": 7.556005346742722e-06
+    },
+    "temperature_change_relative": 0.00018598306626248787,
+    "velocity_change_relative": 0.0013318784497776519
+  },
+  "native_wall_gradient": {
+    "status": "compared",
+    "flux_W_per_m": {
+      "hot": 45.21337986168272,
+      "cold": 45.213626195133116
+    },
+    "max_relative_difference": 1.0724754417879012e-11,
+    "passed": true
+  },
+  "schema": "ipb-kg-fine-time-source-audit-v1",
+  "source_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48167647936/attempts/1",
+  "source_created_at": "2026-12-08T21:39:21Z",
+  "source_expires_at": "2027-01-08T08:05:33Z",
+  "solver_invoked": false,
+  "external_postprocessor_invoked": false,
+  "source_temporal_window": {
+    "end_freefall": 180,
+    "comparison_start_freefall": 180,
+    "comparison_minimum_end_freefall": 240
+  },
+  "scope": "Independent read-only replay of the immutable dimensional fine180 source; no new time-refined numerical result is claimed."
+}

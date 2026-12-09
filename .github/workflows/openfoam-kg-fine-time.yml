@@ -1,0 +1,172 @@
+name: IPB KG fine-grid time-step control
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'femm/openfoam_kg_fine_time.py'
+      - 'femm/openfoam_kg_fine_time_source.py'
+      - 'tests/test_openfoam_kg_fine_time.py'
+      - 'tests/test_openfoam_kg_fine_time_source.py'
+      - '.github/workflows/openfoam-kg-fine-time.yml'
+      - '.github/workflows/openfoam-kg-fine-time-stage.yml'
+permissions:
+  contents: read
+  actions: read
+# Preserve a long integration until its next independently checked checkpoint.
+concurrency:
+  group: ipb-kg-fine-time-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      normal_artifact_id: ${{ steps.normal.outputs.artifact-id }}
+      normal_digest: sha256:${{ steps.normal.outputs.artifact-digest }}
+      refined_artifact_id: ${{ steps.refined.outputs.artifact-id }}
+      refined_digest: sha256:${{ steps.refined.outputs.artifact-digest }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 triangle==20250106
+      - name: Test checkpoint identity and the unchanged numerical criteria
+        run: |
+          python -m unittest discover -s tests -p 'test_openfoam_kg_fine_time_source.py' -v
+          python -m unittest discover -s tests -p 'test_openfoam_kg_dimensional_grid.py' -v
+          python -m unittest discover -s tests -p 'test_openfoam_kg_stationary_time.py' -v
+          python -m unittest discover -s tests -p 'test_openfoam_kg_restart_validation.py' -v
+          python -m unittest discover -s tests -p 'test_openfoam_kg_time_check.py' -v
+      - name: Fetch the exact fine-grid checkpoint and verify its ZIP digest
+        run: |
+          python femm/openfoam_kg_fine_time_source.py source \
+            --root cases/source \
+            --metadata reports/source-attempt.json \
+            --receipt reports/source-selection.json
+      - name: Test both branch preparations against the real immutable field
+        env:
+          IPB_FINE_TIME_SOURCE: ${{ github.workspace }}/cases/source
+        run: python -m unittest discover -s tests -p 'test_openfoam_kg_fine_time.py' -v
+      - name: Copy one source state into both branches without a solver
+        run: |
+          python femm/openfoam_kg_fine_time.py prepare \
+            --source cases/source --metadata reports/source-attempt.json \
+            --branch normal --root cases/normal --out reports/normal-180
+          python femm/openfoam_kg_fine_time.py prepare \
+            --source cases/source --metadata reports/source-attempt.json \
+            --branch refined --root cases/refined --out reports/refined-180
+          python femm/openfoam_kg_fine_time.py replay --root cases/normal --branch normal
+          python femm/openfoam_kg_fine_time.py replay --root cases/refined --branch refined
+      - name: Preserve the verified normal starting checkpoint
+        id: normal
+        uses: actions/upload-artifact@v4
+        with:
+          name: kg-fine-time-checkpoint-normal-180-${{ github.run_attempt }}
+          path: cases/normal/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 90
+      - name: Preserve the verified refined starting checkpoint
+        id: refined
+        uses: actions/upload-artifact@v4
+        with:
+          name: kg-fine-time-checkpoint-refined-180-${{ github.run_attempt }}
+          path: cases/refined/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 90
+      - name: Preserve the source selection and preparation reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kg-fine-time-source-${{ github.run_attempt }}
+          path: reports/
+          if-no-files-found: warn
+          retention-days: 90
+
+  # Each chain advances independently; output IDs identify one immutable ZIP.
+  normal_210:
+    needs: prepare
+    uses: ./.github/workflows/openfoam-kg-fine-time-stage.yml
+    with:
+      branch: normal
+      end: 210
+      artifact_id: ${{ needs.prepare.outputs.normal_artifact_id }}
+      artifact_digest: ${{ needs.prepare.outputs.normal_digest }}
+  normal_240:
+    needs: normal_210
+    uses: ./.github/workflows/openfoam-kg-fine-time-stage.yml
+    with:
+      branch: normal
+      end: 240
+      artifact_id: ${{ needs.normal_210.outputs.checkpoint_artifact_id }}
+      artifact_digest: ${{ needs.normal_210.outputs.checkpoint_digest }}
+  refined_210:
+    needs: prepare
+    uses: ./.github/workflows/openfoam-kg-fine-time-stage.yml
+    with:
+      branch: refined
+      end: 210
+      artifact_id: ${{ needs.prepare.outputs.refined_artifact_id }}
+      artifact_digest: ${{ needs.prepare.outputs.refined_digest }}
+  refined_240:
+    needs: refined_210
+    uses: ./.github/workflows/openfoam-kg-fine-time-stage.yml
+    with:
+      branch: refined
+      end: 240
+      artifact_id: ${{ needs.refined_210.outputs.checkpoint_artifact_id }}
+      artifact_digest: ${{ needs.refined_210.outputs.checkpoint_digest }}
+
+  compare:
+    needs: [normal_240, refined_240]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      OPENBLAS_NUM_THREADS: '1'
+      NORMAL_ARTIFACT_ID: ${{ needs.normal_240.outputs.checkpoint_artifact_id }}
+      NORMAL_ARTIFACT_DIGEST: ${{ needs.normal_240.outputs.checkpoint_digest }}
+      REFINED_ARTIFACT_ID: ${{ needs.refined_240.outputs.checkpoint_artifact_id }}
+      REFINED_ARTIFACT_DIGEST: ${{ needs.refined_240.outputs.checkpoint_digest }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 triangle==20250106
+      - name: Download both exact final checkpoints and verify their ZIPs
+        run: |
+          python femm/openfoam_kg_fine_time_source.py checkpoint \
+            --artifact-id "$NORMAL_ARTIFACT_ID" --digest "$NORMAL_ARTIFACT_DIGEST" \
+            --branch normal --end 240 \
+            --root cases/normal --receipt reports/normal-input-artifact.json
+          python femm/openfoam_kg_fine_time_source.py checkpoint \
+            --artifact-id "$REFINED_ARTIFACT_ID" --digest "$REFINED_ARTIFACT_DIGEST" \
+            --branch refined --end 240 \
+            --root cases/refined --receipt reports/refined-input-artifact.json
+      - name: Replay all saved fields and compare the common physical endpoint
+        run: |
+          python femm/openfoam_kg_fine_time.py replay --root cases/normal --branch normal
+          python femm/openfoam_kg_fine_time.py replay --root cases/refined --branch refined
+          python femm/openfoam_kg_fine_time.py compare \
+            --normal cases/normal --refined cases/refined --out reports/summary
+      - name: Show numerical findings separately from workflow execution
+        if: always()
+        run: |
+          if [ -f reports/summary/REPORT.md ]; then
+            cat reports/summary/REPORT.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Preserve the comparison and exact input artifact receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kg-fine-time-comparison-${{ github.run_attempt }}
+          path: reports/
+          if-no-files-found: warn
+          retention-days: 90
