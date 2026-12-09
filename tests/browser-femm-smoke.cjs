@@ -16,7 +16,7 @@ const root=path.resolve(__dirname,'..'),types={'.html':'text/html; charset=utf-8
 const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://localhost'),p=path.resolve(root,'.'+(u.pathname==='/'?'/index.html':u.pathname));if(!p.startsWith(root+path.sep)||!fs.existsSync(p)||!fs.statSync(p).isFile()){res.writeHead(404);res.end();return;}res.setHeader('Content-Type',types[path.extname(p)]||'application/octet-stream');fs.createReadStream(p).pipe(res);});
 (async()=>{let b;try{
  fs.mkdirSync(target,{recursive:true});await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));b=await chromium.launch({headless:true});
- const page=await b.newPage({viewport:{width:1500,height:1000}}),errors=[];
+ const page=await b.newPage({viewport:{width:1500,height:1000},acceptDownloads:true}),errors=[];
  page.on('pageerror',e=>errors.push(e.message));await page.route('https://api.github.com/**',route=>route.fulfill({json:{workflow_runs:[]}}));
  // Without an archive or imported result, the page must remain usable and
  // empty. Legacy embedded fields must not create a result or block startup.
@@ -28,6 +28,7 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
  assert.match(await page.locator('#resultInfo').textContent(),/Нет загруженных проверенных результатов/);
  assert.equal(await page.locator('#restoreSelectedJob').isDisabled(),true);
  assert.equal(await page.locator('#downloadResultPdf').isVisible(),false);
+ assert.equal(await page.locator('#downloadResultJson').isVisible(),false);
  assert.equal(await page.evaluate(()=>window.IPBActiveResult),null);
  assert.deepEqual(errors,[],'Browser startup without archived results');
  await page.unroute('**/results/index.json');
@@ -52,6 +53,10 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
  await page.locator('#resultSelect').evaluate((el,id)=>{el.value=id;el.dispatchEvent(new Event('change'));},publishedId);
  assert.equal(await page.locator('#downloadResultPdf').getAttribute('href'),'./reports/femm/run-'+publishedRun+'.pdf');
  assert.equal(await page.locator('#downloadResultPdf').isVisible(),true);
+ assert.equal(await page.locator('#downloadResultJson').getAttribute('href'),'./'+archivedEntry.path);
+ const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#downloadResultJson').click()]);
+ assert.equal(download.suggestedFilename(),'ipb-run-'+publishedRun+'-result.json');
+ assert.deepEqual(fs.readFileSync(await download.path()),fs.readFileSync(path.join(root,archivedEntry.path)),'Downloaded FEMM JSON must preserve the exact public result bytes');
  await page.locator('[data-page="calculate"]').click();
  await page.locator('#importResult').setInputFiles(input);
  await page.waitForFunction(()=>document.getElementById('importStatus').textContent.includes('Результат принят'));
@@ -60,6 +65,8 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
  const selected=await page.evaluate(()=>window.IPBActiveResult);
  assert.deepEqual(selected.job,rec.job);assert.deepEqual(selected.regions,rec.result.regions);
  assert.equal(await page.locator('#downloadResultPdf').isVisible(),false);
+ assert.equal(await page.locator('#downloadResultJson').isVisible(),false);
+ assert.equal(await page.locator('#downloadResultJson').getAttribute('href'),null);
  assert.equal(await page.locator('#thermalCompute').isDisabled(),true);
  const actualMap=await page.locator('#resultMap').evaluate(c=>({view:c._ipbView,image:c.toDataURL()}));
  assert(actualMap.view&&actualMap.image.length>2000);

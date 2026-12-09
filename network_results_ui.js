@@ -113,7 +113,7 @@ function mount(doc){
  function render(e,r){
   const ret=e.kind==='return',c=r.checks,j=r.requested_job;
   current={e,r};$('netLinks').replaceChildren();
-  link($('netLinks'),BASE+e.path,'Исходный результат JSON');
+  link($('netLinks'),BASE+e.path,'Исходный результат JSON','ipb-network-'+e.id.replaceAll('/','-')+'-result.json');
   link($('netLinks'),'./index.html?restore='+encodeURIComponent('network:'+e.id)+'#calculate','Восстановить исходное задание');
   link($('netLinks'),'./reports/network/'+e.id+'.pdf','Скачать расчётный отчёт (PDF)','ipb-network-'+e.run_id+'-'+e.case+'.pdf');
   link($('netLinks'),sourceUrl(e),'Исходные артефакты'+attemptLabel(e));

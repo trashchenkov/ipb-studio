@@ -6,7 +6,7 @@ const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=
 const server=http.createServer((req,res)=>{const p=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname);if(!p.startsWith(root+path.sep)||!fs.existsSync(p)||!fs.statSync(p).isFile()){res.writeHead(404);return res.end();}res.setHeader('Content-Type',types[path.extname(p)]||'application/octet-stream');fs.createReadStream(p).pipe(res);});
 (async()=>{let b;try{
  fs.mkdirSync(out,{recursive:true});await new Promise(r=>server.listen(0,'127.0.0.1',r));b=await chromium.launch({headless:true});
- const p=await b.newPage({viewport:{width:1440,height:1000}}),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.route('https://api.github.com/**',r=>r.fulfill({json:{workflow_runs:[]}}));
+ const p=await b.newPage({viewport:{width:1440,height:1000},acceptDownloads:true}),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.route('https://api.github.com/**',r=>r.fulfill({json:{workflow_runs:[]}}));
  await p.goto('http://127.0.0.1:'+server.address().port+'/network-results.html');
  const ix=fs.existsSync(path.join(dir,'index.json'))?JSON.parse(fs.readFileSync(path.join(dir,'index.json'))):{entries:[]};
  if(required)assert.ok(ix.entries.some(matches),'No publication of the exact requested run and attempt');
@@ -27,7 +27,12 @@ const server=http.createServer((req,res)=>{const p=path.resolve(root,'.'+new URL
   }
   await p.locator('#netSelect').selectOption(e.id);
   await p.waitForFunction(r=>document.getElementById('netStatus').textContent.includes('#'+r),e.run_id);
-  await p.waitForFunction(id=>document.querySelector('#netLinks a[download]')?.getAttribute('href')==='./reports/network/'+id+'.pdf',e.id);
+  await p.waitForFunction(id=>document.querySelector('#netLinks a[download][href$=".pdf"]')?.getAttribute('href')==='./reports/network/'+id+'.pdf',e.id);
+  const jsonLink=p.locator('#netLinks a[download][href$="/result.json"]');
+  assert.equal(await jsonLink.getAttribute('href'),'./studies/networks/'+e.path);
+  const [download]=await Promise.all([p.waitForEvent('download'),jsonLink.click()]);
+  assert.equal(download.suggestedFilename(),'ipb-network-'+e.id.replaceAll('/','-')+'-result.json');
+  assert.deepEqual(fs.readFileSync(await download.path()),fs.readFileSync(path.join(dir,e.path)),'Downloaded network JSON must preserve the selected public result bytes');
   const result=JSON.parse(fs.readFileSync(path.join(dir,e.path)));
   assert.equal(await p.locator('#netSections tbody tr').count(),e.section_count);
   for(const s of result.sections){
@@ -37,7 +42,7 @@ const server=http.createServer((req,res)=>{const p=path.resolve(root,'.'+new URL
    const img=await p.locator('#netField').evaluate(c=>c.toDataURL());assert(img.length>3000);
   }
   if(fs.existsSync(path.join(root,'reports/index.json'))){
-   const url=await p.locator('#netLinks a[download]').getAttribute('href');
+   const url=await p.locator('#netLinks a[download][href$=".pdf"]').getAttribute('href');
    const res=await p.request.get(new URL(url,p.url()).href);
    assert.equal(res.status(),200);assert.equal((await res.body()).subarray(0,5).toString(),'%PDF-');
    if(original.id!==e.id){
