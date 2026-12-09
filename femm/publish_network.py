@@ -45,13 +45,42 @@ def entry_valid(e):
     assert type(e["section_count"]) is int and 1<=e["section_count"]<=6
     assert type(e["length_m"]) in (int,float) and math.isfinite(e["length_m"]) and 0<e["length_m"]<=10000
     assert type(e["total_losses_W"]) in (int,float) and math.isfinite(e["total_losses_W"]) and e["total_losses_W"]>=0
+    if "duplicate_of" in e:
+        assert isinstance(e["duplicate_of"],str) and e["duplicate_of"]!=ident
+        assert re.fullmatch(r"run-[1-9][0-9]*/[a-z0-9-]{1,80}",e["duplicate_of"])
     return e
 
 def check_index(index):
     assert index["schema"]==INDEX
     entries=[entry_valid(e) for e in index["entries"]]
     assert len({e["id"] for e in entries})==len(entries)
+    by_id={e["id"]:e for e in entries}
+    for e in entries:
+        if "duplicate_of" in e:
+            assert e["duplicate_of"] in by_id, "Missing original publication"
+            original=by_id[e["duplicate_of"]]
+            assert "duplicate_of" not in original
+            assert (e["kind"],e["result_sha256"])==(original["kind"],original["result_sha256"])
     return entries
+
+def classify_duplicates(entries):
+    """One visible result per content hash, with all run IDs still addressable.
+
+    Preserve historical files/entries for existing JSON, restore and PDF links.
+    The earliest publication is the stable representative of an exact repeat.
+    """
+    originals={};marked=[]
+    for item in sorted(entries,key=lambda e:(e["run_id"],e["case"])):
+        e=dict(entry_valid(item));e.pop("duplicate_of",None)
+        key=(e["kind"],e["result_sha256"])
+        if key in originals:
+            original=originals[key]
+            for field in ("section_count","length_m","total_losses_W"):
+                assert e[field]==original[field], "Duplicate content has conflicting index metadata"
+            e["duplicate_of"]=original["id"]
+        else:originals[key]=e
+        marked.append(e)
+    return sorted(marked,key=lambda e:(-e["run_id"],e["case"]))
 
 def read_publication(base,e):
     """Check all published section files, link to original result, and replay network closure.
@@ -153,8 +182,14 @@ def publish_cases(run,cases,out,kind):
                length_m=sum(req["lengths_m"]),total_losses_W=r["checks"]["total_losses_W"])
         read_publication(out,e);pending.append(e)
     entries.update({e["id"]:e for e in pending})
-    gs.dump(ix,dict(schema=INDEX,entries=sorted(entries.values(),key=lambda e:(-e["run_id"],e["case"]))))
-    print(f"Published {len(pending)} networks from verified raw FEMM outputs; {len(entries)} archived.",flush=True)
+    # Compare the actual committed bytes before classifying an existing record
+    # as equivalent. An index hash alone is not evidence of unchanged content.
+    for e in entries.values():
+        assert digest(out/e["path"])==e["result_sha256"], "Archived network content changed"
+    marked=classify_duplicates(entries.values())
+    gs.dump(ix,dict(schema=INDEX,entries=marked))
+    unique=sum("duplicate_of" not in e for e in marked)
+    print(f"Published {len(pending)} verified networks; {unique} distinct results, {len(marked)} run records.",flush=True)
 
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--run",type=Path,required=True);p.add_argument("--source",type=Path,required=True)

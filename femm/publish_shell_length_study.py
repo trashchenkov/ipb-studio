@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 import geometry_study as gs
 import shell_length_study as s
+from numeric_validation import same_numeric
 
 def publish(run,source,out,repo):
     assert run["name"]=="IPB physical length and end resistance study"
@@ -15,7 +16,7 @@ def publish(run,source,out,repo):
     assert [(r["length_m"],r["resistance_mohm_per_shell"]) for r in data["cases"]]==list(s.CASES)
     for a in data["cases"]:
         L,R=a["length_m"],a["resistance_mohm_per_shell"]
-        assert a["actual"]["job"]==s.job_for(base,L,R)
+        assert same_numeric(a["actual"]["job"],s.job_for(base,L,R)), "Unexpected direct FEMM job"
         s.errors(s.predict(base,data["response"],L,R),a["actual"])
         assert a["loop_residual_relative"]<.001
     run_id=int(run["id"]);out.mkdir(parents=True,exist_ok=True)

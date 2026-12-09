@@ -10,8 +10,18 @@ const server=http.createServer((req,res)=>{const p=path.resolve(root,'.'+new URL
  if(required)assert.ok(ix.entries.some(e=>String(e.run_id)===required));
  if(!ix.entries.length){await p.waitForFunction(()=>document.getElementById('netStatus').textContent.includes('пока нет'));return;}
  await p.locator('#netContent').waitFor({state:'visible'});
- const entries=required?ix.entries.filter(e=>String(e.run_id)===required):ix.entries.slice(0,5);
- for(const e of entries){
+ const grouped=require(path.join(root,'network_results_ui.js')).groupIndex(ix);
+ assert.equal(await p.locator('#netSelect option').count(),grouped.entries.length);
+ assert.equal(grouped.entries.length,new Set(ix.entries.map(e=>e.kind+':'+e.result_sha256)).size);
+ const entries=required?ix.entries.filter(e=>String(e.run_id)===required):ix.entries;
+ for(const original of entries){
+  const e=grouped.entries.find(e=>e.id===grouped.canonicalIds.get(original.id));assert.ok(e);
+  if(original.id!==e.id){
+   await p.goto('http://127.0.0.1:'+server.address().port+'/network-results.html?id='+encodeURIComponent(original.id));
+   await p.locator('#netContent').waitFor({state:'visible'});
+   assert.equal(await p.locator('#netSelect').inputValue(),e.id);
+   assert.equal(await p.locator('#netLinks a').filter({hasText:'Повторный запуск #'+original.run_id}).count(),1);
+  }
   await p.locator('#netSelect').selectOption(e.id);
   await p.waitForFunction(r=>document.getElementById('netStatus').textContent.includes('#'+r),e.run_id);
   await p.waitForFunction(id=>document.querySelector('#netLinks a[download]')?.getAttribute('href')==='./reports/network/'+id+'.pdf',e.id);
@@ -27,6 +37,10 @@ const server=http.createServer((req,res)=>{const p=path.resolve(root,'.'+new URL
    const url=await p.locator('#netLinks a[download]').getAttribute('href');
    const res=await p.request.get(new URL(url,p.url()).href);
    assert.equal(res.status(),200);assert.equal((await res.body()).subarray(0,5).toString(),'%PDF-');
+   if(original.id!==e.id){
+    const previous=await p.request.get(new URL('./reports/network/'+original.id+'.pdf',p.url()).href);
+    assert.equal(previous.status(),200);assert.equal((await previous.body()).subarray(0,5).toString(),'%PDF-');
+   }
   }
   await p.screenshot({path:path.join(out,e.run_id+'-'+e.case+'.png'),fullPage:true});
  }

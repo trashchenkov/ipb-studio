@@ -12,7 +12,7 @@ permissions:
 jobs:
   solve:
     runs-on: windows-latest
-    timeout-minutes: 180
+    timeout-minutes: 240
     strategy:
       fail-fast: false
       max-parallel: 2
@@ -24,6 +24,8 @@ jobs:
           - {name: distributed, job: femm/distributed_cases/circular-mixed.json}
           - {name: network, job: femm/network_cases/circular-custom.json}
           - {name: return-network, job: femm/return_network_cases/circular-open-middle.json}
+          - {name: network-thermal, job: femm/network_thermal_cases/circular-custom.json}
+          - {name: return-network-thermal, job: femm/return_thermal_cases/circular-loaded-G.json}
     env:
       OPENBLAS_NUM_THREADS: '2'
       MPLBACKEND: Agg
@@ -72,6 +74,7 @@ jobs:
         if: always()
         with:
           name: cli-${{ matrix.name }}
+          overwrite: true
           path: |
             calculation/**
             !calculation/**/*.ans
@@ -101,6 +104,6 @@ jobs:
       - name: Replay all outputs on Linux without launching FEMM
         run: |
           set -euo pipefail
-          for name in harmonic fault coupled distributed network return-network; do
+          for name in harmonic fault coupled distributed network return-network network-thermal return-network-thermal; do
             python femm/ipb_cli.py verify --out "cases/cli-$name"
           done

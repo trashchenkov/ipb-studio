@@ -13,8 +13,8 @@ function browserRecords(){
   GKEYS:['conductor_outer_diameter_mm','conductor_wall_mm','shell_outer_diameter_mm','shell_wall_mm','phase_pitch_mm','display_length_m'],
   records:[],selectedId:null,notice:'',refreshSelects(){},workflowUpdated(){},
   localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)}});
- vm.runInContext(source('function canonical(','const BASEJOB=')+
-  source('function geometryValidation(','for(const mode of [')+
+ vm.runInContext(source('function canonical(','let activePage=')+
+  source('function geometryValidation(','let drafts=')+
   source('function luaFromJob(','// Save fully specified results')+
   source('function normalizeResult(','for(const nav of '),context);
  return context;
@@ -158,8 +158,7 @@ function fullBrowser(saved){
   const id=match[0].match(/\bid="([^"]+)"/),value=match[0].match(/\bvalue="([^"]+)"/);
   if(id&&value)values[id[1]]=value[1];
  }
- const raw=html.match(/<script id="rawData" type="application\/json">([\s\S]*?)<\/script>/)[1];
- function element(id){return elements[id]??={id,_value:values[id]||'',get value(){return this._value},set value(v){this._value=String(v)},textContent:id==='rawData'?raw:'',innerHTML:'',style:{},dataset:{},children:[],classList:{toggle(){}},addEventListener(){},append(...children){this.children.push(...children)},replaceChildren(...children){this.children=children},add(){},click(){},remove(){}};}
+ function element(id){return elements[id]??={id,_value:values[id]||'',get value(){return this._value},set value(v){this._value=String(v)},textContent:'',innerHTML:'',style:{},dataset:{},children:[],classList:{toggle(){}},addEventListener(){},append(...children){this.children.push(...children)},replaceChildren(...children){this.children=children},add(){},click(){},remove(){}};}
  if(saved)storage.set('ipb_studio_records_v2',JSON.stringify(saved));
  const context={window:{IPBElectrothermal:electrothermal},IPBGeometry,document:{getElementById:element,querySelectorAll:()=>[],querySelector:s=>element(s),createElement:tag=>element(tag+'-'+Math.random()),body:element('body')},
   localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},
@@ -315,6 +314,7 @@ test('comparison identifies shell modes and complex fault phasors',()=>{
  assert.deepEqual(copy(ctx.comparisonDifferences(a,b)),['схема оболочек','фазоры аварийных токов']);
 });
 test('untraceable embedded results are never registered',()=>{
+ assert(!html.includes('id="rawData"'),'The unused embedded field payload must not be shipped');
  const b=fullBrowser([]);
  b.elements.exportProject.onclick();
  assert.equal(JSON.parse(b.downloads.at(-1)).results.length,0);

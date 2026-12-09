@@ -1,0 +1,22 @@
+{
+  "schema": "ipb-offline-calculation-fixture-v1",
+  "description": "Exact original cli-network Actions ZIP; real FEMM basis and direct section outputs for offline verify/report portability.",
+  "repository": "trashchenkov/ipb-studio",
+  "run_id": 48099657516,
+  "run_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48099657516",
+  "workflow_name": "IPB unified calculation interface — real solver smoke",
+  "workflow_attempt": 1,
+  "source_commit_sha": "d69629f09c4847cbd62b67884f52335e39e6984c",
+  "source_status": "completed",
+  "source_conclusion": "success",
+  "artifact_id": 16185911202,
+  "artifact_name": "cli-network",
+  "archive_file": "cli-network-48099657516.zip",
+  "archive_sha256": "09fdf4ce770bc502abcb7b814f69a92d683eb2c79db918090e1db53616bace58",
+  "archive_bytes": 1774568,
+  "uncompressed_bytes": 5321382,
+  "file_count": 101,
+  "request_sha256": "cacc51f8e3381d58a4fcbda3eee250f92260ac49b9286213735d91952eb15593",
+  "result_sha256": "93c62c82130f3fc36f5264b22d9b9065c8f004202cab5bc739e68fc20799a3f9",
+  "scope": "FEMM was executed in the producing Windows workflow. Offline regression replays the saved raw files and builds a local PDF; it does not rerun FEMM or imply new physical validation."
+}

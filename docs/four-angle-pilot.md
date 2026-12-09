@@ -1,50 +1,31 @@
-# Four-angle conductor: first electromagnetic pilot
+# Проводник из четырёх уголков: электромагнитная проверка
 
-Status: experimental generator support; no solved or validated FEMM results yet.
-Source: K. C. Agrawal, *Industrial Power Engineering and Applications Handbook*,
-§31.11, Figure 31.15, printed page 31/943 (PDF p. 962): fabricated conductors
-with slots of about 50 mm to improve heat dissipation, closed enclosures;
-§31.12 stresses that dimensions are tailored. The book does not establish
-the rectangular four-angle shape or dimensions used here. That shape was
-proposed by N. V. Korovkin on 2 December 2026. Demirchyan et al., §3.4 and
-Fig. 3.29, remain to be checked against the original scan.
+**Реальные расчёты FEMM выполнены и опубликованы.** Горизонтальная компоновка с соединёнными оболочками — [47110565550](https://github.com/trashchenkov/ipb-studio/actions/runs/47110565550), треугольная с изолированными оболочками — [47110565527](https://github.com/trashchenkov/ipb-studio/actions/runs/47110565527). Их [исходные результаты](../results/index.json) доступны в общем списке IPB Studio; геометрия, карты поля, импорт и восстановление проверяются в настоящем браузере через [browser-femm-smoke.cjs](../tests/browser-femm-smoke.cjs). Эти два запуска на сетке 4 мм подтверждают выполнение постановок и работу интерфейса. Проверки сетки, внешней границы и экспериментальное сопоставление рассматриваются отдельно.
 
-`femm/four_angles_job.json` is an explicitly synthetic equal-metal-area
-comparison with the existing circular reference (951.5 mm OD, 10.9 mm wall),
-not a manufacturer design. The outer rectangle is 850 × 850 mm; four
-equal L profiles have a 50 mm opening along each side and a thickness of
-10.195339 mm to preserve 32209.304 mm² of aluminium per phase.
-The circular shell, operating current, frequency, materials, and temperatures
-are retained from the existing example.
+## Происхождение геометрии и условия
 
-Each profile is a separate solid region. A common parallel FEMM circuit
-(type 0) per phase specifies the total current, not one full current in
-every angle. This models ideal end connections and equal axial voltage
-drop. See FEMM 4.2 User Manual, §2.2.7, p. 32, Circuit Properties.
-The four block labels share the phase group so the existing integration
-exports aggregate current, power, force, and metal area. The shell
-connection modes are unchanged.
+K. C. Agrawal, *Industrial Power Engineering and Applications Handbook*, §31.11, Figure 31.15, печатная страница 31/943 (страница 962 PDF), рассматривает составные проводники с прорезями порядка 50 мм для отвода тепла внутри закрытых оболочек. В §31.12 размеры увязаны с конкретной конструкцией. Книга не задаёт использованную здесь прямоугольную форму из четырёх уголков и её размеры. Этот вариант предложен Н. В. Коровкиным 2 декабря 2026 года. Сопоставление с Демирчяном и соавторами, §3.4 и рис. 3.29, требует проверки оригинального скана.
 
-Optional `geometry.phase_centers_mm` gives three [x,y] pairs in ABC order.
-The default remains [-pitch,0], [0,0], [pitch,0]. Equilateral example:
-[-pitch/2,0], [pitch/2,0], [0,sqrt(3)*pitch/2]. Overlap is rejected.
+[Задание four_angles_job.json](../femm/four_angles_job.json) задаёт условное сравнение при одинаковой площади металла с круглым проводником наружного диаметра 951,5 мм и толщины стенки 10,9 мм. Размер внешнего прямоугольника — 850×850 мм; четыре одинаковых Г-образных профиля разделены зазором 50 мм вдоль каждой стороны. Толщина 10,195339 мм сохраняет площадь алюминия около 32209,304 мм² на фазу. Круглая оболочка, рабочий ток, частота, материалы и температуры взяты из исходного примера. Это исследовательское сечение, а не конструкция изготовителя.
 
-Generate without solving:
-`python femm/generate.py --job femm/four_angles_job.json --outdir out`.
-The existing manual Windows FEMM workflow can accept the JSON via job_json.
-Do not publish custom-geometry results to the legacy circular web renderer:
-it has not yet been adapted. Thermal coupling is explicitly rejected for
-custom geometry. No per-angle force or current outputs yet. Before treating
-results as validated, check the four-angle phase total currents, shell
-current balance, metal areas, mesh convergence (including sharp corners),
-boundary convergence and symmetry. Compare both shell modes and the
-horizontal/triangular layouts; do not infer thermal ratings from equal area.
+Каждый уголок — отдельная металлическая область. Одна параллельная цепь FEMM типа 0 на фазу задаёт **суммарный ток четырёх уголков**. Такая постановка предполагает идеальные торцевые соединения и одинаковое продольное падение напряжения: FEMM 4.2 User Manual, §2.2.7, с. 32, Circuit Properties. Четыре метки областей входят в общую фазную группу; её интегралы дают ток, потери, силу и площадь всей фазы. Режимы соединения оболочек сохраняются.
 
-The dedicated **Four-angle IPB electromagnetic pilot** workflow runs a single
-4 mm nominal case on Windows, on changes to the pilot job/workflow or manual
-dispatch. Its artifact is separate from the published circular results.
-The legacy results publisher also explicitly skips noncircular or custom
-phase-center jobs submitted through the original manual workflow.
+Параметр `geometry.phase_centers_mm` задаёт три пары координат [x,y] в порядке ABC. Без него центры расположены в ряд: [−pitch,0], [0,0], [pitch,0]. Треугольную и произвольную допустимую компоновку можно задать через интерфейс или JSON; пересечения отклоняются.
 
-## UI and end-to-end validation
-The design page supports circular and four-angle conductors, row/triangle/vertical/custom centers, real-scale sections, projected 3D and matching contours on FEMM maps. Geometry is serialized in the job and matching key. Unsupported thermal and approximate fault calculations are blocked. The two pilot workflows run actual FEMM (horizontal bonded, triangle isolated), then Chromium imports the resulting JSON, checks the area, phase currents, geometry round-trip and plots, and saves screenshots and metrics. Only successful browser-tested pilot runs are eligible for publication to the main results index. This does not constitute mesh convergence or experimental validation.
+## Запуск и публикация
+
+Генерация модели без решения:
+
+```bash
+python femm/generate.py --job femm/four_angles_job.json --outdir out
+```
+
+Ручной Windows workflow FEMM принимает это задание через `job_json`. Специализированные **Four-angle IPB electromagnetic pilot** и **Four-angle IPB triangle pilot** дополнительно выполняют обязательную браузерную проверку результата. [Публикатор](../.github/workflows/publish-results.yml) допускает их успешные результаты в общий каталог. Для новых некруглых или произвольно расположенных сечений из прежнего ручного workflow публикация остаётся ограниченной: без указанного браузерного контроля результат сохраняется в артефакте.
+
+До численного вывода по выбранной конструкции проверяются суммарные токи фаз, баланс оболочек, площади металла, сеточная сходимость у острых углов, положение внешней границы и симметрия. Режимы оболочек и компоновки сравниваются при одинаковых остальных условиях. Равенство площадей само по себе не задаёт допустимый нагрев.
+
+## Интерфейс и границы модели
+
+Страница конструкции поддерживает круглый проводник и четыре уголка, ряд/треугольник/вертикальную компоновку/собственные центры, сечение в масштабе и 3D-визуализацию. Контуры на картах FEMM соответствуют сохранённой геометрии; геометрия входит в идентификатор условий расчёта. Браузерный тест читает реальные опубликованные результаты, проверяет площади, фазные токи, импорт, восстановление размеров, карты и изображения.
+
+Сосредоточенный коаксиальный нагрев и приближённые формулы аварийного режима для этого сечения недоступны. Для обеих геометрий реализованы отдельные распределённые тепловые и электротепловые режимы; их состав, проверенные серии и ограничения приведены в [карте возможностей](current-capabilities.md). Начальный электромагнитный пилот экспортирует интегралы по фазе, а отдельная [серия сил](force-density-study.md) рассматривает в том числе каждый уголок. Поддержка отображения и успешный программный контроль не заменяют физическую валидацию.

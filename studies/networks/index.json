@@ -13,7 +13,8 @@
       "result_sha256": "7bf5d7cb91dd0ccb6b8e2f6aa6c9964076c87f179dc654d42696e872f5c42ee0",
       "section_count": 3,
       "length_m": 100,
-      "total_losses_W": 72295.57948310851
+      "total_losses_W": 72295.57948310851,
+      "duplicate_of": "run-48099657187/angles-all-stations"
     },
     {
       "id": "run-48116831967/angles-one-attachment",
@@ -27,7 +28,8 @@
       "result_sha256": "2b6bff337455863f5aa6f2562aa2ecfc72ebe037617b28be1d754808bf7ee29b",
       "section_count": 3,
       "length_m": 100,
-      "total_losses_W": 72302.40703032495
+      "total_losses_W": 72302.40703032495,
+      "duplicate_of": "run-48099657187/angles-one-attachment"
     },
     {
       "id": "run-48116831967/circular-open-middle",
@@ -41,7 +43,8 @@
       "result_sha256": "cf4e77dfc52f4a9f6f79e6f0d3a1f81fe57c32fc8958237eb53fac2ff47351f6",
       "section_count": 2,
       "length_m": 100,
-      "total_losses_W": 90539.76039067813
+      "total_losses_W": 90539.76039067813,
+      "duplicate_of": "run-48099657187/circular-open-middle"
     },
     {
       "id": "run-48116569311/angles-all-stations",
@@ -55,7 +58,8 @@
       "result_sha256": "7bf5d7cb91dd0ccb6b8e2f6aa6c9964076c87f179dc654d42696e872f5c42ee0",
       "section_count": 3,
       "length_m": 100,
-      "total_losses_W": 72295.57948310851
+      "total_losses_W": 72295.57948310851,
+      "duplicate_of": "run-48099657187/angles-all-stations"
     },
     {
       "id": "run-48116569311/angles-one-attachment",
@@ -69,7 +73,8 @@
       "result_sha256": "2b6bff337455863f5aa6f2562aa2ecfc72ebe037617b28be1d754808bf7ee29b",
       "section_count": 3,
       "length_m": 100,
-      "total_losses_W": 72302.40703032495
+      "total_losses_W": 72302.40703032495,
+      "duplicate_of": "run-48099657187/angles-one-attachment"
     },
     {
       "id": "run-48116569311/circular-open-middle",
@@ -83,7 +88,8 @@
       "result_sha256": "cf4e77dfc52f4a9f6f79e6f0d3a1f81fe57c32fc8958237eb53fac2ff47351f6",
       "section_count": 2,
       "length_m": 100,
-      "total_losses_W": 90539.76039067813
+      "total_losses_W": 90539.76039067813,
+      "duplicate_of": "run-48099657187/circular-open-middle"
     },
     {
       "id": "run-48099657187/angles-all-stations",

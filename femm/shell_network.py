@@ -20,6 +20,7 @@ import shell_connection_study as sc
 import shell_intermediate_study as si
 from material_properties import phase_resistivity
 from publish_distributed_thermal import compare
+from numeric_validation import same_numeric
 
 SCHEMA="ipb-shell-network-job-v1"
 RESULT="ipb-shell-network-result-v1"
@@ -66,7 +67,8 @@ def preflight(request):
 
 def read_direct(folder,expected,root):
     subprocess.run([sys.executable,str(gs.HERE/"process.py"),"--dir",str(folder),"--check-only"],check=True)
-    p=folder/"ipb_result.json";raw=gs.read(p);assert raw["job"]==expected
+    p=folder/"ipb_result.json";raw=gs.read(p)
+    assert same_numeric(raw["job"],expected), "Unexpected direct FEMM job"
     r=raw["result"];m=expected["materials"];mode=expected["electrical"]["mode"]
     rows=r["regions"]
     assert len(rows)==6 and {(x["phase"],x["region"]) for x in rows}=={(ph,k) for ph in PHASES for k in ("main","shell")}

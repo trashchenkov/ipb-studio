@@ -1,0 +1,22 @@
+{
+  "schema": "ipb-frozen-raw-fixture-v1",
+  "run_id": 45641343638,
+  "run_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/45641343638",
+  "workflow_name": "Calculate IPB using FEMM (Windows)",
+  "source_commit_sha": "d1dc05cba370ed4a9b5ecd953b75466c4e5667b8",
+  "run_conclusion": "success",
+  "artifact_id": 15034794516,
+  "artifact_name": "ipb-femm-result-9",
+  "archive_sha256": "7910a64633eaefa0bb27ae92551e1074fb0f20f1dbb862c2357762496c1dfdbc",
+  "files": {
+    "case_bonded.fem": "b729871b7c619c91957de7fc84f36fbe24cb8cf00cb2af3305402fc8d1912b68",
+    "case_bonded.lua": "73b1a36fbe472df747064c9e5767452648b8e0f2c56000c6ecfe57c2a67e848c",
+    "field_bonded.csv": "ad43a2fdecc98aa195ca7ff1197e97fc854b2d9c43477fd2b3acd0615ced33df",
+    "forces_bonded.csv": "97f76895851ab52b2001c6c0edc26a66dad5fdd0515ea4bca35fb99a437469b2",
+    "ipb_result.json": "ca9ef1f0c9636480d856a55aa19136ef0f190e7637650e584079814b465759ea",
+    "job.json": "d685df30be1eb38930cd0a79891912318f2cd7ddd15f96df1d717ea46027ccc3",
+    "RESULTS.md": "d3c2c197c8bc7bd63247aaec45daa950d002f12bb3ae5b20785a08069b879a55",
+    "results_bonded.csv": "a7216188bf028cc7eaf3a33879c2665ae417525df99b8e3a2b6f38f1ccae8b44"
+  },
+  "scope": "Exact original raw FEMM artifact retained for offline replay of the allowlisted historical Lorentz-only fault case. It does not contain WST or modern circuit diagnostics."
+}

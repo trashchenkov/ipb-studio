@@ -1,23 +1,32 @@
 name: IPB local PDF reports from real verified calculations
 on:
   workflow_dispatch:
+    inputs:
+      source_run:
+        description: "Successful eight-mode CLI smoke run (empty selects the latest complete source)"
+        type: string
+        default: ''
+  workflow_run:
+    workflows: ["IPB unified calculation interface — real solver smoke"]
+    types: [completed]
   push:
     branches: [main]
     paths:
       - 'femm/report_local.py'
       - 'tests/test_report_local.py'
-      - '.github/workflows/local-reports.yml'
 permissions:
   contents: read
   actions: read
 jobs:
   reports:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
       GH_TOKEN: ${{ github.token }}
       MPLBACKEND: Agg
       OPENBLAS_NUM_THREADS: '1'
+      IPB_SOURCE_RUN: ${{ inputs.source_run || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -27,26 +36,19 @@ jobs:
         with:
           node-version: '22'
       - run: python -m pip install numpy==2.2.6 scipy==1.15.3 matplotlib==3.10.7 reportlab==4.4.9 PyMuPDF==1.26.5
-      - name: Fetch six actual verified calculations
+      - name: Fetch eight actual verified calculations from one pinned smoke
+        id: source
         run: |
           set -euo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/48099657516" > run-meta.json
-          python - <<'PY'
-          import json,os
-          r=json.load(open("run-meta.json"))
-          assert r["id"]==48099657516 and r["head_sha"]=="d69629f09c4847cbd62b67884f52335e39e6984c"
-          assert r["head_branch"]=="main" and r["head_repository"]["full_name"]==os.environ["GITHUB_REPOSITORY"]
-          assert r["status"]=="completed" and r["conclusion"]=="success"
-          PY
-          for name in harmonic fault coupled distributed network return-network; do
-            gh run download 48099657516 --repo "$GITHUB_REPOSITORY" --name "cli-$name" --dir "cases/$name"
-          done
-      - name: Generate PDF for all six modes and reject corrupted inputs
+          python femm/prepare_smoke_replay.py --repo "$GITHUB_REPOSITORY" --source-run "$IPB_SOURCE_RUN" \
+            --root cases --metadata run-meta.json
+      - name: Generate PDF for all eight modes and reject corrupted inputs
+        if: steps.source.outputs.ready == 'true'
         run: |
           set -euo pipefail
           python -m unittest discover -s tests -p 'test_report_local.py' -v
           mkdir -p reports previews
-          for name in harmonic fault coupled distributed network return-network; do
+          for name in harmonic fault coupled distributed network return-network network-thermal return-network-thermal; do
             python femm/ipb_cli.py report --out "cases/$name" > "reports/$name.json"
             python -c 'import json,sys; m=json.load(open(sys.argv[1])); assert m["status"]=="verified"; print(m["kind"],m["pages"],"pages, JSON stdout OK")' "reports/$name.json"
             cat "reports/$name.json" >> "$GITHUB_STEP_SUMMARY"
@@ -57,7 +59,7 @@ jobs:
           from pathlib import Path
           sys.path.insert(0,"femm")
           import report_local as r
-          for name in ("harmonic","fault","coupled","distributed","network","return-network"):
+          for name in ("harmonic","fault","coupled","distributed","network","return-network","network-thermal","return-network-thermal"):
               m=json.loads(Path("reports",name+".json").read_text())
               assert m["status"]=="verified"
               assert r.cli.digest(Path("reports",name+".pdf"))==m["report_sha256"]
@@ -76,5 +78,7 @@ jobs:
           path: |
             reports/
             previews/
+            run-meta.json
+            source-artifacts.json
           if-no-files-found: warn
           retention-days: 30

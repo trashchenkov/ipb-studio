@@ -9,7 +9,24 @@ function validateIndex(ix){
   ok(Number.isSafeInteger(e.run_id)&&e.run_id>0&&/^[a-z0-9-]{1,80}$/.test(e.case)&&e.id==='run-'+e.run_id+'/'+e.case&&e.path===e.id+'/result.json'&&!seen.has(e.id),'Неверный путь');
   ok(e.status==='validated'&&['shell','return'].includes(e.kind)&&/^[a-f0-9]{64}$/.test(e.result_sha256)&&/^[a-f0-9]{40}$/.test(e.source_commit_sha)&&Number.isInteger(e.section_count)&&e.section_count>=1&&e.section_count<=6&&finite(e.length_m)&&e.length_m>0&&finite(e.total_losses_W)&&e.total_losses_W>=0,'Неверная запись');
   seen.add(e.id);
- }return ix;
+ }
+ const byId=new Map(ix.entries.map(e=>[e.id,e]));
+ for(const e of ix.entries)if(e.duplicate_of!==undefined){
+  const original=byId.get(e.duplicate_of);
+  ok(original&&original.id!==e.id&&original.duplicate_of===undefined&&original.kind===e.kind&&original.result_sha256===e.result_sha256,'Неверная ссылка на повторный результат');
+ }
+ return ix;
+}
+function groupIndex(ix){
+ validateIndex(ix);
+ const groups=new Map(),canonicalIds=new Map(),sources=new Map();
+ for(const e of [...ix.entries].sort((a,b)=>a.run_id-b.run_id||(a.case<b.case?-1:a.case>b.case?1:0))){
+  const key=e.kind+':'+e.result_sha256;let original=groups.get(key);
+  if(!original){original=e;groups.set(key,e);sources.set(e.id,[]);}
+  ok(e.section_count===original.section_count&&e.length_m===original.length_m&&e.total_losses_W===original.total_losses_W,'Противоречивые сведения об одинаковом результате');
+  canonicalIds.set(e.id,original.id);sources.get(original.id).push(e);
+ }
+ return {entries:[...groups.values()].sort((a,b)=>b.run_id-a.run_id||(a.case<b.case?-1:a.case>b.case?1:0)),canonicalIds,sources};
 }
 function validateResult(e,r){
  const ret=e.kind==='return',j=r?.requested_job,L=j?.lengths_m,c=r?.checks;
@@ -73,7 +90,7 @@ function mount(doc){
   const bx=W-55;for(let i=0;i<100;i++){const t=1-i/99,v=log?min*Math.pow(max/min,t):max*t;ctx.fillStyle=c(v);ctx.fillRect(bx,oy+i*h/100,17,h/100+1);}
   ctx.fillStyle='#e8f1f8';ctx.font='11px sans-serif';ctx.fillText(fmt(max*1000,3),bx-3,oy-7);ctx.fillText(fmt((log?min:0)*1000,5),bx-3,oy+h+14);ctx.fillText('мТл',bx-3,oy+h+28);
  }
- let generation=0,sectionGeneration=0,entries=[],current=null;
+ let generation=0,sectionGeneration=0,entries=[],current=null,canonicalIds=new Map(),sources=new Map();
  async function renderSection(){
   const local=++sectionGeneration;const rec=current;if(!rec)return;
   const k=Number(ss.value);const s=rec.r.sections[k-1];if(!s)return;
@@ -93,6 +110,8 @@ function mount(doc){
   link($('netLinks'),'./index.html?restore='+encodeURIComponent('network:'+e.id)+'#calculate','Восстановить исходное задание');
   link($('netLinks'),'./reports/network/'+e.id+'.pdf','Скачать расчётный отчёт (PDF)','ipb-network-'+e.run_id+'-'+e.case+'.pdf');
   link($('netLinks'),'https://github.com/trashchenkov/ipb-studio/actions/runs/'+e.run_id,'Исходные артефакты');
+  for(const repeated of sources.get(e.id)||[])if(repeated.id!==e.id)
+   link($('netLinks'),'https://github.com/trashchenkov/ipb-studio/actions/runs/'+repeated.run_id,'Повторный запуск #'+repeated.run_id);
   table($('netSummary'),['Параметр','Значение'],[['Тип цепи',ret?'ABC + G':'ABC'],['Длина, м',fmt(e.length_m)],['Потери в металле, кВт',fmt(c.metal_losses_W/1000)],['Потери в связях, кВт',fmt(c.link_losses_W/1000)],['Суммарные потери, кВт',fmt(c.total_losses_W/1000)],['Невязка мощности, Вт',fmt(c.complete_power_residual_W,8)]]);
   const losses=ret?c.station_losses_W:c.station_link_losses_W;
   table($('netStations'),['Узел','R A, мкОм','R B','R C',...(ret?['R G']:[]),'Потери связей, Вт'],j.links_microohm.map((v,i)=>['У'+i,...v.map(x=>fmt(x)),...(ret?[j.return_links_microohm[i]===null?'разомкнут':fmt(j.return_links_microohm[i])]:[]),fmt(sum(losses[i]))]));
@@ -109,12 +128,12 @@ function mount(doc){
    render(e,r);status.textContent='В архиве '+entries.length+' проверенных сетей; выбран запуск #'+e.run_id+'.';
   }catch(err){if(token===generation){status.textContent='Результат не принят: '+err.message;['netSummary','netLinks','netStations','netSections','netChecks','netForces','netRequest','netScheme'].forEach(id=>$(id).replaceChildren());$('netField').getContext('2d').clearRect(0,0,1000,510);}}
  }
- (async()=>{try{const ix=await fetch(BASE+'index.json',{cache:'no-cache'});if(ix.status===404){status.textContent='Проверенных продольных расчётов пока нет.';return;}if(!ix.ok)throw Error('HTTP '+ix.status);entries=validateIndex(await ix.json()).entries;
+ (async()=>{try{const ix=await fetch(BASE+'index.json',{cache:'no-cache'});if(ix.status===404){status.textContent='Проверенных продольных расчётов пока нет.';return;}if(!ix.ok)throw Error('HTTP '+ix.status);const grouped=groupIndex(await ix.json());entries=grouped.entries;canonicalIds=grouped.canonicalIds;sources=grouped.sources;
   if(!entries.length){status.textContent='Проверенных продольных расчётов пока нет.';return;}
   for(const e of entries){const o=make('option','#'+e.run_id+' / '+e.case+' · '+fmt(e.length_m)+' м · '+(e.kind==='return'?'ABC + G':'ABC'),select);o.value=e.id;}
-  const wanted=new URLSearchParams(globalThis.location?.search||'').get('id');if(entries.some(e=>e.id===wanted))select.value=wanted;
+  const wanted=new URLSearchParams(globalThis.location?.search||'').get('id'),canonical=canonicalIds.get(wanted);if(canonical)select.value=canonical;
   select.onchange=refresh;await refresh();
  }catch(e){status.textContent='Архив недоступен: '+e.message;}})();
 }
-return {validateIndex,validateResult,validateSection,mount};
+return {validateIndex,groupIndex,validateResult,validateSection,mount};
 });

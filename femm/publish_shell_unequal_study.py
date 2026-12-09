@@ -5,6 +5,7 @@ from pathlib import Path
 import geometry_study as gs
 import shell_unequal_study as u
 import shell_length_study as sl
+from numeric_validation import same_numeric
 
 def publish(run,source,out,repo):
     assert run["name"]=="IPB unequal end-link resistance study"
@@ -17,7 +18,7 @@ def publish(run,source,out,repo):
     assert [r["case"] for r in data["cases"]]==list(u.CASES)
     for r in data["cases"]:
         v=u.CASES[r["case"]]
-        assert r["actual"]["job"]==u.job_for(base,r["case"])
+        assert same_numeric(r["actual"]["job"],u.job_for(base,r["case"])), "Unexpected direct FEMM job"
         sl.errors(u.predict(base,response,r["length_m"],v),r["actual"])
         assert r["loop_residual_relative"]<.001
     rid=int(run["id"]);out.mkdir(parents=True,exist_ok=True)

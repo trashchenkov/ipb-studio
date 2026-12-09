@@ -1,90 +1,60 @@
 name: IPB coupled network archive browser
 on:
   workflow_dispatch:
+    inputs:
+      source_run:
+        description: "Successful CLI smoke with both thermal modes (empty selects the latest complete source)"
+        type: string
+        default: ''
   push:
     branches: [main]
     paths:
       - 'shell-network-thermal.html'
       - 'shell_network_thermal_ui.js'
       - 'tests/browser-network-thermal.cjs'
-      - '.github/workflows/network-thermal-browser.yml'
   workflow_run:
-    workflows: ["IPB return electrothermal technical reports"]
+    workflows: ["IPB unified calculation interface — real solver smoke"]
     types: [completed]
 permissions:
   contents: read
   actions: read
 jobs:
   browser:
-    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.id == 48152414687)
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
     env:
       GH_TOKEN: ${{ github.token }}
+      IPB_SOURCE_RUN: ${{ inputs.source_run || '' }}
+      MPLBACKEND: Agg
+      OPENBLAS_NUM_THREADS: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Fetch both verified archive previews
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 matplotlib==3.10.7 reportlab==4.4.9 PyMuPDF==1.26.5
+      - name: Build an isolated mixed archive from actual ABC and ABC + G calculations
+        id: source
         run: |
           set -euo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/48122037370" > source-meta.json
-          python - <<'PY'
-          import json,os
-          r=json.load(open("source-meta.json"))
-          assert r["head_sha"]=="720af75aa571ab5a17c73e194a0daf595e522abc"
-          assert r["status"]=="completed" and r["conclusion"]=="success"
-          assert r["head_repository"]["full_name"]==os.environ["GITHUB_REPOSITORY"]
-          PY
-          for name in circular-custom angles-triangle-mixed; do
-            gh run download 48122037370 --repo "$GITHUB_REPOSITORY" --name "network-thermal-report-$name" --dir "fixtures/$name"
-          done
-          python - <<'PY'
-          import json,shutil,pathlib,hashlib
-          root=pathlib.Path("browser-archive")
-          root.mkdir();entries=[]
-          for name in ("circular-custom","angles-triangle-mixed"):
-              src=pathlib.Path("fixtures",name,"archive-preview")
-              ix=json.loads((src/"index.json").read_text())
-              assert ix["schema"]=="ipb-shell-network-thermal-index-v1" and len(ix["entries"])==1
-              e=ix["entries"][0];assert e["case"]==name and e["run_id"]==48111509056
-              for rel,sha in e["files_sha256"].items():
-                  assert hashlib.sha256((src/e["id"]/rel).read_bytes()).hexdigest()==sha
-              shutil.copytree(src/e["id"],root/e["id"]);entries.append(e)
-          (root/"index.json").write_text(json.dumps(dict(schema=ix["schema"],entries=entries)))
-          PY
-      - name: Add actual ABC + G archives
-        if: github.event_name == 'workflow_run'
-        run: |
-          set -euo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/48152414687" > return-meta.json
-          python - <<'PY'
-          import os,json
-          r=json.load(open("return-meta.json"))
-          assert r["head_sha"]=="10e444e2628c8f8f1ec903f5794e3ab9ec405069" and r["conclusion"]=="success"
-          assert r["head_repository"]["full_name"]==os.environ["GITHUB_REPOSITORY"]
-          PY
-          for name in circular-open-middle angles-one-attachment; do
-            gh run download 48152414687 --repo "$GITHUB_REPOSITORY" --name "return-thermal-report-$name" --dir "fixtures/$name"
-          done
-          python - <<'PY'
-          import json,shutil,pathlib,hashlib
-          root=pathlib.Path("browser-archive");ix=json.loads((root/"index.json").read_text())
-          for name in ("circular-open-middle","angles-one-attachment"):
-              src=pathlib.Path("fixtures",name,"archive-preview")
-              e=json.loads((src/"index.json").read_text())["entries"][0]
-              assert e["kind"]=="femm_return_network_thermal" and e["case"]==name and e["run_id"]==48146505795
-              for rel,sha in e["files_sha256"].items():assert hashlib.sha256((src/e["id"]/rel).read_bytes()).hexdigest()==sha
-              shutil.copytree(src/e["id"],root/e["id"]);ix["entries"].append(e)
-          (root/"index.json").write_text(json.dumps(ix))
-          PY
+          python femm/prepare_smoke_replay.py --repo "$GITHUB_REPOSITORY" --source-run "$IPB_SOURCE_RUN" \
+            --root cases --metadata source-meta.json --thermal-only --archive browser-archive
       - run: npm install --no-save playwright@1.56.1
+        if: steps.source.outputs.ready == 'true'
       - run: npx playwright install --with-deps chromium
+        if: steps.source.outputs.ready == 'true'
       - run: node tests/browser-network-thermal.cjs browser-archive browser/network-thermal
+        if: steps.source.outputs.ready == 'true'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: network-thermal-browser
-          path: browser/
+          path: |
+            browser/
+            source-meta.json
+            source-artifacts.json
           if-no-files-found: ignore

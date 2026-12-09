@@ -18,6 +18,19 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
  fs.mkdirSync(target,{recursive:true});await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));b=await chromium.launch({headless:true});
  const page=await b.newPage({viewport:{width:1500,height:1000}}),errors=[];
  page.on('pageerror',e=>errors.push(e.message));await page.route('https://api.github.com/**',route=>route.fulfill({json:{workflow_runs:[]}}));
+ // Without an archive or imported result, the page must remain usable and
+ // empty. Legacy embedded fields must not create a result or block startup.
+ await page.route('**/results/index.json',route=>route.fulfill({json:{schema:'ipb-results-index-v1',runs:[]}}));
+ await page.goto('http://127.0.0.1:'+server.address().port+'/#results');
+ await page.waitForFunction(()=>document.getElementById('publishedStatus').textContent.includes('новых записей пока нет'));
+ assert.equal(await page.locator('#rawData').count(),0);
+ assert.equal(await page.locator('#resultSelect option').count(),0);
+ assert.match(await page.locator('#resultInfo').textContent(),/Нет загруженных проверенных результатов/);
+ assert.equal(await page.locator('#restoreSelectedJob').isDisabled(),true);
+ assert.equal(await page.locator('#downloadResultPdf').isVisible(),false);
+ assert.equal(await page.evaluate(()=>window.IPBActiveResult),null);
+ assert.deepEqual(errors,[],'Browser startup without archived results');
+ await page.unroute('**/results/index.json');
  await page.goto('http://127.0.0.1:'+server.address().port+'/');
  await page.locator('#publishedStatus').waitFor({state:'attached'});
  await page.waitForFunction(()=>!document.getElementById('publishedStatus').textContent.includes('Загружаются'));

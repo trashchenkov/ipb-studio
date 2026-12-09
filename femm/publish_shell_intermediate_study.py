@@ -5,6 +5,7 @@ import re
 import geometry_study as gs
 import shell_intermediate_study as m
 import shell_length_study as sl
+from numeric_validation import same_numeric
 
 def publish(run,source,out,repo):
     assert run["name"]=="IPB intermediate floating bonding study" and run["status"]=="completed" and run["conclusion"]=="success"
@@ -19,7 +20,7 @@ def publish(run,source,out,repo):
         pred=m.predict(base,response,r["lengths_m"],r["links_microohm"])
         assert len(r["direct_sections"])==len(r["lengths_m"])
         for i,a in enumerate(r["direct_sections"]):
-            assert a["job"]==m.job_for(base,name,i)
+            assert same_numeric(a["job"],m.job_for(base,name,i)), "Unexpected direct FEMM job"
             sl.errors(pred["sections"][i],a)
         assert max(r["network"]["section_loop_residual_relative"])<.001
     rid=int(run["id"]);out.mkdir(parents=True,exist_ok=True)
