@@ -1,0 +1,1593 @@
+{
+  "schema": "ipb-shell-network-result-v1",
+  "requested_job": {
+    "schema": "ipb-shell-network-job-v1",
+    "electromagnetic_job": {
+      "schema": "ipb-femm-job-v1",
+      "geometry": {
+        "conductor_outer_diameter_mm": 713.625,
+        "conductor_wall_mm": 8.175,
+        "shell_outer_diameter_mm": 1123.9499999999998,
+        "shell_wall_mm": 5.1450000000000005,
+        "phase_pitch_mm": 1295.4,
+        "display_length_m": 8,
+        "phase_centers_mm": [
+          [
+            -2000,
+            -1000
+          ],
+          [
+            0,
+            600
+          ],
+          [
+            2100,
+            -500
+          ]
+        ]
+      },
+      "electrical": {
+        "frequency_hz": 60,
+        "phase_current_rms_A": 8000,
+        "mode": "isolated"
+      },
+      "materials": {
+        "rho20_ohm_m": 2.826e-08,
+        "alpha_per_K": 0.00403,
+        "conductor_C": 60,
+        "shell_C": 45,
+        "shell_rho20_ohm_m": 1.724e-08,
+        "shell_alpha_per_K": 0.00393,
+        "conductor_density_kg_m3": 2700,
+        "shell_density_kg_m3": 8960
+      },
+      "solver": {
+        "mesh_mm": 4,
+        "outer_radius_mm": 12000,
+        "software": "FEMM 4.2"
+      }
+    },
+    "lengths_m": [
+      30,
+      70
+    ],
+    "links_microohm": [
+      [
+        10,
+        500,
+        10
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        10,
+        10,
+        10
+      ]
+    ]
+  },
+  "model": {
+    "source_loop_voltage_V_per_m": [
+      {
+        "re": 0.9245378227783247,
+        "im": 1.6922377034654927
+      },
+      {
+        "re": 1.4147678980270992,
+        "im": 0.24582722358893844
+      }
+    ],
+    "loop_impedance_ohm_per_m": [
+      [
+        {
+          "re": 2.516481537645654e-06,
+          "im": 0.00027802724628111673
+        },
+        {
+          "re": 1.2759968564945323e-06,
+          "im": 0.00013295247599272856
+        }
+      ],
+      [
+        {
+          "re": 1.2759968564945323e-06,
+          "im": 0.00013295247599979956
+        },
+        {
+          "re": 2.4079321473100103e-06,
+          "im": 0.0002038752358280207
+        }
+      ]
+    ],
+    "basis_A_rms": 10000.0,
+    "reciprocity_relative": 2.543173162863046e-11,
+    "ideal_bonded_current_relative_error": 1.1128167536030837e-08
+  },
+  "basis": {
+    "isolated": {
+      "job": {
+        "schema": "ipb-femm-job-v1",
+        "geometry": {
+          "conductor_outer_diameter_mm": 713.625,
+          "conductor_wall_mm": 8.175,
+          "shell_outer_diameter_mm": 1123.9499999999998,
+          "shell_wall_mm": 5.1450000000000005,
+          "phase_pitch_mm": 1295.4,
+          "display_length_m": 8,
+          "phase_centers_mm": [
+            [
+              -2000,
+              -1000
+            ],
+            [
+              0,
+              600
+            ],
+            [
+              2100,
+              -500
+            ]
+          ]
+        },
+        "electrical": {
+          "frequency_hz": 60,
+          "phase_current_rms_A": 8000,
+          "mode": "isolated"
+        },
+        "materials": {
+          "rho20_ohm_m": 2.826e-08,
+          "alpha_per_K": 0.00403,
+          "conductor_C": 60,
+          "shell_C": 45,
+          "shell_rho20_ohm_m": 1.724e-08,
+          "shell_alpha_per_K": 0.00393,
+          "conductor_density_kg_m3": 2700,
+          "shell_density_kg_m3": 8960
+        },
+        "solver": {
+          "mesh_mm": 4,
+          "outer_radius_mm": 12000,
+          "software": "FEMM 4.2"
+        },
+        "require_circuit_diagnostics": true
+      },
+      "source": "basis/isolated/ipb_result.json",
+      "source_sha256": "2b319e09cb3aebcd6539b5e772407cb78c62ccca19bed3eb8b78dbe584d8384a",
+      "shell_current_rms_A": [
+        {
+          "re": 1.0881283519992327e-06,
+          "im": -2.773119166258825e-06
+        },
+        {
+          "re": 5.279560026613733e-06,
+          "im": -3.760482562531798e-07
+        },
+        {
+          "re": -2.466387374440836e-06,
+          "im": 3.3820704575722106e-06
+        }
+      ],
+      "shell_voltage_rms_V_per_m": [
+        {
+          "re": 0.21539907762504942,
+          "im": 0.990600377675074
+        },
+        {
+          "re": 0.705629152873824,
+          "im": -0.45581010220148027
+        },
+        {
+          "re": -0.7091387451532754,
+          "im": -0.7016373257904187
+        }
+      ],
+      "main_current_rms_A": [
+        {
+          "re": 8000.000000717882,
+          "im": -7.646093063805083e-06
+        },
+        {
+          "re": -4000.000006722902,
+          "im": -6928.203231595881
+        },
+        {
+          "re": -4000.000000358941,
+          "im": 6928.203231595881
+        }
+      ],
+      "main_voltage_rms_V_per_m": [
+        {
+          "re": 0.23034706699698487,
+          "im": 1.2659968109736335
+        },
+        {
+          "re": 0.9366321227872281,
+          "im": -0.6064312906608539
+        },
+        {
+          "re": -0.9551114392747229,
+          "im": -0.8263894302066367
+        }
+      ],
+      "losses_W_per_m": {
+        "main": 355.07096,
+        "shell": 37.708145791,
+        "total": 392.779105791
+      },
+      "source_power_W_per_m": 392.7791091789438,
+      "main_terminal_power_W_per_m": 392.7791091789438,
+      "field_grid_peak_T": 0.004439536413186431,
+      "forces": [
+        {
+          "region": "main",
+          "phase": "A",
+          "Fx_dc_N_per_m": -0.03328993444,
+          "Fy_dc_N_per_m": -0.09193790781,
+          "Fx_2f_re_N_per_m": -0.02985694628,
+          "Fx_2f_im_N_per_m": 0.1622167309,
+          "Fy_2f_re_N_per_m": -0.09042743412,
+          "Fy_2f_im_N_per_m": 0.09563751236,
+          "Fx_wst_dc_N_per_m": -0.03351862135,
+          "Fy_wst_dc_N_per_m": -0.09183201828,
+          "Fx_wst_2f_re_N_per_m": -0.03324421733,
+          "Fx_wst_2f_im_N_per_m": 0.1610110219,
+          "Fy_wst_2f_re_N_per_m": -0.09160993923,
+          "Fy_wst_2f_im_N_per_m": 0.09293658928
+        },
+        {
+          "region": "main",
+          "phase": "B",
+          "Fx_dc_N_per_m": -0.3429863395,
+          "Fy_dc_N_per_m": -0.02743118202,
+          "Fx_2f_re_N_per_m": 0.1340769702,
+          "Fx_2f_im_N_per_m": -0.3191459463,
+          "Fy_2f_re_N_per_m": 0.1298801345,
+          "Fy_2f_im_N_per_m": 0.0403027891,
+          "Fx_wst_dc_N_per_m": -0.3425155788,
+          "Fy_wst_dc_N_per_m": -0.02423186787,
+          "Fx_wst_2f_re_N_per_m": 0.1396827192,
+          "Fx_wst_2f_im_N_per_m": -0.3148019188,
+          "Fy_wst_2f_re_N_per_m": 0.1272598206,
+          "Fy_wst_2f_im_N_per_m": 0.04568448044
+        },
+        {
+          "region": "main",
+          "phase": "C",
+          "Fx_dc_N_per_m": -0.07785980959,
+          "Fy_dc_N_per_m": 0.100383372,
+          "Fx_2f_re_N_per_m": -0.1144871822,
+          "Fx_2f_im_N_per_m": 0.1613364073,
+          "Fy_2f_re_N_per_m": -0.003535346051,
+          "Fy_2f_im_N_per_m": -0.1157435822,
+          "Fx_wst_dc_N_per_m": -0.07923456013,
+          "Fy_wst_dc_N_per_m": 0.1008835052,
+          "Fx_wst_2f_re_N_per_m": -0.1172180875,
+          "Fx_wst_2f_im_N_per_m": 0.1596044211,
+          "Fy_wst_2f_re_N_per_m": -0.001631669715,
+          "Fy_wst_2f_im_N_per_m": -0.1157696089
+        },
+        {
+          "region": "shell",
+          "phase": "A",
+          "Fx_dc_N_per_m": -3.581925612,
+          "Fy_dc_N_per_m": -1.947943213,
+          "Fx_2f_re_N_per_m": -3.453175356,
+          "Fx_2f_im_N_per_m": -1.13074139,
+          "Fy_2f_re_N_per_m": -1.896009204,
+          "Fy_2f_im_N_per_m": -2.270345474,
+          "Fx_wst_dc_N_per_m": -3.546222269,
+          "Fy_wst_dc_N_per_m": -1.957869729,
+          "Fx_wst_2f_re_N_per_m": -3.412567566,
+          "Fx_wst_2f_im_N_per_m": -1.134949083,
+          "Fy_wst_2f_re_N_per_m": -1.87269945,
+          "Fy_wst_2f_im_N_per_m": -2.26497555
+        },
+        {
+          "region": "shell",
+          "phase": "B",
+          "Fx_dc_N_per_m": -0.2184374969,
+          "Fy_dc_N_per_m": 3.513721056,
+          "Fx_2f_re_N_per_m": 6.93037647,
+          "Fx_2f_im_N_per_m": 3.883792835,
+          "Fy_2f_re_N_per_m": -0.757446638,
+          "Fy_2f_im_N_per_m": 2.092049831,
+          "Fx_wst_dc_N_per_m": -0.2868249473,
+          "Fy_wst_dc_N_per_m": 3.458646707,
+          "Fx_wst_2f_re_N_per_m": 6.84277244,
+          "Fx_wst_2f_im_N_per_m": 3.887584963,
+          "Fy_wst_2f_re_N_per_m": -0.7578952208,
+          "Fy_wst_2f_im_N_per_m": 2.06455268
+        },
+        {
+          "region": "shell",
+          "phase": "C",
+          "Fx_dc_N_per_m": 4.338554931,
+          "Fy_dc_N_per_m": -1.53440244,
+          "Fx_2f_re_N_per_m": -3.460893088,
+          "Fx_2f_im_N_per_m": -2.734071357,
+          "Fy_2f_re_N_per_m": 2.639450313,
+          "Fy_2f_im_N_per_m": 0.1410288304,
+          "Fx_wst_dc_N_per_m": 4.283714097,
+          "Fy_wst_dc_N_per_m": -1.49144246,
+          "Fx_wst_2f_re_N_per_m": -3.397964828,
+          "Fx_wst_2f_im_N_per_m": -2.745070681,
+          "Fy_wst_2f_re_N_per_m": 2.604578815,
+          "Fy_wst_2f_im_N_per_m": 0.1509354928
+        }
+      ]
+    },
+    "basis_a": {
+      "job": {
+        "schema": "ipb-femm-job-v1",
+        "geometry": {
+          "conductor_outer_diameter_mm": 713.625,
+          "conductor_wall_mm": 8.175,
+          "shell_outer_diameter_mm": 1123.9499999999998,
+          "shell_wall_mm": 5.1450000000000005,
+          "phase_pitch_mm": 1295.4,
+          "display_length_m": 8,
+          "phase_centers_mm": [
+            [
+              -2000,
+              -1000
+            ],
+            [
+              0,
+              600
+            ],
+            [
+              2100,
+              -500
+            ]
+          ]
+        },
+        "electrical": {
+          "frequency_hz": 60,
+          "phase_current_rms_A": 8000,
+          "mode": "prescribed_shells",
+          "shell_phasors_rms_A": [
+            {
+              "re": 10000.0,
+              "im": 0.0
+            },
+            {
+              "re": 0.0,
+              "im": 0.0
+            },
+            {
+              "re": -10000.0,
+              "im": 0.0
+            }
+          ]
+        },
+        "materials": {
+          "rho20_ohm_m": 2.826e-08,
+          "alpha_per_K": 0.00403,
+          "conductor_C": 60,
+          "shell_C": 45,
+          "shell_rho20_ohm_m": 1.724e-08,
+          "shell_alpha_per_K": 0.00393,
+          "conductor_density_kg_m3": 2700,
+          "shell_density_kg_m3": 8960
+        },
+        "solver": {
+          "mesh_mm": 4,
+          "outer_radius_mm": 12000,
+          "software": "FEMM 4.2"
+        },
+        "require_circuit_diagnostics": true
+      },
+      "source": "basis/basis_a/ipb_result.json",
+      "source_sha256": "3e60df986836f58ef25aa6a54422e606cdef83790b23a0f5b9c9079fbceed3ac",
+      "shell_current_rms_A": [
+        {
+          "re": 10000.000018575023,
+          "im": -1.5161800530338292e-05
+        },
+        {
+          "re": 2.1265041412512007e-05,
+          "im": -4.587331333546135e-06
+        },
+        {
+          "re": -10000.000004432888,
+          "im": 7.919754327066181e-06
+        }
+      ],
+      "shell_voltage_rms_V_per_m": [
+        {
+          "re": 0.22788146265491585,
+          "im": 2.383093080612728
+        },
+        {
+          "re": 0.7057066910921791,
+          "im": -0.5140651020769978
+        },
+        {
+          "re": -0.7218211754998655,
+          "im": -2.089417085663932
+        }
+      ],
+      "main_current_rms_A": [
+        {
+          "re": 8000.0000290021535,
+          "im": -2.3577774826347795e-05
+        },
+        {
+          "re": -4000.0000604630177,
+          "im": -6928.203269779648
+        },
+        {
+          "re": -3999.9999961163007,
+          "im": 6928.203276143608
+        }
+      ],
+      "main_voltage_rms_V_per_m": [
+        {
+          "re": 0.23244374445708813,
+          "im": 2.6597179330455836
+        },
+        {
+          "re": 0.9367096952295514,
+          "im": -0.6646868783542387
+        },
+        {
+          "re": -0.9574081185644828,
+          "im": -2.2153981826780456
+        }
+      ],
+      "losses_W_per_m": {
+        "main": 355.200519,
+        "shell": 340.52644379,
+        "total": 695.72696279
+      },
+      "source_power_W_per_m": 695.7269605029899,
+      "main_terminal_power_W_per_m": -8801.299418539335,
+      "field_grid_peak_T": 0.008651964931773778,
+      "forces": [
+        {
+          "region": "main",
+          "phase": "A",
+          "Fx_dc_N_per_m": -0.02770741921,
+          "Fy_dc_N_per_m": -0.0913195707,
+          "Fx_2f_re_N_per_m": -0.02003993437,
+          "Fx_2f_im_N_per_m": 0.3334204649,
+          "Fy_2f_re_N_per_m": -0.08850653222,
+          "Fy_2f_im_N_per_m": 0.1384040293,
+          "Fx_wst_dc_N_per_m": -0.02791058782,
+          "Fy_wst_dc_N_per_m": -0.09120835399,
+          "Fx_wst_2f_re_N_per_m": -0.02697871011,
+          "Fx_wst_2f_im_N_per_m": 0.3319069731,
+          "Fy_wst_2f_re_N_per_m": -0.09057045604,
+          "Fy_wst_2f_im_N_per_m": 0.1356286384
+        },
+        {
+          "region": "main",
+          "phase": "B",
+          "Fx_dc_N_per_m": -0.781947181,
+          "Fy_dc_N_per_m": -0.0528942559,
+          "Fx_2f_re_N_per_m": 0.5510365421,
+          "Fx_2f_im_N_per_m": -0.5929009323,
+          "Fy_2f_re_N_per_m": 0.153857681,
+          "Fy_2f_im_N_per_m": 0.02345948975,
+          "Fx_wst_dc_N_per_m": -0.7817131108,
+          "Fy_wst_dc_N_per_m": -0.04967566478,
+          "Fx_wst_2f_re_N_per_m": 0.5606294,
+          "Fx_wst_2f_im_N_per_m": -0.5797096045,
+          "Fy_wst_2f_re_N_per_m": 0.1514574437,
+          "Fy_wst_2f_im_N_per_m": 0.02935953152
+        },
+        {
+          "region": "main",
+          "phase": "C",
+          "Fx_dc_N_per_m": 0.07339712443,
+          "Fy_dc_N_per_m": 0.09624113324,
+          "Fx_2f_re_N_per_m": -0.2740990853,
+          "Fx_2f_im_N_per_m": 0.08083396324,
+          "Fy_2f_re_N_per_m": 5.528573675e-05,
+          "Fy_2f_im_N_per_m": -0.1132225473,
+          "Fx_wst_dc_N_per_m": 0.07220690051,
+          "Fy_wst_dc_N_per_m": 0.09675325689,
+          "Fx_wst_2f_re_N_per_m": -0.2747102737,
+          "Fx_wst_2f_im_N_per_m": 0.0760554907,
+          "Fy_wst_2f_re_N_per_m": 0.00187646158,
+          "Fy_wst_2f_im_N_per_m": -0.1131898646
+        },
+        {
+          "region": "shell",
+          "phase": "A",
+          "Fx_dc_N_per_m": -16.44875527,
+          "Fy_dc_N_per_m": -6.591841162,
+          "Fx_2f_re_N_per_m": -16.34232329,
+          "Fx_2f_im_N_per_m": -2.376485752,
+          "Fy_2f_re_N_per_m": -6.557190498,
+          "Fy_2f_im_N_per_m": -5.003218462,
+          "Fx_wst_dc_N_per_m": -16.29464491,
+          "Fy_wst_dc_N_per_m": -6.604712238,
+          "Fx_wst_2f_re_N_per_m": -16.15844585,
+          "Fx_wst_2f_im_N_per_m": -2.457758599,
+          "Fy_wst_2f_re_N_per_m": -6.51046146,
+          "Fy_wst_2f_im_N_per_m": -5.007790058
+        },
+        {
+          "region": "shell",
+          "phase": "B",
+          "Fx_dc_N_per_m": 5.509769777,
+          "Fy_dc_N_per_m": 6.918902778,
+          "Fx_2f_re_N_per_m": 11.76558329,
+          "Fx_2f_im_N_per_m": 14.15305442,
+          "Fy_2f_re_N_per_m": 2.62752488,
+          "Fy_2f_im_N_per_m": 1.840783114,
+          "Fx_wst_dc_N_per_m": 5.321982385,
+          "Fy_wst_dc_N_per_m": 6.79881067,
+          "Fx_wst_2f_re_N_per_m": 11.55035571,
+          "Fx_wst_2f_im_N_per_m": 14.09930623,
+          "Fy_wst_2f_re_N_per_m": 2.563026814,
+          "Fy_wst_2f_im_N_per_m": 1.85843691
+        },
+        {
+          "region": "shell",
+          "phase": "C",
+          "Fx_dc_N_per_m": 11.78997023,
+          "Fy_dc_N_per_m": -0.1771133372,
+          "Fx_2f_re_N_per_m": 4.308059916,
+          "Fx_2f_im_N_per_m": -11.5533853,
+          "Fy_2f_re_N_per_m": 3.971404205,
+          "Fy_2f_im_N_per_m": 3.081568528,
+          "Fx_wst_dc_N_per_m": 11.71141678,
+          "Fy_wst_dc_N_per_m": -0.1118885415,
+          "Fx_wst_2f_re_N_per_m": 4.376337713,
+          "Fx_wst_2f_im_N_per_m": -11.42136999,
+          "Fy_wst_2f_re_N_per_m": 3.936474883,
+          "Fy_wst_2f_im_N_per_m": 3.04704229
+        }
+      ]
+    },
+    "basis_b": {
+      "job": {
+        "schema": "ipb-femm-job-v1",
+        "geometry": {
+          "conductor_outer_diameter_mm": 713.625,
+          "conductor_wall_mm": 8.175,
+          "shell_outer_diameter_mm": 1123.9499999999998,
+          "shell_wall_mm": 5.1450000000000005,
+          "phase_pitch_mm": 1295.4,
+          "display_length_m": 8,
+          "phase_centers_mm": [
+            [
+              -2000,
+              -1000
+            ],
+            [
+              0,
+              600
+            ],
+            [
+              2100,
+              -500
+            ]
+          ]
+        },
+        "electrical": {
+          "frequency_hz": 60,
+          "phase_current_rms_A": 8000,
+          "mode": "prescribed_shells",
+          "shell_phasors_rms_A": [
+            {
+              "re": 0.0,
+              "im": 0.0
+            },
+            {
+              "re": 10000.0,
+              "im": 0.0
+            },
+            {
+              "re": -10000.0,
+              "im": 0.0
+            }
+          ]
+        },
+        "materials": {
+          "rho20_ohm_m": 2.826e-08,
+          "alpha_per_K": 0.00403,
+          "conductor_C": 60,
+          "shell_C": 45,
+          "shell_rho20_ohm_m": 1.724e-08,
+          "shell_alpha_per_K": 0.00393,
+          "conductor_density_kg_m3": 2700,
+          "shell_density_kg_m3": 8960
+        },
+        "solver": {
+          "mesh_mm": 4,
+          "outer_radius_mm": 12000,
+          "software": "FEMM 4.2"
+        },
+        "require_circuit_diagnostics": true
+      },
+      "source": "basis/basis_b/ipb_result.json",
+      "source_sha256": "52bddf76e58250be827b4192b814a024013cebf5907049e58c88584116fc9609",
+      "shell_current_rms_A": [
+        {
+          "re": -2.009921848882756e-06,
+          "im": -1.168449701632869e-06
+        },
+        {
+          "re": 10000.000011503955,
+          "im": 1.4976834470784275e-05
+        },
+        {
+          "re": -10000.000018575023,
+          "im": 5.673875518161029e-06
+        }
+      ],
+      "shell_voltage_rms_V_per_m": [
+        {
+          "re": 0.21646469857516337,
+          "im": 1.2996966440596824
+        },
+        {
+          "re": 0.7180141267320928,
+          "im": 0.5625137625360496
+        },
+        {
+          "re": -0.7208330927681067,
+          "im": -1.7220658193330955
+        }
+      ],
+      "main_current_rms_A": [
+        {
+          "re": 8000.000014860018,
+          "im": -8.936888470219388e-06
+        },
+        {
+          "re": -3999.9999989447274,
+          "im": -6928.203244323802
+        },
+        {
+          "re": -3999.999997530514,
+          "im": 6928.203255637511
+        }
+      ],
+      "main_voltage_rms_V_per_m": [
+        {
+          "re": 0.23141268483582897,
+          "im": 1.5750931233201826
+        },
+        {
+          "re": 0.9386314170064515,
+          "im": 0.41312123596073
+        },
+        {
+          "re": -0.9564200139124138,
+          "im": -1.848046787653775
+        }
+      ],
+      "losses_W_per_m": {
+        "main": 355.13174879999997,
+        "shell": 289.96470559200003,
+        "total": 645.096454392
+      },
+      "source_power_W_per_m": 645.0964524869578,
+      "main_terminal_power_W_per_m": -13743.375738719096,
+      "field_grid_peak_T": 0.007902498252656204,
+      "forces": [
+        {
+          "region": "main",
+          "phase": "A",
+          "Fx_dc_N_per_m": -0.03543552059,
+          "Fy_dc_N_per_m": -0.09745719144,
+          "Fx_2f_re_N_per_m": -0.03331848324,
+          "Fx_2f_im_N_per_m": 0.1052820046,
+          "Fy_2f_re_N_per_m": -0.09906981964,
+          "Fy_2f_im_N_per_m": -0.04177612406,
+          "Fx_wst_dc_N_per_m": -0.03567350389,
+          "Fy_wst_dc_N_per_m": -0.09737213647,
+          "Fx_wst_2f_re_N_per_m": -0.03552589593,
+          "Fx_wst_2f_im_N_per_m": 0.1041793342,
+          "Fy_wst_2f_re_N_per_m": -0.09740605741,
+          "Fy_wst_2f_im_N_per_m": -0.0442434691
+        },
+        {
+          "region": "main",
+          "phase": "B",
+          "Fx_dc_N_per_m": -0.5890751171,
+          "Fy_dc_N_per_m": 0.1071993913,
+          "Fx_2f_re_N_per_m": 0.368101779,
+          "Fx_2f_im_N_per_m": -0.4722162084,
+          "Fy_2f_re_N_per_m": 0.001705022421,
+          "Fy_2f_im_N_per_m": 0.1234851779,
+          "Fx_wst_dc_N_per_m": -0.5887433211,
+          "Fy_wst_dc_N_per_m": 0.1105003555,
+          "Fx_wst_2f_re_N_per_m": 0.3759408672,
+          "Fx_wst_2f_im_N_per_m": -0.4629070434,
+          "Fy_wst_2f_re_N_per_m": -0.002150536603,
+          "Fy_wst_2f_im_N_per_m": 0.1261587131
+        },
+        {
+          "region": "main",
+          "phase": "C",
+          "Fx_dc_N_per_m": 0.1622444307,
+          "Fy_dc_N_per_m": -0.02476541476,
+          "Fx_2f_re_N_per_m": -0.3683551768,
+          "Fx_2f_im_N_per_m": 0.0343842288,
+          "Fy_2f_re_N_per_m": 0.1287348313,
+          "Fy_2f_im_N_per_m": -0.04956204735,
+          "Fx_wst_dc_N_per_m": 0.1611736995,
+          "Fy_wst_dc_N_per_m": -0.02438556974,
+          "Fx_wst_2f_re_N_per_m": -0.3677421703,
+          "Fx_wst_2f_im_N_per_m": 0.02779263916,
+          "Fy_wst_2f_re_N_per_m": 0.1288550875,
+          "Fy_wst_2f_im_N_per_m": -0.04707766761
+        },
+        {
+          "region": "shell",
+          "phase": "A",
+          "Fx_dc_N_per_m": -2.308677108,
+          "Fy_dc_N_per_m": 1.119218401,
+          "Fx_2f_re_N_per_m": -2.181595494,
+          "Fx_2f_im_N_per_m": -0.8746409668,
+          "Fy_2f_re_N_per_m": 1.174197741,
+          "Fy_2f_im_N_per_m": -2.049802827,
+          "Fx_wst_dc_N_per_m": -2.285844056,
+          "Fy_wst_dc_N_per_m": 1.087278617,
+          "Fx_wst_2f_re_N_per_m": -2.157196947,
+          "Fx_wst_2f_im_N_per_m": -0.8904195548,
+          "Fy_wst_2f_re_N_per_m": 1.170077434,
+          "Fy_wst_2f_im_N_per_m": -2.024432055
+        },
+        {
+          "region": "shell",
+          "phase": "B",
+          "Fx_dc_N_per_m": -13.11546626,
+          "Fy_dc_N_per_m": 4.61256646,
+          "Fx_2f_re_N_per_m": -6.460884619,
+          "Fx_2f_im_N_per_m": 15.17177292,
+          "Fy_2f_re_N_per_m": 0.6091494266,
+          "Fy_2f_im_N_per_m": -3.943661515,
+          "Fx_wst_dc_N_per_m": -13.11556892,
+          "Fy_wst_dc_N_per_m": 4.539878728,
+          "Fx_wst_2f_re_N_per_m": -6.507238881,
+          "Fx_wst_2f_im_N_per_m": 15.00171345,
+          "Fy_wst_2f_re_N_per_m": 0.6111337035,
+          "Fy_wst_2f_im_N_per_m": -3.866551381
+        },
+        {
+          "region": "shell",
+          "phase": "C",
+          "Fx_dc_N_per_m": 15.932799,
+          "Fy_dc_N_per_m": -5.695517524,
+          "Fx_2f_re_N_per_m": 8.642131175,
+          "Fx_2f_im_N_per_m": -13.94260662,
+          "Fy_2f_re_N_per_m": -1.783208768,
+          "Fy_2f_im_N_per_m": 5.960415944,
+          "Fx_wst_dc_N_per_m": 15.81353572,
+          "Fy_wst_dc_N_per_m": -5.597946198,
+          "Fx_wst_2f_re_N_per_m": 8.666450507,
+          "Fx_wst_2f_im_N_per_m": -13.72958479,
+          "Fy_wst_2f_re_N_per_m": -1.778839377,
+          "Fy_wst_2f_im_N_per_m": 5.849400615
+        }
+      ]
+    },
+    "bonded": {
+      "job": {
+        "schema": "ipb-femm-job-v1",
+        "geometry": {
+          "conductor_outer_diameter_mm": 713.625,
+          "conductor_wall_mm": 8.175,
+          "shell_outer_diameter_mm": 1123.9499999999998,
+          "shell_wall_mm": 5.1450000000000005,
+          "phase_pitch_mm": 1295.4,
+          "display_length_m": 8,
+          "phase_centers_mm": [
+            [
+              -2000,
+              -1000
+            ],
+            [
+              0,
+              600
+            ],
+            [
+              2100,
+              -500
+            ]
+          ]
+        },
+        "electrical": {
+          "frequency_hz": 60,
+          "phase_current_rms_A": 8000,
+          "mode": "bonded"
+        },
+        "materials": {
+          "rho20_ohm_m": 2.826e-08,
+          "alpha_per_K": 0.00403,
+          "conductor_C": 60,
+          "shell_C": 45,
+          "shell_rho20_ohm_m": 1.724e-08,
+          "shell_alpha_per_K": 0.00393,
+          "conductor_density_kg_m3": 2700,
+          "shell_density_kg_m3": 8960
+        },
+        "solver": {
+          "mesh_mm": 4,
+          "outer_radius_mm": 12000,
+          "software": "FEMM 4.2"
+        },
+        "require_circuit_diagnostics": true
+      },
+      "source": "basis/bonded/ipb_result.json",
+      "source_sha256": "bf41c13e67ce0cfe80d94aa54bf07056448f90d71ecceb0fa18c71daab4b7221",
+      "shell_current_rms_A": [
+        {
+          "re": -7995.601945031326,
+          "im": -66.34265113577511
+        },
+        {
+          "re": 3926.3602278586363,
+          "im": 6978.9758581004035
+        },
+        {
+          "re": 4069.2417645488435,
+          "im": -6912.633214742803
+        }
+      ],
+      "shell_voltage_rms_V_per_m": [
+        {
+          "re": -0.0006423111719249351,
+          "im": -0.0007581609592265626
+        }
+      ],
+      "main_current_rms_A": [
+        {
+          "re": 7999.999986575746,
+          "im": -8.65710570577181e-07
+        },
+        {
+          "re": -3999.999984095485,
+          "im": -6928.203228060347
+        },
+        {
+          "re": -3999.999987631019,
+          "im": 6928.203208968464
+        }
+      ],
+      "main_voltage_rms_V_per_m": [
+        {
+          "re": 0.02261779282212923,
+          "im": 0.27372499401746975
+        },
+        {
+          "re": 0.22542535503976088,
+          "im": -0.15814460386358323
+        },
+        {
+          "re": -0.2499917426238975,
+          "im": -0.1178308035883748
+        }
+      ],
+      "losses_W_per_m": {
+        "main": 355.0256658,
+        "shell": 203.4844249,
+        "total": 558.5100907
+      },
+      "source_power_W_per_m": 558.5100942088616,
+      "main_terminal_power_W_per_m": 558.5100942088616,
+      "field_grid_peak_T": 0.0043961784963835486,
+      "forces": [
+        {
+          "region": "main",
+          "phase": "A",
+          "Fx_dc_N_per_m": 0.001915037371,
+          "Fy_dc_N_per_m": 0.001154255236,
+          "Fx_2f_re_N_per_m": 0.001868476743,
+          "Fx_2f_im_N_per_m": 0.0005361482407,
+          "Fy_2f_re_N_per_m": 0.0008878102639,
+          "Fy_2f_im_N_per_m": 0.001534599199,
+          "Fx_wst_dc_N_per_m": 0.001708794508,
+          "Fy_wst_dc_N_per_m": 0.001361821813,
+          "Fx_wst_2f_re_N_per_m": 0.00170881402,
+          "Fx_wst_2f_im_N_per_m": 0.000464880744,
+          "Fy_wst_2f_re_N_per_m": 0.001361834866,
+          "Fy_wst_2f_im_N_per_m": 0.0009780565841
+        },
+        {
+          "region": "main",
+          "phase": "B",
+          "Fx_dc_N_per_m": 0.0009817667691,
+          "Fy_dc_N_per_m": -0.002045125367,
+          "Fx_2f_re_N_per_m": -0.002904416688,
+          "Fx_2f_im_N_per_m": -0.0006184980467,
+          "Fy_2f_re_N_per_m": 0.0005580351671,
+          "Fy_2f_im_N_per_m": -0.002156187557,
+          "Fx_wst_dc_N_per_m": 0.001610843,
+          "Fy_wst_dc_N_per_m": 0.001156577847,
+          "Fx_wst_2f_re_N_per_m": -0.002997844524,
+          "Fx_wst_2f_im_N_per_m": 0.0001292427226,
+          "Fy_wst_2f_re_N_per_m": -0.0008419350113,
+          "Fy_wst_2f_im_N_per_m": 0.0008493065939
+        },
+        {
+          "region": "main",
+          "phase": "C",
+          "Fx_dc_N_per_m": -0.0008884840732,
+          "Fy_dc_N_per_m": 0.0003340097542,
+          "Fx_2f_re_N_per_m": 0.001944821836,
+          "Fx_2f_im_N_per_m": 7.706816243e-05,
+          "Fy_2f_re_N_per_m": -0.0009178763981,
+          "Fy_2f_im_N_per_m": 0.0003201967685,
+          "Fx_wst_dc_N_per_m": -0.002135982518,
+          "Fy_wst_dc_N_per_m": 0.0007114339873,
+          "Fx_wst_2f_re_N_per_m": 0.002194302494,
+          "Fx_wst_2f_im_N_per_m": 0.001199595815,
+          "Fy_wst_2f_re_N_per_m": -0.001395002434,
+          "Fy_wst_2f_im_N_per_m": -1.611143484e-05
+        },
+        {
+          "region": "shell",
+          "phase": "A",
+          "Fx_dc_N_per_m": -0.002029492613,
+          "Fy_dc_N_per_m": -0.001316020642,
+          "Fx_2f_re_N_per_m": -0.001375580871,
+          "Fx_2f_im_N_per_m": 0.0001825335047,
+          "Fy_2f_re_N_per_m": -0.0008531808293,
+          "Fy_2f_im_N_per_m": -0.0004749057036,
+          "Fx_wst_dc_N_per_m": -0.001984715229,
+          "Fy_wst_dc_N_per_m": -0.001563090221,
+          "Fx_wst_2f_re_N_per_m": -0.001460297037,
+          "Fx_wst_2f_im_N_per_m": -0.0003449824175,
+          "Fy_wst_2f_re_N_per_m": -0.001195316393,
+          "Fy_wst_2f_im_N_per_m": -0.0007693373114
+        },
+        {
+          "region": "shell",
+          "phase": "B",
+          "Fx_dc_N_per_m": -0.0009139445249,
+          "Fy_dc_N_per_m": 0.002378317791,
+          "Fx_2f_re_N_per_m": 0.001200519212,
+          "Fx_2f_im_N_per_m": 9.200513773e-07,
+          "Fy_2f_re_N_per_m": -0.0007591839875,
+          "Fy_2f_im_N_per_m": 0.001218491725,
+          "Fx_wst_dc_N_per_m": -0.00172595484,
+          "Fy_wst_dc_N_per_m": -0.0007739239262,
+          "Fx_wst_2f_re_N_per_m": 0.002344822574,
+          "Fx_wst_2f_im_N_per_m": -0.0002691585841,
+          "Fy_wst_2f_re_N_per_m": 0.0009171013645,
+          "Fy_wst_2f_im_N_per_m": -0.001151673685
+        },
+        {
+          "region": "shell",
+          "phase": "C",
+          "Fx_dc_N_per_m": 0.002047536996,
+          "Fy_dc_N_per_m": -0.0006330920232,
+          "Fx_2f_re_N_per_m": -0.0009308661013,
+          "Fx_2f_im_N_per_m": -0.0007608744567,
+          "Fy_2f_re_N_per_m": 0.001638493527,
+          "Fy_2f_im_N_per_m": -0.0005094138423,
+          "Fx_wst_dc_N_per_m": 0.002526482362,
+          "Fy_wst_dc_N_per_m": -0.000894236375,
+          "Fx_wst_2f_re_N_per_m": -0.001791886358,
+          "Fx_wst_2f_im_N_per_m": -0.001180137651,
+          "Fy_wst_2f_re_N_per_m": 0.001152956817,
+          "Fy_wst_2f_im_N_per_m": 0.0001124238063
+        }
+      ]
+    }
+  },
+  "sections": [
+    {
+      "job": {
+        "schema": "ipb-femm-job-v1",
+        "geometry": {
+          "conductor_outer_diameter_mm": 713.625,
+          "conductor_wall_mm": 8.175,
+          "shell_outer_diameter_mm": 1123.9499999999998,
+          "shell_wall_mm": 5.1450000000000005,
+          "phase_pitch_mm": 1295.4,
+          "display_length_m": 8,
+          "phase_centers_mm": [
+            [
+              -2000,
+              -1000
+            ],
+            [
+              0,
+              600
+            ],
+            [
+              2100,
+              -500
+            ]
+          ]
+        },
+        "electrical": {
+          "frequency_hz": 60,
+          "phase_current_rms_A": 8000,
+          "mode": "prescribed_shells",
+          "shell_phasors_rms_A": [
+            {
+              "re": -7580.771555899852,
+              "im": -250.08853720227808
+            },
+            {
+              "re": 3041.834877790551,
+              "im": 7332.197765856557
+            },
+            {
+              "re": 4538.9366781093,
+              "im": -7082.109228654279
+            }
+          ]
+        },
+        "materials": {
+          "rho20_ohm_m": 2.826e-08,
+          "alpha_per_K": 0.00403,
+          "conductor_C": 60,
+          "shell_C": 45,
+          "shell_rho20_ohm_m": 1.724e-08,
+          "shell_alpha_per_K": 0.00393,
+          "conductor_density_kg_m3": 2700,
+          "shell_density_kg_m3": 8960
+        },
+        "solver": {
+          "mesh_mm": 4,
+          "outer_radius_mm": 12000,
+          "software": "FEMM 4.2"
+        },
+        "require_circuit_diagnostics": true
+      },
+      "source": "sections/001/ipb_result.json",
+      "source_sha256": "7cb25f10c4dbef986953a31608ceedb54299ddfe699da2aabeea91acf7775ae9",
+      "shell_current_rms_A": [
+        {
+          "re": -7580.771543450699,
+          "im": -250.08855197691364
+        },
+        {
+          "re": 3041.8348702450826,
+          "im": 7332.197771176793
+        },
+        {
+          "re": 4538.936695125926,
+          "im": -7082.109213543025
+        }
+      ],
+      "shell_voltage_rms_V_per_m": [
+        {
+          "re": 0.014449761990479953,
+          "im": 0.029474615312028215
+        },
+        {
+          "re": -0.03877440958633195,
+          "im": -0.09281204387528867
+        },
+        {
+          "re": 0.010409859862534773,
+          "im": 0.03175195487776938
+        }
+      ],
+      "main_current_rms_A": [
+        {
+          "re": 8000.00000778895,
+          "im": -1.9278111924093844e-05
+        },
+        {
+          "re": -4000.0000088442225,
+          "im": -6928.203230181667
+        },
+        {
+          "re": -3999.999987631019,
+          "im": 6928.203235838521
+        }
+      ],
+      "main_voltage_rms_V_per_m": [
+        {
+          "re": 0.037301605608618074,
+          "im": 0.3041995576524563
+        },
+        {
+          "re": 0.18816848797112246,
+          "im": -0.2506740350482332
+        },
+        {
+          "re": -0.23940656298887805,
+          "im": -0.08508695970789627
+        }
+      ],
+      "losses_W_per_m": {
+        "main": 355.0259486,
+        "shell": 202.56576932,
+        "total": 557.59171792
+      },
+      "source_power_W_per_m": 557.5917171275619,
+      "main_terminal_power_W_per_m": 1650.5860551981632,
+      "field_grid_peak_T": 0.0043984187826357265,
+      "forces": [
+        {
+          "region": "main",
+          "phase": "A",
+          "Fx_dc_N_per_m": 0.007483859042,
+          "Fy_dc_N_per_m": 0.007302053252,
+          "Fx_2f_re_N_per_m": 0.007710315568,
+          "Fx_2f_im_N_per_m": 0.01235287565,
+          "Fy_2f_re_N_per_m": 0.007345616131,
+          "Fy_2f_im_N_per_m": 0.01511298114,
+          "Fx_wst_dc_N_per_m": 0.007285551015,
+          "Fy_wst_dc_N_per_m": 0.007518488702,
+          "Fx_wst_2f_re_N_per_m": 0.007290144254,
+          "Fx_wst_2f_im_N_per_m": 0.01236623452,
+          "Fy_wst_2f_re_N_per_m": 0.007521924147,
+          "Fy_wst_2f_im_N_per_m": 0.01464871079
+        },
+        {
+          "region": "main",
+          "phase": "B",
+          "Fx_dc_N_per_m": 0.004762722116,
+          "Fy_dc_N_per_m": -0.01782344013,
+          "Fx_2f_re_N_per_m": -0.00584893418,
+          "Fx_2f_im_N_per_m": 0.002090082395,
+          "Fy_2f_re_N_per_m": 0.009664032785,
+          "Fy_2f_im_N_per_m": -0.01521312484,
+          "Fx_wst_dc_N_per_m": 0.005394787109,
+          "Fy_wst_dc_N_per_m": -0.01463072068,
+          "Fx_wst_2f_re_N_per_m": -0.00598639769,
+          "Fx_wst_2f_im_N_per_m": 0.002773373435,
+          "Fy_wst_2f_re_N_per_m": 0.008487967552,
+          "Fy_wst_2f_im_N_per_m": -0.01199373128
+        },
+        {
+          "region": "main",
+          "phase": "C",
+          "Fx_dc_N_per_m": -0.01224308359,
+          "Fy_dc_N_per_m": 0.008475874761,
+          "Fx_2f_re_N_per_m": 0.02077028765,
+          "Fx_2f_im_N_per_m": 0.002014209261,
+          "Fy_2f_re_N_per_m": -0.01474630794,
+          "Fy_2f_im_N_per_m": -0.000867686728,
+          "Fx_wst_dc_N_per_m": -0.01350406788,
+          "Fy_wst_dc_N_per_m": 0.008860827855,
+          "Fx_wst_2f_re_N_per_m": 0.02092575247,
+          "Fx_wst_2f_im_N_per_m": 0.003518423122,
+          "Fy_wst_2f_re_N_per_m": -0.01515590078,
+          "Fy_wst_2f_im_N_per_m": -0.00148448365
+        },
+        {
+          "region": "shell",
+          "phase": "A",
+          "Fx_dc_N_per_m": -0.0290504645,
+          "Fy_dc_N_per_m": -0.03115978437,
+          "Fx_2f_re_N_per_m": -0.01856609981,
+          "Fx_2f_im_N_per_m": 0.005808046796,
+          "Fy_2f_re_N_per_m": -0.02069062743,
+          "Fy_2f_im_N_per_m": 0.004550286133,
+          "Fx_wst_dc_N_per_m": -0.02790888764,
+          "Fy_wst_dc_N_per_m": -0.03044557574,
+          "Fx_wst_2f_re_N_per_m": -0.01847279131,
+          "Fx_wst_2f_im_N_per_m": 0.00495385134,
+          "Fy_wst_2f_re_N_per_m": -0.02098502873,
+          "Fy_wst_2f_im_N_per_m": 0.004083205699
+        },
+        {
+          "region": "shell",
+          "phase": "B",
+          "Fx_dc_N_per_m": -0.0191384718,
+          "Fy_dc_N_per_m": 0.06780179342,
+          "Fx_2f_re_N_per_m": -0.01223198469,
+          "Fx_2f_im_N_per_m": 0.0006205313092,
+          "Fy_2f_re_N_per_m": 0.02229599454,
+          "Fy_2f_im_N_per_m": -0.02005584767,
+          "Fx_wst_dc_N_per_m": -0.01967378777,
+          "Fy_wst_dc_N_per_m": 0.06149329389,
+          "Fx_wst_2f_re_N_per_m": -0.01112039916,
+          "Fx_wst_2f_im_N_per_m": 0.0004283290658,
+          "Fy_wst_2f_re_N_per_m": 0.02378716822,
+          "Fy_wst_2f_im_N_per_m": -0.02181422259
+        },
+        {
+          "region": "shell",
+          "phase": "C",
+          "Fx_dc_N_per_m": 0.05038789913,
+          "Fy_dc_N_per_m": -0.03451452881,
+          "Fx_2f_re_N_per_m": 0.008327357938,
+          "Fx_2f_im_N_per_m": -0.02411605714,
+          "Fy_2f_re_N_per_m": -0.003427689622,
+          "Fy_2f_im_N_per_m": 0.01646344469,
+          "Fx_wst_dc_N_per_m": 0.04835677142,
+          "Fy_wst_dc_N_per_m": -0.03306817748,
+          "Fx_wst_2f_re_N_per_m": 0.007305702528,
+          "Fx_wst_2f_im_N_per_m": -0.02402831654,
+          "Fy_wst_2f_re_N_per_m": -0.003841493095,
+          "Fy_wst_2f_im_N_per_m": 0.01676240468
+        }
+      ],
+      "index": 1,
+      "length_m": 30,
+      "loop_voltage_relative_error": 4.445702667879637e-10,
+      "requested_shell_current_rms_A": [
+        {
+          "re": -7580.771555899852,
+          "im": -250.08853720227808
+        },
+        {
+          "re": 3041.834877790551,
+          "im": 7332.197765856557
+        },
+        {
+          "re": 4538.9366781093,
+          "im": -7082.109228654279
+        }
+      ],
+      "section_metal_loss_W": 16727.751537599997
+    },
+    {
+      "job": {
+        "schema": "ipb-femm-job-v1",
+        "geometry": {
+          "conductor_outer_diameter_mm": 713.625,
+          "conductor_wall_mm": 8.175,
+          "shell_outer_diameter_mm": 1123.9499999999998,
+          "shell_wall_mm": 5.1450000000000005,
+          "phase_pitch_mm": 1295.4,
+          "display_length_m": 8,
+          "phase_centers_mm": [
+            [
+              -2000,
+              -1000
+            ],
+            [
+              0,
+              600
+            ],
+            [
+              2100,
+              -500
+            ]
+          ]
+        },
+        "electrical": {
+          "frequency_hz": 60,
+          "phase_current_rms_A": 8000,
+          "mode": "prescribed_shells",
+          "shell_phasors_rms_A": [
+            {
+              "re": -7993.852638863175,
+              "im": -75.2451907863944
+            },
+            {
+              "re": 3915.473739324859,
+              "im": 6984.549735776048
+            },
+            {
+              "re": 4078.3788995383165,
+              "im": -6909.304544989654
+            }
+          ]
+        },
+        "materials": {
+          "rho20_ohm_m": 2.826e-08,
+          "alpha_per_K": 0.00403,
+          "conductor_C": 60,
+          "shell_C": 45,
+          "shell_rho20_ohm_m": 1.724e-08,
+          "shell_alpha_per_K": 0.00393,
+          "conductor_density_kg_m3": 2700,
+          "shell_density_kg_m3": 8960
+        },
+        "solver": {
+          "mesh_mm": 4,
+          "outer_radius_mm": 12000,
+          "software": "FEMM 4.2"
+        },
+        "require_circuit_diagnostics": true
+      },
+      "source": "sections/002/ipb_result.json",
+      "source_sha256": "b98e001d5cfa56acf9d38601c9b9f5685798aa88ccfcfd7d4f476fa21697622a",
+      "shell_current_rms_A": [
+        {
+          "re": -7993.852668920687,
+          "im": -75.24519183752983
+        },
+        {
+          "re": 3915.4737476199907,
+          "im": 6984.549761653395
+        },
+        {
+          "re": 4078.3789149367362,
+          "im": -6909.304568967337
+        }
+      ],
+      "shell_voltage_rms_V_per_m": [
+        {
+          "re": 0.00042609740907082686,
+          "im": -0.0008615729974724647
+        },
+        {
+          "re": -0.0012752346194260411,
+          "im": -0.0018701153201798168
+        },
+        {
+          "re": -0.0012985064390971621,
+          "im": 0.00011472050863927321
+        }
+      ],
+      "main_current_rms_A": [
+        {
+          "re": 8000.00000778895,
+          "im": 7.582193407908445e-06
+        },
+        {
+          "re": -3999.9999996518345,
+          "im": -6928.203245030909
+        },
+        {
+          "re": -4000.0000130868634,
+          "im": 6928.2032337172
+        }
+      ],
+      "main_voltage_rms_V_per_m": [
+        {
+          "re": 0.023685478248272565,
+          "im": 0.2736310427900631
+        },
+        {
+          "re": 0.2248030526355022,
+          "im": -0.1592636848440713
+        },
+        {
+          "re": -0.25065783678751113,
+          "im": -0.1169602563579168
+        }
+      ],
+      "losses_W_per_m": {
+        "main": 355.0256693,
+        "shell": 203.47921261,
+        "total": 558.50488191
+      },
+      "source_power_W_per_m": 558.5048804914888,
+      "main_terminal_power_W_per_m": 585.9897124877526,
+      "field_grid_peak_T": 0.004396195903590777,
+      "forces": [
+        {
+          "region": "main",
+          "phase": "A",
+          "Fx_dc_N_per_m": 0.002101826176,
+          "Fy_dc_N_per_m": 0.001274815665,
+          "Fx_2f_re_N_per_m": 0.002057743558,
+          "Fx_2f_im_N_per_m": 0.0006174497285,
+          "Fy_2f_re_N_per_m": 0.001012000887,
+          "Fy_2f_im_N_per_m": 0.001685410242,
+          "Fx_wst_dc_N_per_m": 0.001895849544,
+          "Fy_wst_dc_N_per_m": 0.001482400195,
+          "Fx_wst_2f_re_N_per_m": 0.001895875455,
+          "Fx_wst_2f_im_N_per_m": 0.0005498498629,
+          "Fy_wst_2f_re_N_per_m": 0.00148241763,
+          "Fy_wst_2f_im_N_per_m": 0.001130793125
+        },
+        {
+          "region": "main",
+          "phase": "B",
+          "Fx_dc_N_per_m": 0.001037096196,
+          "Fy_dc_N_per_m": -0.002248443092,
+          "Fx_2f_re_N_per_m": -0.003242979436,
+          "Fx_2f_im_N_per_m": -0.0007418950303,
+          "Fy_2f_re_N_per_m": 0.0006387091161,
+          "Fy_2f_im_N_per_m": -0.002344710384,
+          "Fx_wst_dc_N_per_m": 0.001666372804,
+          "Fy_wst_dc_N_per_m": 0.0009531992837,
+          "Fx_wst_2f_re_N_per_m": -0.0033331355,
+          "Fx_wst_2f_im_N_per_m": -2.131489774e-07,
+          "Fy_wst_2f_re_N_per_m": -0.0007579520266,
+          "Fy_wst_2f_im_N_per_m": 0.0006629221767
+        },
+        {
+          "region": "main",
+          "phase": "C",
+          "Fx_dc_N_per_m": -0.001123357938,
+          "Fy_dc_N_per_m": 0.0004273370602,
+          "Fx_2f_re_N_per_m": 0.002192188739,
+          "Fx_2f_im_N_per_m": 0.0002029939784,
+          "Fy_2f_re_N_per_m": -0.001095660614,
+          "Fy_2f_im_N_per_m": 0.0003182834399,
+          "Fx_wst_dc_N_per_m": -0.00237096592,
+          "Fy_wst_dc_N_per_m": 0.0008046700514,
+          "Fx_wst_2f_re_N_per_m": 0.002438281611,
+          "Fx_wst_2f_im_N_per_m": 0.001330084068,
+          "Fy_wst_2f_re_N_per_m": -0.001572215174,
+          "Fy_wst_2f_im_N_per_m": -2.146276394e-05
+        },
+        {
+          "region": "shell",
+          "phase": "A",
+          "Fx_dc_N_per_m": -0.002325737602,
+          "Fy_dc_N_per_m": -0.001512029085,
+          "Fx_2f_re_N_per_m": -0.001496316725,
+          "Fx_2f_im_N_per_m": 0.0001426820728,
+          "Fy_2f_re_N_per_m": -0.0009344787897,
+          "Fy_2f_im_N_per_m": -0.0005607591224,
+          "Fx_wst_dc_N_per_m": -0.002251583997,
+          "Fy_wst_dc_N_per_m": -0.001741855972,
+          "Fx_wst_2f_re_N_per_m": -0.001580383481,
+          "Fx_wst_2f_im_N_per_m": -0.0003854752742,
+          "Fy_wst_2f_re_N_per_m": -0.001276137634,
+          "Fy_wst_2f_im_N_per_m": -0.0008551361399
+        },
+        {
+          "region": "shell",
+          "phase": "B",
+          "Fx_dc_N_per_m": -0.001005370005,
+          "Fy_dc_N_per_m": 0.002727760894,
+          "Fx_2f_re_N_per_m": 0.001352515599,
+          "Fx_2f_im_N_per_m": 6.339763088e-05,
+          "Fy_2f_re_N_per_m": -0.0008092019047,
+          "Fy_2f_im_N_per_m": 0.00132067198,
+          "Fx_wst_dc_N_per_m": -0.001815281065,
+          "Fy_wst_dc_N_per_m": -0.0004596632059,
+          "Fx_wst_2f_re_N_per_m": 0.002496686231,
+          "Fx_wst_2f_im_N_per_m": -0.0002061682415,
+          "Fy_wst_2f_re_N_per_m": 0.0008671017735,
+          "Fy_wst_2f_im_N_per_m": -0.001049654798
+        },
+        {
+          "region": "shell",
+          "phase": "C",
+          "Fx_dc_N_per_m": 0.002437139869,
+          "Fy_dc_N_per_m": -0.0007951992719,
+          "Fx_2f_re_N_per_m": -0.001058705273,
+          "Fx_2f_im_N_per_m": -0.0008702692989,
+          "Fy_2f_re_N_per_m": 0.001742079431,
+          "Fy_2f_im_N_per_m": -0.000485830852,
+          "Fx_wst_dc_N_per_m": 0.002874920255,
+          "Fy_wst_dc_N_per_m": -0.001040577381,
+          "Fx_wst_2f_re_N_per_m": -0.001919995719,
+          "Fx_wst_2f_im_N_per_m": -0.001288881615,
+          "Fy_wst_2f_re_N_per_m": 0.001256213662,
+          "Fy_wst_2f_im_N_per_m": 0.000135958952
+        }
+      ],
+      "index": 2,
+      "length_m": 70,
+      "loop_voltage_relative_error": 4.689668852602314e-10,
+      "requested_shell_current_rms_A": [
+        {
+          "re": -7993.852638863175,
+          "im": -75.2451907863944
+        },
+        {
+          "re": 3915.473739324859,
+          "im": 6984.549735776048
+        },
+        {
+          "re": 4078.3788995383165,
+          "im": -6909.304544989654
+        }
+      ],
+      "section_metal_loss_W": 39095.3417337
+    }
+  ],
+  "checks": {
+    "station_current_rms_A": [
+      [
+        {
+          "re": 7580.771543450699,
+          "im": 250.08855197691364
+        },
+        {
+          "re": -3041.8348702450826,
+          "im": -7332.197771176793
+        },
+        {
+          "re": -4538.936695125926,
+          "im": 7082.109213543025
+        }
+      ],
+      [
+        {
+          "re": 413.08112546998836,
+          "im": -174.8433601393838
+        },
+        {
+          "re": -873.6388773749081,
+          "im": 347.6480095233983
+        },
+        {
+          "re": 460.55778018919,
+          "im": -172.80464457568814
+        }
+      ],
+      [
+        {
+          "re": -7993.852668920687,
+          "im": -75.24519183752983
+        },
+        {
+          "re": 3915.4737476199907,
+          "im": 6984.549761653395
+        },
+        {
+          "re": 4078.3789149367362,
+          "im": -6909.304568967337
+        }
+      ]
+    ],
+    "station_link_voltage_rms_V": [
+      [
+        {
+          "re": 0.07580771543450698,
+          "im": 0.002500885519769136
+        },
+        {
+          "re": -1.5209174351225414,
+          "im": -3.6660988855883967
+        },
+        {
+          "re": -0.04538936695125926,
+          "im": 0.07082109213543025
+        }
+      ],
+      [
+        {
+          "re": 0.0,
+          "im": 0.0
+        },
+        {
+          "re": -0.0,
+          "im": 0.0
+        },
+        {
+          "re": 0.0,
+          "im": 0.0
+        }
+      ],
+      [
+        {
+          "re": -0.07993852668920687,
+          "im": -0.0007524519183752982
+        },
+        {
+          "re": 0.0391547374761999,
+          "im": 0.06984549761653394
+        },
+        {
+          "re": 0.04078378914936736,
+          "im": -0.06909304568967337
+        }
+      ]
+    ],
+    "station_link_losses_W": [
+      [
+        575.306414778218,
+        31506.94176674442,
+        707.5821723491167
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        639.0734233130506,
+        641.1487004131382,
+        643.7166420055346
+      ]
+    ],
+    "link_losses_W": 34713.76911960348,
+    "max_kcl_residual_A": 2.8690067001707776e-05,
+    "section_loop_residual_relative": [
+      4.788267340167566e-10,
+      4.728108599231061e-10
+    ],
+    "shell_power_balance_residual_W": 0.000732371088815853,
+    "metal_losses_W": 55823.09327129999,
+    "total_losses_W": 90536.86239090346,
+    "main_source_power_W": 90536.86153008757,
+    "complete_power_residual_W": -0.0008608158968854696
+  },
+  "limitations": [
+    "Uniform cross-section and fixed temperatures along all sections.",
+    "Floating station nodes, no external metallic/earth return; no local contact fields.",
+    "Harmonic electromagnetic analysis only. Link power is not contact temperature.",
+    "Numerical checks do not certify allowable operating or fault loads."
+  ]
+}
