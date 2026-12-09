@@ -84,21 +84,31 @@ class PublicationAttemptTests(unittest.TestCase):
                 folder=payload/f"sections/{k:03d}";folder.mkdir(parents=True)
                 shutil.copyfile(source.parent/f"section-{k:03d}.json",folder/"ipb_result.json")
             with patch.object(network.sn,"verify",return_value=result):
-                for run in (source_run(42,1),source_run(43,2),source_run(43,2)):
+                for run in (source_run(42,1),source_run(42,2),source_run(43,2),source_run(43,2)):
                     unified.publish_verified(run,root,calc,"femm_shell_network",request,"trashchenkov/ipb-studio")
             archive=root/"studies/networks"
             records=network.check_index(network.gs.read(archive/"index.json"))
             by_run={e["run_id"]:e for e in records}
-            self.assertEqual(by_run[42]["run_attempt"],1)
+            self.assertEqual(len(records),3)
+            by_id={e["id"]:e for e in records}
+            self.assertEqual(by_id["run-42/attempt-1/user"]["run_attempt"],1)
+            self.assertEqual(by_id["run-42/attempt-2/user"]["workflow_run_attempt"],2)
             self.assertEqual(by_run[43]["run_attempt"],2)
-            self.assertEqual(by_run[43]["duplicate_of"],by_run[42]["id"])
+            self.assertEqual(by_run[43]["duplicate_of"],"run-42/attempt-1/user")
+            self.assertEqual(by_id["run-42/attempt-2/user"]["duplicate_of"],"run-42/attempt-1/user")
             self.assertEqual((archive/by_run[43]["path"]).read_bytes(),source.read_bytes())
+            before={str(p.relative_to(archive)):p.read_bytes() for p in archive.rglob("*") if p.is_file()}
+            changed={**result,"test_changed_evidence":True};network.gs.dump(payload/"result.json",changed)
+            with patch.object(network.sn,"verify",return_value=changed),self.assertRaisesRegex(AssertionError,"different evidence"):
+                unified.publish_verified(source_run(43,2),root,calc,"femm_shell_network",request,"trashchenkov/ipb-studio")
+            self.assertEqual({str(p.relative_to(archive)):p.read_bytes() for p in archive.rglob("*") if p.is_file()},before)
 
-    def test_thermal_noop_does_not_relabel_an_existing_pdf_as_another_attempt(self):
+    def test_thermal_legacy_same_attempt_is_noop_and_new_attempt_preserves_it(self):
         request=unified.cli.gs.read(ROOT/"femm/acceptance_cases/return-thermal-custom.json")
         with tempfile.TemporaryDirectory() as d:
             root=Path(d);calc=root/"calculation";calc.mkdir()
             unified.cli.gs.dump(calc/"request.json",request)
+            unified.cli.gs.dump(calc/"manifest.json",{"source_version":{"repository_commit_sha":"a"*40}})
             source=calc/unified.cli.RESULT_PATH[thermal.RETURN_KIND];source.parent.mkdir(parents=True)
             source.write_bytes(b'{"test":"already verified calculation"}\n')
             base=root/"studies/shell-network-thermal";folder=base/"run-42/user";folder.mkdir(parents=True)
@@ -110,23 +120,52 @@ class PublicationAttemptTests(unittest.TestCase):
             for name,path in (("request.json",calc/"request.json"),("result.json",source)):
                 shutil.copyfile(path,folder/name);entry["files_sha256"][name]=unified.cli.digest(path)
             index=base/"index.json";unified.cli.gs.dump(index,dict(schema=thermal.INDEX,entries=[entry]))
-            before={str(p.relative_to(base)):p.read_bytes() for p in base.rglob("*") if p.is_file()}
-            with patch.object(thermal,"read_publication",return_value={}) as read,patch.object(thermal,"publish_cases") as build:
+            before={str(p.relative_to(folder)):p.read_bytes() for p in folder.rglob("*") if p.is_file()}
+            verified=dict(kind=thermal.RETURN_KIND,request_sha256=unified.cli.digest(calc/"request.json"),
+                          result_sha256=unified.cli.digest(source))
+            def build(run,name,calc,stage):
+                new=copy.deepcopy(entry);new.update(id=f"run-42/attempt-{run['run_attempt']}/user",
+                    run_attempt=run["run_attempt"],workflow_run_attempt=run["run_attempt"])
+                new["path"]=new["id"]+"/result.json"
+                shutil.copytree(folder,stage/new["id"])
+                return new
+            with patch.object(thermal.cli,"verify",return_value=verified),patch.object(thermal,"read_publication",return_value={}) as read,patch.object(thermal,"build_case",side_effect=build) as build_mock:
+                old=index.read_bytes()
                 self.assertEqual(unified.publish_verified(source_run(),root,calc,thermal.RETURN_KIND,request,"trashchenkov/ipb-studio"),"network-thermal")
-                read.assert_called_once();build.assert_not_called();read.reset_mock()
-                with self.assertRaisesRegex(ValueError,"belongs to attempt 1, not attempt 2"):
+                read.assert_called_once();build_mock.assert_not_called()
+                self.assertEqual(index.read_bytes(),old)
+                unified.publish_verified(source_run(attempt=2),root,calc,thermal.RETURN_KIND,request,"trashchenkov/ipb-studio")
+                build_mock.assert_called_once()
+                self.assertEqual({str(p.relative_to(folder)):p.read_bytes() for p in folder.rglob("*") if p.is_file()},before)
+                records=thermal.check_index(thermal.gs.read(index))
+                self.assertEqual([e["id"] for e in records],["run-42/attempt-2/user","run-42/user"])
+                self.assertEqual(records[0]["workflow_run_attempt"],2)
+                # Same-attempt re-publication reads and validates the existing
+                # PDF/fields without rendering a new PDF or changing bytes.
+                complete={str(p.relative_to(base)):p.read_bytes() for p in base.rglob("*") if p.is_file()}
+                unified.publish_verified(source_run(attempt=2),root,calc,thermal.RETURN_KIND,request,"trashchenkov/ipb-studio")
+                self.assertEqual({str(p.relative_to(base)):p.read_bytes() for p in base.rglob("*") if p.is_file()},complete)
+                verified["result_sha256"]="c"*64
+                with self.assertRaisesRegex(AssertionError,"different evidence"):
                     unified.publish_verified(source_run(attempt=2),root,calc,thermal.RETURN_KIND,request,"trashchenkov/ipb-studio")
-                read.assert_not_called();build.assert_not_called()
-            self.assertEqual({str(p.relative_to(base)):p.read_bytes() for p in base.rglob("*") if p.is_file()},before)
-            # Old archives remain readable, but their unknown attempt cannot
-            # silently become a current publication by changing index metadata.
-            del entry["run_attempt"]
-            thermal.check_index(dict(schema=thermal.INDEX,entries=[entry]))
-            unified.cli.gs.dump(index,dict(schema=thermal.INDEX,entries=[entry]))
-            legacy=index.read_bytes()
-            with self.assertRaisesRegex(ValueError,"belongs to attempt unknown, not attempt 1"):
-                unified.publish_verified(source_run(),root,calc,thermal.RETURN_KIND,request,"trashchenkov/ipb-studio")
-            self.assertEqual(index.read_bytes(),legacy)
+                self.assertEqual({str(p.relative_to(base)):p.read_bytes() for p in base.rglob("*") if p.is_file()},complete)
+
+    def test_unknown_legacy_attempt_is_preserved_without_being_relabelled(self):
+        with tempfile.TemporaryDirectory() as d:
+            out=Path(d)/"archive";out.mkdir();old=thermal_entry();del old["run_attempt"]
+            folder=out/old["id"];folder.mkdir(parents=True);(folder/"report.pdf").write_bytes(b"legacy PDF")
+            thermal.gs.dump(out/"index.json",dict(schema=thermal.INDEX,entries=[old]))
+            def build(run,name,calc,stage):
+                e=copy.deepcopy(old);e.update(id="run-42/attempt-1/user",path="run-42/attempt-1/user/result.json",
+                                              run_attempt=1,workflow_run_attempt=1)
+                target=stage/e["id"];target.mkdir(parents=True);(target/"report.pdf").write_bytes(b"attempt 1 PDF")
+                return e
+            with patch.object(thermal,"build_case",side_effect=build):
+                thermal.publish_cases(source_run(),[("user",Path("unused"))],out,"trashchenkov/ipb-studio")
+            records=thermal.check_index(thermal.gs.read(out/"index.json"))
+            legacy=next(e for e in records if e["id"]==old["id"])
+            self.assertNotIn("run_attempt",legacy);self.assertNotIn("workflow_run_attempt",legacy)
+            self.assertEqual((folder/"report.pdf").read_bytes(),b"legacy PDF")
 
     def test_optional_attempt_is_a_positive_integer_and_legacy_entries_still_validate(self):
         n=dict(id="run-42/user",path="run-42/user/result.json",run_id=42,case="user",kind="shell",status="validated",

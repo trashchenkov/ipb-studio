@@ -694,13 +694,15 @@ async function restoreFromArchive(){
  const status=$('restoreCalculationStatus');
  const start=JSON.stringify(canonical(job())),inputs=()=>JSON.stringify([$('networkLengths').value,$('networkLinks').value,$('networkReturnPath').value,$('networkReturnLinks').value,$('networkMode').value,readDistributedSettings(),$('coupledSectionThermal').value,$('coupledInitialTemperatures').value,$('returnSectionThermal').value,$('returnInitialTemperatures').value]),originalInputs=inputs();
  try{
-  const match=/^(network-thermal|network|thermal):(run-[1-9]\d*\/[a-z0-9-]{1,80})$/.exec(key);
+  const match=/^(network-thermal|network|thermal):(run-[1-9]\d*\/(?:attempt-[1-9]\d*\/)?[a-z0-9-]{1,80})$/.exec(key);
   if(!match)throw Error('Неверный идентификатор архива');
   const isnet=match[1]==='network',iscoupled=match[1]==='network-thermal',id=match[2],root='./studies/'+(iscoupled?'shell-network-thermal':isnet?'networks':'distributed-thermal')+'/';
   status.textContent='Загрузка проверенного исходного задания из архива…';
   const i=await fetch(root+'index.json',{cache:'no-cache'});if(!i.ok)throw Error('Индекс недоступен');
   const index=await i.json(),entry=index.entries?.find(e=>e.id===id);
   if(index.schema!==(iscoupled?'ipb-shell-network-thermal-index-v1':isnet?'ipb-network-index-v1':'ipb-distributed-thermal-index-v1')||!entry||entry.path!==id+'/result.json')throw Error('Запись не найдена в индексе');
+  const attempts=['run_attempt','workflow_run_attempt'].filter(k=>Object.hasOwn(entry,k)).map(k=>entry[k]);
+  if(!attempts.every(a=>Number.isSafeInteger(a)&&a>0&&a===attempts[0])||!Number.isSafeInteger(entry.run_id)||entry.run_id<=0||typeof entry.case!=='string'||!/^[a-z0-9-]{1,80}$/.test(entry.case)||!(id==='run-'+entry.run_id+'/'+entry.case||(isnet||iscoupled)&&attempts.length&&id==='run-'+entry.run_id+'/attempt-'+attempts[0]+'/'+entry.case))throw Error('Неверное происхождение записи архива');
   const r=await fetch(root+entry.path,{cache:'no-cache'});if(!r.ok)throw Error('Исходные данные недоступны');
   const bytes=await r.arrayBuffer();
   if(isnet||iscoupled){
@@ -913,7 +915,10 @@ async function loadExtendedArchives(){
  const out=await Promise.allSettled(specs.map(async([archive,folder,schema])=>{
   const r=await fetch('./studies/'+folder+'/index.json',{cache:'no-store'});if(r.status===404)return [];if(!r.ok)throw Error('HTTP '+r.status);
   const x=await r.json();if(x.schema!==schema||!Array.isArray(x.entries))throw Error('Unknown archive');
-  return x.entries.filter(e=>Number.isSafeInteger(e.run_id)&&e.run_id>0&&typeof e.case==='string'&&/^[a-z0-9-]{1,80}$/.test(e.case)&&e.id==='run-'+e.run_id+'/'+e.case&&e.path===e.id+'/result.json').map(e=>({...e,archive}));
+  return x.entries.filter(e=>{
+   const attempts=['run_attempt','workflow_run_attempt'].filter(k=>Object.hasOwn(e,k)).map(k=>e[k]);
+   return attempts.every(a=>Number.isSafeInteger(a)&&a>0&&a===attempts[0])&&Number.isSafeInteger(e.run_id)&&e.run_id>0&&typeof e.case==='string'&&/^[a-z0-9-]{1,80}$/.test(e.case)&&(e.id==='run-'+e.run_id+'/'+e.case||archive!=='thermal'&&attempts.length&&e.id==='run-'+e.run_id+'/attempt-'+attempts[0]+'/'+e.case)&&e.path===e.id+'/result.json';
+  }).map(e=>({...e,archive}));
  }));
  return out.flatMap(x=>x.status==='fulfilled'?x.value:[]);
 }

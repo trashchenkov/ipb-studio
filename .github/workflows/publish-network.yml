@@ -6,15 +6,17 @@ on:
   workflow_dispatch:
     inputs:
       run_id:
-        description: "Completed shell or metallic-return network run"
-        required: true
+        description: "Successful network run (empty selects the latest complete source through the API)"
+        required: false
         type: string
-        default: "48095778320"
+        default: ''
   push:
     branches: [main]
     paths:
       - '.github/workflows/publish-network.yml'
       - 'femm/publish_network.py'
+      - 'femm/prepare_publication.py'
+      - 'femm/workflow_artifacts.py'
       - 'network-results.html'
       - 'network_results_ui.js'
       - 'tests/browser-network-results.cjs'
@@ -31,7 +33,7 @@ jobs:
     timeout-minutes: 30
     env:
       GH_TOKEN: ${{ github.token }}
-      RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id || '48095778320' }}
+      IPB_SOURCE_RUN: ${{ inputs.run_id || '' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -42,55 +44,54 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Fetch trusted completed run and verified input manifest
+      - name: Select current source and download exact artifacts by ID and SHA256
+        id: source
         run: |
           set -euo pipefail
-          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" > run-meta.json
-          python - <<'PY'
-          import os,sys
-          from pathlib import Path
-          sys.path.insert(0,"femm")
-          import publish_network as p
-          p.check_run(p.gs.read(Path("run-meta.json")),os.environ["GITHUB_REPOSITORY"])
-          PY
-          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name network-inputs --dir incoming/inputs
-          python - <<'PY' > cases.txt
-          import sys
-          from pathlib import Path
-          sys.path.insert(0,"femm")
-          import publish_network as p
-          print("\n".join(p.expected_cases(p.gs.read(Path("run-meta.json")),Path("incoming"))))
-          PY
-          while IFS= read -r name; do
-            gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name "network-$name" --dir "incoming/network-$name"
-          done < cases.txt
-      - name: Replay raw FEMM and network balances and publish compact archive
-        run: python femm/publish_network.py --run run-meta.json --source incoming --out studies/networks --repo "$GITHUB_REPOSITORY"
-      - name: Verify published network selection and fields in browser
+          python femm/prepare_publication.py network --repo "$GITHUB_REPOSITORY" --source-run "$IPB_SOURCE_RUN" \
+            --metadata "$RUNNER_TEMP/ipb-network/run-meta.json" --source "$RUNNER_TEMP/ipb-network/incoming"
+      - name: Install browser verification
+        if: steps.source.outputs.ready == 'true'
         run: |
           npm install --no-save playwright@1.56.1
           npx playwright install --with-deps chromium
-          node tests/browser-network-results.cjs . network-browser "$RUN_ID"
+      - name: Replay, browser-check and publish against fresh main
+        if: steps.source.outputs.ready == 'true'
+        env:
+          RUN_ID: ${{ steps.source.outputs.run_id }}
+          SOURCE_ATTEMPT: ${{ steps.source.outputs.run_attempt }}
+        run: |
+          set -euo pipefail
+          current_attempt() {
+            local status=0
+            python femm/workflow_artifacts.py check-current --repo "$GITHUB_REPOSITORY" \
+              --metadata "$RUNNER_TEMP/ipb-network/run-meta.json" || status=$?
+            if [ "$status" -eq 3 ]; then exit 0; fi
+            return "$status"
+          }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for retry in 1 2 3 4; do
+            git fetch origin main
+            git reset --hard origin/main
+            current_attempt
+            python femm/publish_network.py --run "$RUNNER_TEMP/ipb-network/run-meta.json" \
+              --source "$RUNNER_TEMP/ipb-network/incoming" --out studies/networks --repo "$GITHUB_REPOSITORY"
+            node tests/browser-network-results.cjs . "$RUNNER_TEMP/ipb-network/browser-$retry" "$RUN_ID" "$SOURCE_ATTEMPT"
+            git add studies/networks/
+            if git diff --cached --quiet; then exit 0; fi
+            git commit -m "Publish verified user-defined networks $RUN_ID attempt $SOURCE_ATTEMPT"
+            current_attempt
+            if git push origin HEAD:main; then exit 0; fi
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: network-browser
-          path: network-browser/
-          if-no-files-found: warn
+          name: network-publication-evidence-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/ipb-network/browser-*/
+            ${{ runner.temp }}/ipb-network/run-meta.json
+            ${{ runner.temp }}/ipb-network/artifact-selection.json
+          if-no-files-found: ignore
           retention-days: 30
-      - name: Publish checked results to main
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add studies/networks/
-          if git diff --cached --quiet; then exit 0; fi
-          git commit -m "Publish verified user-defined networks $RUN_ID"
-          for attempt in 1 2 3 4; do
-            git fetch origin main
-            git rebase origin/main
-            if git push origin HEAD:main; then exit 0; fi
-            sleep 2
-          done
-          exit 1

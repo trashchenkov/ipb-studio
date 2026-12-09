@@ -58,19 +58,19 @@ jobs:
           python -m unittest discover -s tests -p 'test_numeric_portability.py' -v
           python -m unittest discover -s tests -p 'test_publish_metallic_return_study.py' -v
       - name: Verify a real offline network and generate its local PDF
-        run: python tests/replay_network_fixture.py --out calculation --report > replay.json
+        run: python tests/replay_network_fixture.py --out "$RUNNER_TEMP/calculation" --report > "$RUNNER_TEMP/replay.json"
       - name: Record replay evidence
         if: always()
         run: |
-          if [ -f replay.json ]; then
-            cat replay.json >> "$GITHUB_STEP_SUMMARY"
+          if [ -f "$RUNNER_TEMP/replay.json" ]; then
+            cat "$RUNNER_TEMP/replay.json" >> "$GITHUB_STEP_SUMMARY"
           fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: numeric-replay-${{ matrix.machine }}-a${{ github.run_attempt }}
           path: |
-            replay.json
-            calculation/report.pdf
+            ${{ runner.temp }}/replay.json
+            ${{ runner.temp }}/calculation/report.pdf
           if-no-files-found: warn
           retention-days: 30

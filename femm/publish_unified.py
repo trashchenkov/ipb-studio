@@ -25,23 +25,8 @@ def publish_verified(run,root,calc,kind,request,repo):
     if kind in pnt.KINDS:
         assert cli.gs.read(calc/"request.json")==request
         base=root/"studies/shell-network-thermal"
-        ix=base/"index.json"
-        # Rerunning publication of the exact same evidence is a no-op; never
-        # replace another attempt or altered result under the same run ID.
-        if ix.exists():
-            for entry in pnt.check_index(cli.gs.read(ix)):
-                if entry["id"]==f"run-{rid}/user":
-                    if entry.get("run_attempt")!=run.get("run_attempt"):
-                        archived=entry.get("run_attempt","unknown")
-                        requested=run.get("run_attempt","unknown")
-                        raise ValueError(f"Thermal archive run {rid}/user belongs to attempt {archived}, "
-                                         f"not attempt {requested}. Existing PDF and evidence are immutable; "
-                                         "start a new workflow run to publish a new attempt.")
-                    assert entry["source_commit_sha"]==run["head_sha"] and entry["kind"]==kind
-                    assert entry["files_sha256"]["request.json"]==cli.digest(calc/"request.json")
-                    assert entry["files_sha256"]["result.json"]==cli.digest(calc/cli.RESULT_PATH[kind])
-                    pnt.read_publication(base,entry)
-                    return "network-thermal"
+        # The archive preserves each source attempt and treats an exact repeat
+        # as a no-op after checking both the incoming and archived evidence.
         pnt.publish_cases(run,[("user",calc)],base,repo)
         return "network-thermal"
     if kind=="femm_distributed_thermal":

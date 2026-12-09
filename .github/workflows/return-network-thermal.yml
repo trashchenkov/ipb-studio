@@ -36,7 +36,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: return-thermal-inputs
+          name: return-thermal-inputs-${{ github.run_attempt }}
           path: jobs/
   solve:
     needs: prepare
@@ -59,9 +59,10 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install numpy==2.2.6 scipy==1.15.3 matplotlib==3.10.7
-      - uses: actions/download-artifact@v4
+      - name: Download this attempt (use Re-run all jobs for a retry)
+        uses: actions/download-artifact@v4
         with:
-          name: return-thermal-inputs
+          name: return-thermal-inputs-${{ github.run_attempt }}
           path: jobs
       - name: Install official FEMM 4.2
         shell: pwsh
@@ -94,7 +95,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: return-thermal-raw-${{ matrix.case }}
+          name: return-thermal-raw-${{ matrix.case }}-${{ github.run_attempt }}
           path: |
             distributed/**
             !distributed/**/*.ans
@@ -107,7 +108,7 @@ jobs:
           retention-days: 30
       - uses: actions/upload-artifact@v4
         with:
-          name: return-thermal-final-${{ matrix.case }}
+          name: return-thermal-final-${{ matrix.case }}-${{ github.run_attempt }}
           path: distributed/final/
           retention-days: 30
 
@@ -126,12 +127,26 @@ jobs:
       - run: python -m pip install numpy==2.2.6 scipy==1.15.3 matplotlib==3.10.7
       - uses: actions/download-artifact@v4
         with:
-          pattern: return-thermal-raw-*
+          pattern: return-thermal-*-${{ github.run_attempt }}
           path: cases
       - name: Verify full iteration history and ABC/G fields on Linux
         run: |
           set -euo pipefail
-          for p in cases/return-thermal-raw-*; do
+          for j in "cases/return-thermal-inputs-$GITHUB_RUN_ATTEMPT"/*.json; do
+            if [ ! -f "$j" ]; then
+              echo "Missing inputs for attempt $GITHUB_RUN_ATTEMPT. Use Re-run all jobs."
+              exit 1
+            fi
+            name="$(basename "$j" .json)"
+            p="cases/return-thermal-raw-$name-$GITHUB_RUN_ATTEMPT"
+            if [ ! -f "$p/final/result.json" ]; then
+              echo "Missing $name for attempt $GITHUB_RUN_ATTEMPT. Use Re-run all jobs."
+              exit 1
+            fi
+            python - "$j" "$p/requested-job.json" <<'PY'
+          import json,sys
+          assert json.load(open(sys.argv[1]))==json.load(open(sys.argv[2]))
+          PY
             python femm/return_network_thermal.py verify --root "$p"
             python - "$p" <<'PY'
           import json,sys,pathlib,math

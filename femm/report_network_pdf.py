@@ -11,6 +11,7 @@ from reportlab.platypus import SimpleDocTemplate,Spacer,PageBreak,CondPageBreak,
 from reportlab.graphics.shapes import Drawing,Line,Circle,String
 from xml.sax.saxutils import escape
 import report_pdf as p
+import archive_attempts as aa
 
 def scheme(L,R,G):
     ret=G is not None;n=len(L);N=4 if ret else 3
@@ -46,7 +47,9 @@ def render(e,r,raws,source,relative,out,sha):
     p.fonts();S=p.styles();story=[];req=r["requested_job"];j=req["electromagnetic_job"];g=j["geometry"];d=p.geometry_data(g)
     L,R=req["lengths_m"],req["links_microohm"];ret=req.get("return_path");G=req.get("return_links_microohm");c=r["checks"];isret=ret is not None
     local=e.get("local",False)
-    ident=e["local_id"] if local else f"{e['run_id']} / {e['case']}"
+    attempt=None if local else aa.source_attempt(e)
+    ident=e["local_id"] if local else f"{e['run_id']}"+(f" / попытка {attempt}" if attempt is not None else "")+f" / {e['case']}"
+    run_url=None if local else p.REPO+"/actions/runs/"+str(e["run_id"])+(f"/attempts/{attempt}" if attempt is not None else "")
     def text(s,k="p"):story.append(p.para(s,S[k]))
     def heading(s):text(s,"h")
     def table(h,rows,widths=None):story.append(p.table(h,rows,S,widths));story.append(Spacer(1,5))
@@ -65,7 +68,7 @@ def render(e,r,raws,source,relative,out,sha):
           ("Полные потери, кВт",n(c["total_losses_W"]/1000)),("Мощность источников, кВт",n(c["main_source_power_W"]/1000)),
           ("Невязка полного баланса, Вт",n(c["complete_power_residual_W"],9))])
     text("Полевой отклик определён заново для указанной геометрии и заданных температур. Каждый участок решён непосредственно в FEMM, цепные балансы повторно проверены. Отчёт не является нормативным заключением о допустимости конструкции.")
-    if not local:link("Исходный запуск GitHub Actions № "+str(e["run_id"]),p.REPO+"/actions/runs/"+str(e["run_id"]))
+    if not local:link("Исходный запуск GitHub Actions № "+str(e["run_id"])+(f" · попытка {attempt}" if attempt is not None else ""),run_url)
     else:text("Локальный результат: исходные данные и прямые FEMM-решения повторно проверены перед оформлением.","small")
     page();heading("1. Геометрия и материалы")
     pic(p.geometry_figure(g,d,ret),"Рис. 1. Масштабная схема сечения; размеры в мм. Шина G (если имеется) показана по фактическим координатам.")
@@ -115,7 +118,8 @@ def render(e,r,raws,source,relative,out,sha):
     if isret:checks.extend([("Плавающая G: расхождение токов, отн.",n(model["floating_current_relative_error"],10)),("Невязка разомкнутых связей G, А",n(c["max_open_return_link_current_A"],10))])
     pair(checks)
     text("Сохранённые решения удовлетворили критериям численных проверок. Не моделируются грунт, станционная сетка заземления, замыкание на землю, шаговое/контактное напряжение, локальные поля торцов и контактный нагрев. Сетка и экспериментальная точность данной пользовательской постановки отдельно не установлены. Нормативные пределы не проверены.")
-    pair([("Расчётный коммит",e["source_commit_sha"]),("Коммит генератора",sha or "локальная сборка"),("SHA256 исходного JSON",p.digest(source))])
+    pair([*([("Попытка исходного запуска",str(attempt))] if attempt is not None else []),
+          ("Расчётный коммит",e["source_commit_sha"]),("Коммит генератора",sha or "локальная сборка"),("SHA256 исходного JSON",p.digest(source))])
     if local:
         pair([("SHA256 исходного задания",e["request_sha256"]),("Состояние исходного кода при расчёте",e["source_tree_state"]),("Состояние кода генератора",e["generator_tree_state"])])
         text("Локальная рабочая папка: request.json, manifest.json, "+relative+". Публичный запуск GitHub Actions не назначен.","small")
@@ -124,7 +128,7 @@ def render(e,r,raws,source,relative,out,sha):
         link("Исходный результат",p.SITE+relative)
         for k,s in enumerate(r["sections"],1):link("Прямое полевое решение участка "+str(k)+" (JSON)",p.SITE+str(Path(relative).parent/f"section-{k:03d}.json").replace("\\","/"))
     link("Расчётная методика",p.REPO+"/blob/"+(sha or "main")+"/docs/"+("return-network.md" if isret else "shell-network.md"))
-    if not local:link("Расчётные артефакты",p.REPO+"/actions/runs/"+str(e["run_id"]))
+    if not local:link("Расчётные артефакты",run_url)
     out.parent.mkdir(parents=True,exist_ok=True)
     doc=SimpleDocTemplate(str(out),pagesize=A4,leftMargin=16*mm,rightMargin=16*mm,topMargin=19*mm,bottomMargin=18*mm,title="IPB Studio — сеть "+ident,author="IPB Studio")
     def footer(canvas,doc):

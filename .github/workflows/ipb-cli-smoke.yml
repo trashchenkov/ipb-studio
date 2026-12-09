@@ -73,8 +73,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: cli-${{ matrix.name }}
-          overwrite: true
+          name: cli-${{ matrix.name }}-${{ github.run_attempt }}
           path: |
             calculation/**
             !calculation/**/*.ans
@@ -99,11 +98,16 @@ jobs:
       - run: python -m pip install numpy==2.2.6 scipy==1.15.3 matplotlib==3.10.7
       - uses: actions/download-artifact@v4
         with:
-          pattern: cli-*
+          pattern: cli-*-${{ github.run_attempt }}
           path: cases
       - name: Replay all outputs on Linux without launching FEMM
         run: |
           set -euo pipefail
           for name in harmonic fault coupled distributed network return-network network-thermal return-network-thermal; do
-            python femm/ipb_cli.py verify --out "cases/cli-$name"
+            root="cases/cli-$name-$GITHUB_RUN_ATTEMPT"
+            if [ ! -f "$root/manifest.json" ]; then
+              echo "Missing $name for attempt $GITHUB_RUN_ATTEMPT. Use Re-run all jobs; artifacts from earlier attempts are not reused."
+              exit 1
+            fi
+            python femm/ipb_cli.py verify --out "$root"
           done

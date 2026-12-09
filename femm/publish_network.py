@@ -6,7 +6,9 @@ import math
 from pathlib import Path
 import re
 import shutil
+import tempfile
 
+import archive_attempts as aa
 import geometry_study as gs
 import shell_network as sn
 import return_network as rn
@@ -28,6 +30,7 @@ def check_run(run,repo):
     assert run["head_branch"]=="main" and run["head_repository"]["full_name"]==repo
     assert run["event"] in ("push","workflow_dispatch")
     assert type(run["id"]) is int and run["id"]>0 and re.fullmatch(r"[a-f0-9]{40}",run["head_sha"])
+    aa.source_attempt(run,required=True)
     return WORKFLOWS[run["name"]][0]
 
 def expected_cases(run,source):
@@ -37,19 +40,15 @@ def expected_cases(run,source):
     return sorted(names)
 
 def entry_valid(e):
-    rid=e["run_id"];case=e["case"];ident=f"run-{rid}/{case}"
-    assert type(rid) is int and rid>0 and re.fullmatch(r"[a-z0-9-]{1,80}",case)
-    assert e["id"]==ident and e["path"]==ident+"/result.json"
+    ident=aa.validate_entry_identity(e)
     assert e["kind"] in ("shell","return") and e["status"]=="validated"
-    if "run_attempt" in e:
-        assert type(e["run_attempt"]) is int and e["run_attempt"]>0,"Invalid publication attempt"
     assert re.fullmatch(r"[a-f0-9]{40}",e["source_commit_sha"]) and re.fullmatch(r"[a-f0-9]{64}",e["result_sha256"])
     assert type(e["section_count"]) is int and 1<=e["section_count"]<=6
     assert type(e["length_m"]) in (int,float) and math.isfinite(e["length_m"]) and 0<e["length_m"]<=10000
     assert type(e["total_losses_W"]) in (int,float) and math.isfinite(e["total_losses_W"]) and e["total_losses_W"]>=0
     if "duplicate_of" in e:
         assert isinstance(e["duplicate_of"],str) and e["duplicate_of"]!=ident
-        assert re.fullmatch(r"run-[1-9][0-9]*/[a-z0-9-]{1,80}",e["duplicate_of"])
+        assert aa.IDENTITY.fullmatch(e["duplicate_of"])
     return e
 
 def check_index(index):
@@ -72,7 +71,7 @@ def classify_duplicates(entries):
     The earliest publication is the stable representative of an exact repeat.
     """
     originals={};marked=[]
-    for item in sorted(entries,key=lambda e:(e["run_id"],e["case"])):
+    for item in sorted(entries,key=aa.order):
         e=dict(entry_valid(item));e.pop("duplicate_of",None)
         key=(e["kind"],e["result_sha256"])
         if key in originals:
@@ -82,7 +81,7 @@ def classify_duplicates(entries):
             e["duplicate_of"]=original["id"]
         else:originals[key]=e
         marked.append(e)
-    return sorted(marked,key=lambda e:(-e["run_id"],e["case"]))
+    return sorted(marked,key=aa.newest_first)
 
 def read_publication(base,e):
     """Check all published section files, link to original result, and replay network closure.
@@ -163,39 +162,61 @@ def publish(run,source,out,repo):
 def publish_cases(run,cases,out,kind):
     """Call only after validation of the workflow and the case input manifest."""
     assert kind in ("shell","return")
-    if "run_attempt" in run:
-        assert type(run["run_attempt"]) is int and run["run_attempt"]>0,"Invalid publication attempt"
-    rid=run["id"]
+    attempt=aa.source_attempt(run,required=True);rid=run["id"]
+    cases=list(cases);assert cases and len({name for name,_,_ in cases})==len(cases)
+    out=out.resolve()
     out.mkdir(parents=True,exist_ok=True);ix=out/"index.json"
     entries={e["id"]:e for e in check_index(gs.read(ix))} if ix.exists() else {}
-    pending=[]
-    for name,req,raw in cases:
-        assert re.fullmatch(r"[a-z0-9-]{1,80}",name)
-        r=(rn.verify(raw) if kind=="return" else sn.verify(raw))
-        assert req==r["requested_job"]==gs.read(raw/"requested-job.json")
-        ident=f"run-{rid}/{name}";target=out/ident;target.mkdir(parents=True,exist_ok=True)
-        shutil.copyfile(raw/"result.json",target/"result.json")
-        for k,s in enumerate(r["sections"],1):
-            p=raw/f"sections/{k:03d}/ipb_result.json"
-            assert digest(p)==s["source_sha256"]
-            shutil.copyfile(p,target/f"section-{k:03d}.json")
-        shutil.copyfile(raw/"REPORT.md",target/"REPORT.md")
-        e=dict(id=ident,path=ident+"/result.json",run_id=rid,case=name,kind=kind,status="validated",
-               source_commit_sha=run["head_sha"],created_at=run["created_at"],
-               result_sha256=digest(target/"result.json"),section_count=len(req["lengths_m"]),
-               length_m=sum(req["lengths_m"]),total_losses_W=r["checks"]["total_losses_W"])
-        if "run_attempt" in run:
-            e["run_attempt"]=run["run_attempt"]
-        read_publication(out,e);pending.append(e)
-    entries.update({e["id"]:e for e in pending})
     # Compare the actual committed bytes before classifying an existing record
     # as equivalent. An index hash alone is not evidence of unchanged content.
     for e in entries.values():
         assert digest(out/e["path"])==e["result_sha256"], "Archived network content changed"
-    marked=classify_duplicates(entries.values())
-    gs.dump(ix,dict(schema=INDEX,entries=marked))
+    with tempfile.TemporaryDirectory(prefix=".ipb-network-archive-",dir=out.parent) as tmp:
+        stage=Path(tmp);pending=[];added=[]
+        for name,req,raw in cases:
+            assert re.fullmatch(r"[a-z0-9-]{1,80}",name)
+            r=(rn.verify(raw) if kind=="return" else sn.verify(raw))
+            assert req==r["requested_job"]==gs.read(raw/"requested-job.json")
+            previous=aa.existing_attempt(entries.values(),rid,attempt,name)
+            ident=previous["id"] if previous else aa.identity(rid,attempt,name)
+            target=stage/ident;target.mkdir(parents=True,exist_ok=False)
+            shutil.copyfile(raw/"result.json",target/"result.json")
+            for k,s in enumerate(r["sections"],1):
+                p=raw/f"sections/{k:03d}/ipb_result.json"
+                assert digest(p)==s["source_sha256"]
+                shutil.copyfile(p,target/f"section-{k:03d}.json")
+            shutil.copyfile(raw/"REPORT.md",target/"REPORT.md")
+            e=dict(id=ident,path=ident+"/result.json",run_id=rid,run_attempt=attempt,
+                   workflow_run_attempt=attempt,case=name,kind=kind,status="validated",
+                   source_commit_sha=run["head_sha"],created_at=run["created_at"],
+                   result_sha256=digest(target/"result.json"),section_count=len(req["lengths_m"]),
+                   length_m=sum(req["lengths_m"]),total_losses_W=r["checks"]["total_losses_W"])
+            read_publication(stage,e)
+            if previous:
+                for key in ("kind","source_commit_sha","result_sha256","section_count","length_m","total_losses_W"):
+                    assert previous[key]==e[key],"Archived source attempt has different evidence"
+                read_publication(out,previous)
+                for p in target.iterdir():
+                    archived=out/ident/p.name
+                    assert archived.is_file() and not archived.is_symlink() and digest(archived)==digest(p),"Archived source attempt has different evidence"
+                pending.append(previous)
+            else:
+                assert not (out/ident).exists(),"Unindexed archive destination already exists"
+                pending.append(e);added.append(e)
+        updated={**entries,**{e["id"]:e for e in added}}
+        marked=classify_duplicates(updated.values());moved=[]
+        try:
+            for e in added:
+                target=out/e["id"];target.parent.mkdir(parents=True,exist_ok=True)
+                (stage/e["id"]).replace(target);moved.append(target)
+            gs.dump(stage/"index.json",dict(schema=INDEX,entries=marked))
+            (stage/"index.json").replace(ix)
+        except Exception:
+            for target in moved:shutil.rmtree(target)
+            raise
     unique=sum("duplicate_of" not in e for e in marked)
     print(f"Published {len(pending)} verified networks; {unique} distinct results, {len(marked)} run records.",flush=True)
+    return pending
 
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--run",type=Path,required=True);p.add_argument("--source",type=Path,required=True)

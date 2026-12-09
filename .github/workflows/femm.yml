@@ -125,7 +125,7 @@ jobs:
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ipb-femm-result-${{ github.run_number }}
+          name: ipb-femm-result-${{ github.run_number }}-${{ github.run_attempt }}
           path: |
             out/**
             !out/**/*.ans

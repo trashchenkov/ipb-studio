@@ -3,13 +3,15 @@ import tempfile
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"femm"))
 import publish_network as p
 
 class PublicationTests(unittest.TestCase):
     def setUp(self):
         self.run=dict(name="IPB arbitrary-geometry shell network",status="completed",conclusion="success",
-                      head_branch="main",head_repository={"full_name":"owner/repo"},event="push",head_sha="a"*40,id=42)
+                      head_branch="main",head_repository={"full_name":"owner/repo"},event="push",head_sha="a"*40,id=42,
+                      run_attempt=1,created_at="2026-12-09T00:00:00Z")
     def test_trust_and_manifest(self):
         self.assertEqual(p.check_run(self.run,"owner/repo"),"shell")
         for change in ({"head_branch":"other"},{"conclusion":"failure"},{"event":"pull_request"},{"head_repository":{"full_name":"other/repo"}}):
@@ -27,6 +29,30 @@ class PublicationTests(unittest.TestCase):
         for x in ({"path":"../result.json"},{"result_sha256":"bad"},{"section_count":7},{"total_losses_W":-1}):
             with self.subTest(x=x),self.assertRaises(AssertionError):p.entry_valid({**e,**x})
         with self.assertRaises(AssertionError):p.check_index({"schema":p.INDEX,"entries":[e,e]})
+
+    def test_attempt_identity_cannot_be_relabelled_or_omit_its_number(self):
+        e=dict(id="run-42/attempt-2/user",path="run-42/attempt-2/user/result.json",run_id=42,
+               run_attempt=2,workflow_run_attempt=2,case="user",kind="shell",status="validated",
+               source_commit_sha="a"*40,result_sha256="b"*64,section_count=2,length_m=100,total_losses_W=123)
+        p.entry_valid(e)
+        for change in ({"run_attempt":1},{"workflow_run_attempt":3},{"run_attempt":True},
+                       {"path":"run-42/attempt-1/user/result.json"}):
+            with self.subTest(change=change),self.assertRaises(AssertionError):p.entry_valid({**e,**change})
+        del e["run_attempt"];del e["workflow_run_attempt"]
+        with self.assertRaises(AssertionError):p.entry_valid(e)
+
+    def test_failed_later_case_does_not_write_an_earlier_case(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);raw=root/"raw";raw.mkdir();out=root/"archive"
+            request={"lengths_m":[10]}
+            p.gs.dump(raw/"requested-job.json",request);p.gs.dump(raw/"result.json",{})
+            (raw/"REPORT.md").write_text("raw report")
+            result=dict(requested_job=request,sections=[],checks={"total_losses_W":0})
+            with patch.object(p.sn,"verify",return_value=result),patch.object(p,"read_publication"):
+                with self.assertRaises(AssertionError):
+                    p.publish_cases(self.run,[("good",request,raw),("bad",{"lengths_m":[20]},raw)],out,"shell")
+            self.assertFalse((out/"index.json").exists())
+            self.assertFalse((out/"run-42").exists())
 
     def test_exact_content_repeats_have_one_stable_representative_and_keep_history(self):
         base=Path(__file__).resolve().parents[1]/"studies/networks"

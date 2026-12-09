@@ -100,3 +100,15 @@ test('a matching source entry takes precedence over another attempt from the sam
  assert.match(b.status(),/результат этой попытки найден/);
  assert.equal(b.links().find(a=>a.textContent==='Открыть расчёт').href,'./shell-network-thermal.html?id=run-123%2Fuser');
 });
+
+test('API archive refresh accepts distinct attempt paths and links the current attempt',async()=>{
+ const r=run(),older=entry({run_attempt:1,workflow_run_attempt:1,id:'run-123/attempt-1/user',path:'run-123/attempt-1/user/result.json'}),
+  current=entry({workflow_run_attempt:2,id:'run-123/attempt-2/user',path:'run-123/attempt-2/user/result.json'}),b=browserStatus(r,[older,current]);
+ await b.context.checkRunAndResults();
+ assert.match(b.status(),/результат этой попытки найден/);
+ assert.equal(b.links().find(a=>a.textContent==='Открыть расчёт').href,'./shell-network-thermal.html?id=run-123%2Fattempt-2%2Fuser');
+ assert.equal(b.links().find(a=>a.textContent==='PDF').href,'./studies/shell-network-thermal/run-123/attempt-2/user/report.pdf');
+ current.workflow_run_attempt=1;
+ await b.context.checkRunAndResults();
+ assert.match(b.status(),/результат попытки 1; публикация текущей попытки 2 не подтверждена/);
+});

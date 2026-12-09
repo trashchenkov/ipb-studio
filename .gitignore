@@ -4,3 +4,10 @@ node_modules/
 .pytest_cache/
 .venv/
 .DS_Store
+
+# Root-level calculation workspaces; source files and archived results stay tracked.
+/bundle/
+/input-bundle/
+/verified/
+/calculation/
+/cases/

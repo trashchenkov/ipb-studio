@@ -42,11 +42,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - uses: actions/download-artifact@v4
+      - name: Download this attempt (use Re-run all jobs for a retry)
+        uses: actions/download-artifact@v4
         with:
-          pattern: ipb-femm-result-*
+          name: ipb-femm-result-${{ github.run_number }}-${{ github.run_attempt }}
           path: actual-femm
-          merge-multiple: true
       - name: Install browser for end-to-end verification
         run: |
           npm install --no-save playwright@1.56.1
@@ -57,5 +57,5 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: browser-smoke
+          name: browser-smoke-${{ github.run_attempt }}
           path: browser-smoke/

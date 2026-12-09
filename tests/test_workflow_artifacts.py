@@ -19,6 +19,8 @@ class WorkflowArtifactTests(unittest.TestCase):
     def run_meta(self, attempt=1, name=w.UNIFIED):
         return dict(id=123, run_attempt=attempt, head_sha="a" * 40, name=name,
                     status="completed", conclusion="success", event="workflow_dispatch",
+                    created_at="2026-12-09T00:50:00Z", run_started_at="2026-12-09T00:50:00Z",
+                    updated_at="2026-12-09T01:10:00Z",
                     head_branch="main", head_repository=dict(id=9, full_name="owner/repo"))
 
     def artifact(self, name="ipb-raw-1", ident=100, digest=None):
@@ -126,21 +128,21 @@ class WorkflowArtifactTests(unittest.TestCase):
                 download.assert_not_called()
 
     def test_smoke_selects_complete_source_instead_of_claiming_six_modes_are_eight(self):
-        old = self.run_meta(name=w.SMOKE)
-        new = {**self.run_meta(name=w.SMOKE), 'id': 124}
+        old = {**self.run_meta(name=w.SMOKE), 'id': 124}
+        new = self.run_meta(name=w.SMOKE)
         old_artifacts = [self.artifact('cli-' + mode, 100 + i) for i, mode in enumerate(w.MODES[:6])]
         new_artifacts = [self.artifact('cli-' + mode, 200 + i) for i, mode in enumerate(w.MODES)]
-        for item in new_artifacts:
+        for item in old_artifacts:
             item['workflow_run']['id'] = 124
         with patch.object(w, 'api_json', return_value={'workflow_runs': [old, new]}), \
-                patch.object(w, 'fetch_run', side_effect=lambda repo, ident, attempt=None: old if ident == 123 else new), \
+                patch.object(w, 'fetch_run', side_effect=lambda repo, ident, attempt=None: old if ident == 124 else new), \
                 patch.object(w, 'list_artifacts', side_effect=[old_artifacts, new_artifacts]):
             run, selected = w.smoke_source('owner/repo', w.MODES)
-        self.assertEqual(run['id'], 124)
+        self.assertEqual(run['id'], 123)
         self.assertEqual(len(selected), 8)
         with patch.object(w, 'fetch_run', return_value=old), patch.object(w, 'list_artifacts', return_value=old_artifacts):
             with self.assertRaisesRegex(AssertionError, 'lacks required'):
-                w.smoke_source('owner/repo', w.MODES, run_id=123)
+                w.smoke_source('owner/repo', w.MODES, run_id=124)
 
     def test_workflow_run_source_pins_event_attempt_and_sha(self):
         event = {'workflow_run': self.run_meta(2, w.SMOKE)}
@@ -168,7 +170,7 @@ class WorkflowArtifactTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             with patch.object(w, 'smoke_source', return_value=(run, [])), \
-                    patch.object(w, 'download_artifact', side_effect=downloaded):
+                    patch.object(w, 'download_attempt_artifact', side_effect=downloaded):
                 with self.assertRaises(AssertionError):
                     replay.prepare('owner/repo', root / 'cases', root / 'meta.json', thermal_only=True)
 
@@ -186,7 +188,7 @@ class WorkflowArtifactTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             with patch.object(w, 'smoke_source', return_value=(run, [])), \
-                    patch.object(w, 'download_artifact', side_effect=downloaded), \
+                    patch.object(w, 'download_attempt_artifact', side_effect=downloaded), \
                     patch.object(w, 'fetch_run', return_value=newer):
                 with self.assertRaises(w.SupersededAttempt):
                     replay.prepare('owner/repo', root / 'cases', root / 'meta.json',
@@ -201,6 +203,110 @@ class WorkflowArtifactTests(unittest.TestCase):
             with self.assertRaises(w.SupersededAttempt):
                 w.smoke_source('owner/repo', w.MODES, event=event)
             listing.assert_not_called()
+
+    def test_generic_source_preserves_event_attempt_for_any_trusted_workflow(self):
+        selected = self.run_meta(1, "Network calculation")
+        workflows = {"network.yml": "Network calculation"}
+        for status in ("queued", "in_progress", "completed"):
+            current = {**selected, "run_attempt": 2, "status": status,
+                       "conclusion": "failure" if status == "completed" else None}
+            with self.subTest(status=status), \
+                    patch.object(w, "fetch_run", side_effect=[selected, current]) as fetch, \
+                    patch.object(w, "list_artifacts") as listing:
+                with self.assertRaises(w.SupersededAttempt):
+                    w.select_source("owner/repo", workflows, event={"workflow_run": selected},
+                                    required_artifacts=("network-inputs",))
+                self.assertEqual(fetch.call_args_list[0].args, ("owner/repo", 123, 1))
+                listing.assert_not_called()
+
+    def test_latest_source_searches_both_workflows_and_skips_expired_results(self):
+        older = self.run_meta(1, "Shell network")
+        newer = {**self.run_meta(1, "Return network"), "id": 124,
+                 "created_at": "2026-12-09T00:55:00Z"}
+        latest = {**newer, "id": 125, "created_at": "2026-12-09T01:00:00Z"}
+        old_artifact = self.artifact("network-inputs-1")
+        new_artifact = self.artifact("network-inputs-1", 101)
+        new_artifact["workflow_run"]["id"] = 124
+        new_artifact["expired"] = True
+        latest_artifact = self.artifact("network-inputs-1", 102)
+        latest_artifact["workflow_run"]["id"] = 125
+        latest_artifact["expired"] = True
+        runs = {123: older, 124: newer, 125: latest}
+        with patch.object(w, "api_json", side_effect=[{"workflow_runs": [older]}, {"workflow_runs": [newer, latest]}]) as listing, \
+                patch.object(w, "fetch_run", side_effect=lambda repo, ident: runs[ident]), \
+                patch.object(w, "list_artifacts", side_effect=[[latest_artifact], [new_artifact], [old_artifact]]):
+            selected = w.select_source("owner/repo", {"shell.yml": "Shell network", "return.yml": "Return network"},
+                                       required_artifacts=("network-inputs",))
+        self.assertEqual(selected["id"], 123)
+        self.assertIn("actions/workflows/shell.yml/runs?branch=main&status=success", listing.call_args_list[0].args[1])
+        self.assertIn("actions/workflows/return.yml/runs?branch=main&status=success", listing.call_args_list[1].args[1])
+
+    def test_source_allowlist_rejects_wrong_workflow_file(self):
+        run = {**self.run_meta(name="Network calculation"), "path": ".github/workflows/untrusted.yml"}
+        with patch.object(w, "fetch_run", return_value=run):
+            with self.assertRaisesRegex(AssertionError, "workflow file"):
+                w.select_source("owner/repo", {"network.yml": "Network calculation"}, run_id=123)
+
+    def test_new_attempt_name_wins_over_legacy_alias_and_other_generations(self):
+        run = self.run_meta(2, w.SMOKE)
+        artifacts = [self.artifact("cli-network-1", 100), self.artifact("cli-network", 101),
+                     self.artifact("cli-network-2", 102), self.artifact("cli-network-3", 103)]
+        self.assertEqual(w.select_attempt_artifact(run, "owner/repo", artifacts, "cli-network")["id"], 102)
+        artifacts[2]["expired"] = True
+        with self.assertRaisesRegex(w.ArtifactUnavailable, "expired"):
+            w.select_attempt_artifact(run, "owner/repo", artifacts, "cli-network")
+
+    def test_legacy_fallback_filters_duplicate_aliases_by_exact_attempt_interval(self):
+        selected = {**self.run_meta(3), "run_started_at": "2026-12-09T02:53:40Z",
+                    "updated_at": "2026-12-09T02:54:48Z"}
+        previous = self.artifact("ipb-raw", 100)
+        same = {**self.artifact("ipb-raw", 101), "created_at": "2026-12-09T02:54:44Z"}
+        later = {**self.artifact("ipb-raw", 102), "created_at": "2026-12-09T03:54:44Z"}
+        self.assertEqual(w.select_attempt_artifact(selected, "owner/repo", [later, previous, same], "ipb-raw")["id"], 101)
+        self.assertEqual(w.select_attempt_artifact(self.run_meta(), "owner/repo", [later, previous], "ipb-raw")["id"], 100)
+        with self.assertRaisesRegex(w.ArtifactUnavailable, "belongs to attempt"):
+            w.select_attempt_artifact(selected, "owner/repo", [previous, later], "ipb-raw")
+
+    def test_legacy_fallback_rejects_missing_times_boundary_ambiguity_and_duplicate_ids(self):
+        run = self.run_meta(2)
+        legacy = self.artifact("ipb-raw")
+        for field in ("run_started_at", "updated_at"):
+            incomplete = {key: value for key, value in run.items() if key != field}
+            with self.subTest(field=field), self.assertRaisesRegex(AssertionError, "timestamp"):
+                w.select_attempt_artifact(incomplete, "owner/repo", [legacy], "ipb-raw")
+        boundary = {**legacy, "created_at": run["run_started_at"]}
+        with self.assertRaisesRegex(w.ArtifactUnavailable, "belongs to attempt"):
+            w.select_attempt_artifact(run, "owner/repo", [boundary], "ipb-raw")
+        with self.assertRaisesRegex(AssertionError, "Ambiguous"):
+            w.select_attempt_artifact(run, "owner/repo", [legacy, {**legacy, "id": 101}], "ipb-raw")
+
+    def test_modern_partial_smoke_rerun_cannot_mix_older_modes(self):
+        run = {**self.run_meta(2, w.SMOKE), "run_started_at": "2026-12-09T02:00:00Z",
+               "updated_at": "2026-12-09T02:10:00Z"}
+        artifacts = [self.artifact("cli-" + mode + "-1", 100 + i) for i, mode in enumerate(w.MODES)]
+        artifacts += [self.artifact("cli-harmonic-2", 200), self.artifact("cli-fault", 201)]
+        with patch.object(w, "fetch_run", return_value=run), patch.object(w, "list_artifacts", return_value=artifacts):
+            with self.assertRaisesRegex(w.ArtifactUnavailable, "re-run all jobs"):
+                w.smoke_source("owner/repo", w.MODES, run_id=123)
+
+    def test_unified_legacy_artifacts_are_downloaded_by_id_and_guarded_after_download(self):
+        run = self.run_meta()
+        available = [self.artifact("ipb-raw", 100), self.artifact("ipb-verified", 101)]
+        newer = {**self.run_meta(2), "status": "in_progress", "conclusion": None}
+        for current, expected in ((run, True), (newer, False)):
+            with self.subTest(current=current["run_attempt"]), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                def downloaded(run, repo, selected, name, dest):
+                    self.assertEqual(len(selected), 1)
+                    return {key: selected[0][key] for key in ("id", "name", "digest", "created_at")}
+                with patch.object(w, "fetch_run", side_effect=[run, run, current]), \
+                        patch.object(w, "list_artifacts", return_value=available), \
+                        patch.object(w, "download_artifact", side_effect=downloaded) as downloaded_call:
+                    self.assertEqual(w.fetch_unified("owner/repo", 123, 1, root / "meta.json", root / "bundle", root / "proof"), expected)
+                self.assertEqual([call.args[2][0]["id"] for call in downloaded_call.call_args_list], [100, 101])
+                selection = json.loads((root / "artifact-selection.json").read_text())
+                self.assertEqual(selection["run_attempt"], 1)
+                self.assertEqual([a["run_attempt"] for a in selection["artifacts"]], [1, 1])
 
 
 if __name__ == '__main__':

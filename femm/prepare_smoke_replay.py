@@ -21,13 +21,13 @@ def prepare(repo, root, metadata, *, event=None, run_id=None, thermal_only=False
     selection = []
     for mode in modes:
         dest = root / mode
-        selection.append(artifacts.download_artifact(run, repo, available, "cli-" + mode, dest))
+        selection.append(artifacts.download_attempt_artifact(run, repo, available, "cli-" + mode, dest))
         manifest = json.loads((dest / "manifest.json").read_text(encoding="utf-8"))
         assert manifest["schema"] == "ipb-calculation-envelope-v1" and manifest["status"] == "verified"
         assert manifest["kind"] == KINDS[mode]
         assert manifest["source_version"]["repository_commit_sha"] == run["head_sha"]
-    # A rerun can overwrite individual smoke artifact aliases. Before and
-    # after downloading by selected IDs, require the same current attempt.
+    # Downloads use immutable IDs, and every selected record belongs to one
+    # attempt. A rerun starting during replay supersedes the whole selection.
     artifacts.require_current_smoke(run, repo)
     metadata.write_text(json.dumps(run, indent=2) + "\n", encoding="utf-8")
     metadata.with_name("source-artifacts.json").write_text(json.dumps(dict(

@@ -2,9 +2,11 @@
 """Read successful main-branch workflow evidence by immutable artifact IDs.
 
 Artifact names select records; downloads use the selected IDs and SHA256.
-The unified publisher additionally accepts only the latest successful attempt.
+Publishers accept only the latest successful attempt. Older, unsuffixed names
+are supported only when their creation time proves the selected attempt.
 """
 import argparse
+from datetime import datetime, timezone
 import hashlib
 import json
 import os
@@ -25,6 +27,10 @@ MODES = ("harmonic", "fault", "coupled", "distributed", "network", "return-netwo
 
 class SupersededAttempt(RuntimeError):
     pass
+
+
+class ArtifactUnavailable(AssertionError):
+    """A complete, non-expired artifact from this attempt is unavailable."""
 
 
 def positive_integer(value):
@@ -63,8 +69,9 @@ def fetch_run(repo, run_id, attempt=None):
     return api_json(repo, path)
 
 
-def latest_attempt(selected, current, repo, *, workflow):
+def latest_attempt(selected, current, repo, *, workflow=None):
     """A new attempt supersedes delayed publication, even while it is running."""
+    workflow = workflow or selected["name"]
     check_run(selected, repo, workflow=workflow)
     allowed = ("workflow_dispatch",) if workflow == UNIFIED else ("push", "workflow_dispatch")
     assert selected["event"] in allowed
@@ -81,13 +88,76 @@ def latest_attempt(selected, current, repo, *, workflow):
     return True
 
 
-def still_current(selected, current, repo):
-    return latest_attempt(selected, current, repo, workflow=UNIFIED)
+def still_current(selected, current, repo, *, workflow=None):
+    return latest_attempt(selected, current, repo, workflow=workflow)
+
+
+def require_current(selected, repo, *, workflow=None):
+    if not still_current(selected, fetch_run(repo, selected["id"]), repo, workflow=workflow):
+        raise SupersededAttempt(f"Skipped superseded run {selected['id']} attempt {selected['run_attempt']}")
 
 
 def require_current_smoke(selected, repo):
-    if not latest_attempt(selected, fetch_run(repo, selected["id"]), repo, workflow=SMOKE):
-        raise SupersededAttempt(f"Skipped superseded smoke {selected['id']} attempt {selected['run_attempt']}")
+    require_current(selected, repo, workflow=SMOKE)
+
+
+def source_candidates(repo, workflows, *, event=None, run_id=None, attempt=None):
+    """Return event-pinned, manually selected, or newest successful sources.
+
+    ``workflows`` maps trusted workflow filenames to their display names.
+    API listings are only candidates: callers must check their current attempt
+    before downloading anything, since a rerun can start after the listing.
+    """
+    assert workflows and all(re.fullmatch(r"[A-Za-z0-9_.-]+\.ya?ml", name) for name in workflows)
+    if event is not None:
+        source = event["workflow_run"]
+        if run_id is not None:
+            assert run_id == source["id"]
+        if attempt is not None:
+            assert attempt == source["run_attempt"]
+        run = fetch_run(repo, source["id"], source["run_attempt"])
+        assert run["head_sha"] == source["head_sha"] and run["id"] == source["id"]
+        assert run["run_attempt"] == source["run_attempt"]
+        return [run]
+    if run_id is not None:
+        run = fetch_run(repo, run_id, attempt)
+        assert run["id"] == run_id
+        if attempt is not None:
+            assert run["run_attempt"] == attempt
+        return [run]
+    assert attempt is None, "An attempt needs an explicit run"
+    candidates = []
+    for filename in workflows:
+        candidates.extend(api_json(repo, f"actions/workflows/{filename}/runs?branch=main&status=success&per_page=30")["workflow_runs"])
+    return sorted(candidates, key=lambda run: (run.get("created_at", ""), run["id"]), reverse=True)
+
+
+def check_source(run, repo, workflows):
+    check_run(run, repo)
+    assert run["name"] in workflows.values(), "Unexpected source workflow"
+    if "path" in run:
+        assert workflows.get(run["path"].removeprefix(".github/workflows/").split("@", 1)[0]) == run["name"], "Unexpected source workflow file"
+    allowed = ("workflow_dispatch",) if run["name"] == UNIFIED else ("push", "workflow_dispatch")
+    assert run["event"] in allowed, "Unexpected source event"
+    return run
+
+
+def select_source(repo, workflows, *, event=None, run_id=None, attempt=None, required_artifacts=()):
+    explicit = event is not None or run_id is not None
+    for run in source_candidates(repo, workflows, event=event, run_id=run_id, attempt=attempt):
+        check_source(run, repo, workflows)
+        try:
+            require_current(run, repo)
+            if required_artifacts:
+                available = list_artifacts(repo, run["id"])
+                for name in required_artifacts:
+                    select_attempt_artifact(run, repo, available, name)
+        except (SupersededAttempt, ArtifactUnavailable):
+            if explicit:
+                raise
+            continue
+        return run
+    raise ArtifactUnavailable("No current successful main-branch run with the required artifacts; run all jobs first")
 
 
 def list_artifacts(repo, run_id):
@@ -99,15 +169,51 @@ def list_artifacts(repo, run_id):
 def select_artifact(run, repo, artifacts, name):
     check_run(run, repo)
     found = [a for a in artifacts if a["name"] == name]
+    if not found:
+        raise ArtifactUnavailable(f"Missing artifact {name}; a partial rerun can omit required inputs/results. Re-run all jobs")
     assert len(found) == 1, f"Expected one exact artifact {name}; found {len(found)}"
     artifact = found[0]
     positive_integer(artifact["id"])
-    assert artifact["expired"] is False, f"Artifact expired: {name}"
+    if artifact["expired"] is not False:
+        raise ArtifactUnavailable(f"Artifact expired: {name}; re-run all jobs")
     source = artifact["workflow_run"]
     assert source["id"] == run["id"] and source["head_sha"] == run["head_sha"]
     assert source["head_branch"] == "main" and source["head_repository_id"] == run["head_repository"]["id"]
     assert re.fullmatch(r"sha256:[a-f0-9]{64}", artifact["digest"]), "Missing immutable artifact digest"
     return artifact
+
+
+def timestamp(value):
+    assert isinstance(value, str), "Missing attempt/artifact timestamp"
+    instant = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    assert instant.tzinfo is not None and instant.utcoffset() == timezone.utc.utcoffset(instant), "Expected UTC timestamp"
+    return instant
+
+
+def select_attempt_artifact(run, repo, artifacts, base_name, *, legacy_names=None):
+    """Select one immutable record, never mixing partial rerun generations.
+
+    New producers include the attempt in the name. Old names have no attempt
+    field in GitHub's artifact API; restrict them to the exact attempt's time
+    interval instead. A strict lower bound rejects ambiguous same-second
+    boundaries with the preceding attempt. Do not use job.run_attempt: GitHub
+    also labels reused jobs with the latest attempt number.
+    """
+    check_run(run, repo)
+    name = f"{base_name}-{run['run_attempt']}"
+    if any(artifact["name"] == name for artifact in artifacts):
+        return select_artifact(run, repo, artifacts, name)
+    legacy_names = (base_name,) if legacy_names is None else tuple(legacy_names)
+    legacy = [artifact for artifact in artifacts if artifact["name"] in legacy_names]
+    if not legacy:
+        raise ArtifactUnavailable(f"Missing artifact {name}; a partial rerun can omit required inputs/results. Re-run all jobs")
+    start, end = timestamp(run.get("run_started_at")), timestamp(run.get("updated_at"))
+    assert start <= end, "Invalid source attempt interval"
+    matching = [artifact for artifact in legacy if start < timestamp(artifact.get("created_at")) <= end]
+    if not matching:
+        raise ArtifactUnavailable(f"No legacy artifact {base_name} belongs to attempt {run['run_attempt']}; re-run all jobs")
+    assert len(matching) == 1, f"Ambiguous legacy artifact {base_name} in attempt {run['run_attempt']}"
+    return select_artifact(run, repo, matching, matching[0]["name"])
 
 
 def extract_checked(archive, destination, digest):
@@ -142,6 +248,19 @@ def download_artifact(run, repo, artifacts, name, destination):
     return {key: artifact[key] for key in ("id", "name", "digest", "created_at")}
 
 
+def download_attempt_artifact(run, repo, artifacts, base_name, destination, *, legacy_names=None):
+    selected = select_attempt_artifact(run, repo, artifacts, base_name, legacy_names=legacy_names)
+    record = download_artifact(run, repo, [selected], selected["name"], destination)
+    record["run_attempt"] = run["run_attempt"]
+    return record
+
+
+def write_selection(metadata, run, selection):
+    metadata.with_name("artifact-selection.json").write_text(json.dumps(dict(
+        schema="ipb-workflow-artifact-selection-v1", run_id=run["id"], run_attempt=run["run_attempt"],
+        source_commit_sha=run["head_sha"], artifacts=selection), indent=2) + "\n", encoding="utf-8")
+
+
 def output(name, value):
     if "GITHUB_OUTPUT" in os.environ:
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as stream:
@@ -157,28 +276,23 @@ def fetch_unified(repo, run_id, attempt, metadata, bundle, proof):
         print(f"Skipped superseded run {run_id} attempt {attempt}", flush=True)
         return False
     artifacts = list_artifacts(repo, run_id)
-    selection = [download_artifact(run, repo, artifacts, f"ipb-{kind}-{attempt}", destination)
+    selection = [download_attempt_artifact(run, repo, artifacts, f"ipb-{kind}", destination)
                  for kind, destination in (("raw", bundle), ("verified", proof))]
-    metadata.with_name("artifact-selection.json").write_text(json.dumps(dict(
-        schema="ipb-workflow-artifact-selection-v1", run_id=run_id, run_attempt=attempt,
-        source_commit_sha=run["head_sha"], artifacts=selection), indent=2) + "\n", encoding="utf-8")
+    write_selection(metadata, run, selection)
+    try:
+        require_current(run, repo, workflow=UNIFIED)
+    except SupersededAttempt as exc:
+        output("ready", "false")
+        print(str(exc), flush=True)
+        return False
     output("ready", "true")
     return True
 
 
 def smoke_source(repo, modes, *, event=None, run_id=None):
     """Pin the triggering smoke, an explicit run, or the latest complete fixture."""
-    wanted = {"cli-" + name for name in modes}
-    if event is not None:
-        source = event["workflow_run"]
-        run = fetch_run(repo, source["id"], source["run_attempt"])
-        assert run["head_sha"] == source["head_sha"] and run["id"] == source["id"]
-        assert run["run_attempt"] == source["run_attempt"]
-        candidates = [run]
-    elif run_id is not None:
-        candidates = [fetch_run(repo, run_id)]
-    else:
-        candidates = api_json(repo, f"actions/workflows/{SMOKE_WORKFLOW}/runs?branch=main&status=success&per_page=30")["workflow_runs"]
+    workflows = {SMOKE_WORKFLOW: SMOKE}
+    candidates = source_candidates(repo, workflows, event=event, run_id=run_id)
     for run in candidates:
         check_run(run, repo, workflow=SMOKE)
         assert run["event"] in ("push", "workflow_dispatch")
@@ -189,32 +303,63 @@ def smoke_source(repo, modes, *, event=None, run_id=None):
                 raise
             continue
         artifacts = list_artifacts(repo, run["id"])
-        available = {a["name"] for a in artifacts if not a["expired"]}
-        if wanted <= available:
-            for name in wanted:
-                select_artifact(run, repo, artifacts, name)
+        try:
+            for mode in modes:
+                select_attempt_artifact(run, repo, artifacts, "cli-" + mode)
             return run, artifacts
-        if event is not None or run_id is not None:
-            raise AssertionError("Selected smoke lacks required real calculation artifacts")
+        except ArtifactUnavailable as exc:
+            if event is not None or run_id is not None:
+                raise ArtifactUnavailable("Selected smoke lacks required real calculation artifacts; re-run all jobs") from exc
     raise AssertionError("No successful smoke with all required calculation artifacts; run the eight-mode smoke first")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("fetch-unified", "check-current"))
+    parser.add_argument("command", choices=("fetch-unified", "select-run", "download", "check-current"))
     parser.add_argument("--repo", required=True)
     parser.add_argument("--metadata", type=Path, required=True)
     parser.add_argument("--run-id", type=int)
     parser.add_argument("--attempt", type=int)
     parser.add_argument("--bundle", type=Path)
     parser.add_argument("--proof", type=Path)
+    parser.add_argument("--workflow")
+    parser.add_argument("--workflow-file", action="append", default=[], metavar="FILE=DISPLAY_NAME")
+    parser.add_argument("--event", type=Path)
+    parser.add_argument("--artifact", action="append", default=[], metavar="BASE_NAME=DESTINATION")
     args = parser.parse_args()
     if args.command == "fetch-unified":
         assert None not in (args.run_id, args.attempt, args.bundle, args.proof)
         fetch_unified(args.repo, args.run_id, args.attempt, args.metadata, args.bundle, args.proof)
+    elif args.command == "select-run":
+        workflows = dict(item.split("=", 1) for item in args.workflow_file)
+        event = json.loads(args.event.read_text(encoding="utf-8")) if args.event else None
+        try:
+            selected = select_source(args.repo, workflows, event=event, run_id=args.run_id, attempt=args.attempt)
+        except SupersededAttempt as exc:
+            print(str(exc), flush=True)
+            output("ready", "false")
+            return
+        args.metadata.write_text(json.dumps(selected, indent=2) + "\n", encoding="utf-8")
+        output("run_id", selected["id"])
+        output("run_attempt", selected["run_attempt"])
+        output("ready", "true")
+    elif args.command == "download":
+        selected = json.loads(args.metadata.read_text(encoding="utf-8"))
+        try:
+            require_current(selected, args.repo, workflow=args.workflow)
+            available = list_artifacts(args.repo, selected["id"])
+            selection = [download_attempt_artifact(selected, args.repo, available, name, Path(dest))
+                         for name, dest in (item.split("=", 1) for item in args.artifact)]
+            require_current(selected, args.repo, workflow=args.workflow)
+        except SupersededAttempt as exc:
+            print(str(exc), flush=True)
+            output("ready", "false")
+            raise SystemExit(3)
+        write_selection(args.metadata, selected, selection)
+        output("ready", "true")
     else:
         selected = json.loads(args.metadata.read_text(encoding="utf-8"))
-        if not still_current(selected, fetch_run(args.repo, selected["id"]), args.repo):
+        if not still_current(selected, fetch_run(args.repo, selected["id"]), args.repo, workflow=args.workflow):
             print(f"Skipped superseded run {selected['id']} attempt {selected['run_attempt']}", flush=True)
             raise SystemExit(3)
 

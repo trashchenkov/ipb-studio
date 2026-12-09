@@ -48,7 +48,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: network-inputs
+          name: network-inputs-${{ github.run_attempt }}
           path: jobs/
   solve:
     needs: prepare
@@ -67,9 +67,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - uses: actions/download-artifact@v4
+      - name: Download this attempt (use Re-run all jobs for a retry)
+        uses: actions/download-artifact@v4
         with:
-          name: network-inputs
+          name: network-inputs-${{ github.run_attempt }}
           path: jobs
       - name: Install official FEMM 4.2
         shell: pwsh
@@ -103,7 +104,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: network-${{ matrix.case }}
+          name: network-${{ matrix.case }}-${{ github.run_attempt }}
           path: |
             network/**
             !network/**/*.ans
@@ -124,14 +125,22 @@ jobs:
           python-version: '3.12'
       - uses: actions/download-artifact@v4
         with:
-          pattern: network-*
+          pattern: network-*-${{ github.run_attempt }}
           path: cases
       - name: Replay network closure from real archived fields
         run: |
           set -euo pipefail
-          for j in cases/network-inputs/*.json; do
+          for j in "cases/network-inputs-$GITHUB_RUN_ATTEMPT"/*.json; do
+            if [ ! -f "$j" ]; then
+              echo "Missing inputs for attempt $GITHUB_RUN_ATTEMPT. Use Re-run all jobs."
+              exit 1
+            fi
             name="$(basename "$j" .json)"
-            root="cases/network-$name"
+            root="cases/network-$name-$GITHUB_RUN_ATTEMPT"
+            if [ ! -f "$root/requested-job.json" ]; then
+              echo "Missing $name for attempt $GITHUB_RUN_ATTEMPT. Use Re-run all jobs."
+              exit 1
+            fi
             python - "$j" "$root/requested-job.json" <<'PY'
           import json,sys
           assert json.load(open(sys.argv[1]))==json.load(open(sys.argv[2]))

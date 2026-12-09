@@ -10,6 +10,7 @@ import re
 import shutil
 import tempfile
 from pathlib import Path
+import archive_attempts as aa
 import ipb_cli as cli
 import geometry_study as gs
 import shell_network_thermal as nt
@@ -31,12 +32,8 @@ def expected_files(n,kind=KIND):
         for file in ("section.json","thermal-field.npz","temperature.png","metal-detail.png") + (("return-field.npz","return-temperature.png") if kind==RETURN_KIND else ())}
 
 def entry_valid(e):
-    rid=e["run_id"];name=e["case"];ident=f"run-{rid}/{name}"
-    assert type(rid) is int and rid>0 and isinstance(name,str) and CASE.fullmatch(name)
-    assert e["id"]==ident and e["path"]==ident+"/result.json"
+    aa.validate_entry_identity(e)
     assert e["status"]=="validated" and e["kind"] in KINDS and SHA.fullmatch(e["source_commit_sha"])
-    if "run_attempt" in e:
-        assert type(e["run_attempt"]) is int and e["run_attempt"]>0,"Invalid publication attempt"
     assert isinstance(e["created_at"],str) and e["created_at"]
     n=e["section_count"];files=e["files_sha256"]
     assert isinstance(files,dict) and set(files)==expected_files(n,e["kind"])
@@ -132,7 +129,7 @@ def build_case(run,name,calc,stage):
     assert r["requested_job"]==req
     # Adopted historical pilot envelopes carry the original workflow ID.
     if "adopted_pilot_run_id" in manifest:assert manifest["adopted_pilot_run_id"]==rid
-    ident=f"run-{rid}/{name}";dest=stage/ident;dest.mkdir(parents=True,exist_ok=False)
+    ident=aa.identity(rid,attempt,name);dest=stage/ident;dest.mkdir(parents=True,exist_ok=False)
     shutil.copyfile(calc/"request.json",dest/"request.json")
     shutil.copyfile(source,dest/"result.json")
     request_sha=v["request_sha256"];result_sha=v["result_sha256"]
@@ -158,7 +155,7 @@ def build_case(run,name,calc,stage):
             for image in ("temperature.png","metal-detail.png"):
                 shutil.copyfile(Path(d)/f"{k:03d}"/image,folder/image)
     assert cli.digest(dest/"request.json")==request_sha and cli.digest(dest/"result.json")==result_sha
-    e=dict(id=ident,path=ident+"/result.json",run_id=rid,run_attempt=attempt,case=name,kind=kind,status="validated",
+    e=dict(id=ident,path=ident+"/result.json",run_id=rid,run_attempt=attempt,workflow_run_attempt=attempt,case=name,kind=kind,status="validated",
            source_commit_sha=run["head_sha"],created_at=run["created_at"],**metrics(r))
     e["files_sha256"]={rel:cli.digest(dest/rel) for rel in sorted(expected_files(e["section_count"],kind))}
     read_publication(stage,e)
@@ -169,21 +166,35 @@ def publish_cases(run,cases,out,repo):
     All cases staged and checked before touching the archive index.
     """
     assert run["head_repository"]["full_name"]==repo
+    attempt=aa.source_attempt(run,required=True);rid=run["id"]
     cases=list(cases);assert cases and len({name for name,_ in cases})==len(cases)
     out=out.resolve();out.mkdir(parents=True,exist_ok=True);ix=out/"index.json"
     entries={e["id"]:e for e in check_index(gs.read(ix))} if ix.exists() else {}
     with tempfile.TemporaryDirectory(prefix=".ipb-coupled-archive-",dir=out.parent) as tmp:
-        stage=Path(tmp);pending=[build_case(run,name,Path(calc),stage) for name,calc in cases]
+        stage=Path(tmp);pending=[];added=[]
+        for name,calc in cases:
+            previous=aa.existing_attempt(entries.values(),rid,attempt,name)
+            if previous:
+                calc=Path(calc);verified=cli.verify(calc)
+                assert run["status"]=="completed" and run["conclusion"]=="success" and run["head_branch"]=="main"
+                assert previous["source_commit_sha"]==run["head_sha"]==gs.read(calc/"manifest.json")["source_version"]["repository_commit_sha"]
+                assert previous["kind"]==verified["kind"]
+                for filename,key in (("request.json","request_sha256"),("result.json","result_sha256")):
+                    assert previous["files_sha256"][filename]==verified[key],"Archived source attempt has different evidence"
+                read_publication(out,previous)
+                pending.append(previous)
+            else:
+                e=build_case(run,name,Path(calc),stage);pending.append(e);added.append(e)
         # Never overwrite existing archived evidence. Reject duplicates before moving any case.
-        for e in pending:
+        for e in added:
             assert e["id"] not in entries and not (out/e["id"]).exists(),"Archived run/case already exists"
         moved=[]
         try:
-            for e in pending:
+            for e in added:
                 target=out/e["id"];target.parent.mkdir(parents=True,exist_ok=True)
                 (stage/e["id"]).replace(target);moved.append(target)
-            entries.update({e["id"]:e for e in pending})
-            cli.write_atomic(ix,dict(schema=INDEX,entries=sorted(entries.values(),key=lambda e:(-e["run_id"],e["case"]))))
+            entries.update({e["id"]:e for e in added})
+            cli.write_atomic(ix,dict(schema=INDEX,entries=sorted(entries.values(),key=aa.newest_first)))
         except Exception:
             for target in moved:shutil.rmtree(target)
             raise

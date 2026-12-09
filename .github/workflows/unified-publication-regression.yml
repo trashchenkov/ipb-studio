@@ -1,21 +1,39 @@
 name: IPB unified archive routing regression
 on:
   workflow_dispatch:
+    inputs:
+      source_run:
+        description: "Successful CLI smoke with all eight modes (empty selects the latest complete source)"
+        type: string
+        default: ''
   push:
     branches: [main]
     paths:
       - '.github/workflows/unified-publication-regression.yml'
       - 'femm/publish_unified.py'
       - 'femm/unified_workflow.py'
+      - 'femm/prepare_smoke_replay.py'
+      - 'femm/workflow_artifacts.py'
+      - 'femm/archive_attempts.py'
+      - 'femm/publish_network.py'
+      - 'femm/publish_shell_network_thermal.py'
+      - 'femm/publish_distributed_thermal.py'
+      - 'tests/test_workflow_artifacts.py'
+      - 'tests/test_publication_attempts.py'
+  workflow_run:
+    workflows: ["IPB unified calculation interface — real solver smoke"]
+    types: [completed]
 permissions:
   contents: read
   actions: read
 jobs:
   replay:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 60
     env:
       GH_TOKEN: ${{ github.token }}
+      IPB_SOURCE_RUN: ${{ inputs.source_run || '' }}
       MPLBACKEND: Agg
       OPENBLAS_NUM_THREADS: '1'
     steps:
@@ -27,21 +45,15 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install numpy==2.2.6 scipy==1.15.3 matplotlib==3.10.7 reportlab==4.4.9 PyMuPDF==1.26.5
-      - name: Download the six real source calculations
+      - name: Download all eight real calculations from one exact smoke attempt
+        id: source
         run: |
           set -euo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/48099657516" > source-meta.json
-          python - <<'PY'
-          import json,os
-          r=json.load(open("source-meta.json"))
-          assert r["id"]==48099657516 and r["head_sha"]=="d69629f09c4847cbd62b67884f52335e39e6984c"
-          assert r["status"]=="completed" and r["conclusion"]=="success"
-          assert r["head_branch"]=="main" and r["head_repository"]["full_name"]==os.environ["GITHUB_REPOSITORY"]
-          PY
-          for name in harmonic fault coupled distributed network return-network; do
-            gh run download 48099657516 --repo "$GITHUB_REPOSITORY" --name "cli-$name" --dir "cases/$name"
-          done
-      - name: Replay and route all six kinds into isolated test archives
+          mkdir -p "$RUNNER_TEMP/ipb-routing"
+          python femm/prepare_smoke_replay.py --repo "$GITHUB_REPOSITORY" --source-run "$IPB_SOURCE_RUN" \
+            --root "$RUNNER_TEMP/ipb-routing/cases" --metadata "$RUNNER_TEMP/ipb-routing/source-meta.json"
+      - name: Replay and route all eight kinds into isolated test archives
+        if: steps.source.outputs.ready == 'true'
         run: |
           set -euo pipefail
           python - <<'PY'
@@ -49,27 +61,82 @@ jobs:
           from pathlib import Path
           sys.path.insert(0,"femm")
           import ipb_cli as cli,publish_unified as u,report_pdf as pdf
-          from publish_network import read_publication
-          r=json.load(open("source-meta.json"))
-          # Test data have real provenance but no consent to publish them
-          # from this workflow. Each case uses a private disposable directory
-          # so identical historical run IDs cannot overwrite one another.
-          for name in ("harmonic","fault","coupled","distributed","network","return-network"):
-              calc=Path("cases",name);root=Path("staging",name)
+          import prepare_smoke_replay as replay,workflow_artifacts as artifacts
+          import publish_network as network,publish_shell_network_thermal as thermal
+          work=Path(os.environ["RUNNER_TEMP"])/"ipb-routing"
+          repo=os.environ["GITHUB_REPOSITORY"]
+          r=cli.gs.read(work/"source-meta.json")
+          expected={"harmonic":"femm","fault":"femm","coupled":"femm",
+                    "distributed":"distributed","network":"network","return-network":"network",
+                    "network-thermal":"network-thermal","return-network-thermal":"network-thermal"}
+          assert set(expected)==set(artifacts.MODES)==set(replay.KINDS)
+          def current():
+              try:artifacts.require_current_smoke(r,repo)
+              except artifacts.SupersededAttempt as exc:
+                  print(str(exc),flush=True)
+                  raise SystemExit(0)
+          current()
+          checked=[]
+          # Verified source provenance is reused only in disposable test archives.
+          # This read-only workflow never publishes a result to the repository/site.
+          for name in artifacts.MODES:
+              calc=work/"cases"/name;root=work/"staging"/name
               v=cli.verify(calc);request=cli.gs.read(calc/"request.json")
-              dest=u.publish_verified(r,root,calc,v["kind"],request,os.environ["GITHUB_REPOSITORY"])
+              assert v["kind"]==replay.KINDS[name]
+              dest=u.publish_verified(r,root,calc,v["kind"],request,repo)
+              assert dest==expected[name],(name,dest)
               if dest=="femm":
-                  ix=cli.gs.read(root/"results/index.json")["runs"][0]
-                  d=pdf.prepare_femm(cli.gs.read(root/ix["path"]),ix)
+                  entries=cli.gs.read(root/"results/index.json")["runs"]
+                  assert len(entries)==1;ix=entries[0]
+                  record=cli.gs.read(root/ix["path"]);d=pdf.prepare_femm(record,ix)
                   assert d["requested"]==request
+                  assert record["provenance"]["workflow_run_attempt"]==r["run_attempt"]
+                  assert record["provenance"]["source_commit_sha"]==r["head_sha"]
               elif dest=="distributed":
-                  base=root/"studies/distributed-thermal";ix=cli.gs.read(base/"index.json")["entries"][0]
-                  d=pdf.prepare_distributed(cli.gs.read(base/ix["path"]),ix)
+                  base=root/"studies/distributed-thermal"
+                  entries=cli.gs.read(base/"index.json")["entries"]
+                  assert len(entries)==1;ix=entries[0]
+                  record=cli.gs.read(base/ix["path"]);d=pdf.prepare_distributed(record,ix)
                   assert d["thermal"]["requested_job"]==request
                   assert (base/ix["id"]/"temperature.png").is_file()
-              else:
-                  base=root/"studies/networks";ix=cli.gs.read(base/"index.json")["entries"][0]
-                  d,raws=read_publication(base,ix)
+                  assert record["provenance"]["run_attempt"]==r["run_attempt"]
+                  assert ix["source_commit_sha"]==r["head_sha"]
+              elif dest=="network":
+                  base=root/"studies/networks"
+                  entries=network.check_index(cli.gs.read(base/"index.json"))
+                  assert len(entries)==1;ix=entries[0]
+                  d,raws=network.read_publication(base,ix)
                   assert d["requested_job"]==request and len(raws)==len(request["lengths_m"])
-              print("VERIFIED ROUTE",name,v["kind"],dest)
+                  assert ix["workflow_run_attempt"]==r["run_attempt"] and ix["source_commit_sha"]==r["head_sha"]
+              elif dest=="network-thermal":
+                  base=root/"studies/shell-network-thermal"
+                  entries=thermal.check_index(cli.gs.read(base/"index.json"))
+                  assert len(entries)==1;ix=entries[0]
+                  d=thermal.read_publication(base,ix)
+                  assert d["requested_job"]==request and d["converged"] is True
+                  assert (base/ix["id"]/"request.json").read_bytes()==(calc/"request.json").read_bytes()
+                  assert ix["kind"]==v["kind"] and ix["section_count"]==len(request["network"]["lengths_m"])
+                  assert ix["workflow_run_attempt"]==r["run_attempt"] and ix["source_commit_sha"]==r["head_sha"]
+              else:raise AssertionError("Unexpected archive route: "+dest)
+              assert ix["run_id"]==r["id"] and ix["run_attempt"]==r["run_attempt"]
+              checked.append(dict(mode=name,kind=v["kind"],route=dest,path=ix["path"],
+                                  request_sha256=v["request_sha256"],result_sha256=v["result_sha256"]))
+              print("VERIFIED ROUTE",name,v["kind"],dest,flush=True)
+          assert len(checked)==8 and {row["mode"] for row in checked}==set(expected)
+          current()
+          cli.gs.dump(work/"routing.json",dict(schema="ipb-unified-routing-regression-v1",
+              run_id=r["id"],run_attempt=r["run_attempt"],source_commit_sha=r["head_sha"],routes=checked))
+          with open(os.environ["GITHUB_STEP_SUMMARY"],"a",encoding="utf-8") as summary:
+              summary.write(f"Verified all eight archive routes using smoke {r['id']} attempt {r['run_attempt']}.\n")
           PY
+      - name: Retain routing and immutable source selection evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unified-routing-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/ipb-routing/source-meta.json
+            ${{ runner.temp }}/ipb-routing/source-artifacts.json
+            ${{ runner.temp }}/ipb-routing/routing.json
+          if-no-files-found: ignore
+          retention-days: 30
