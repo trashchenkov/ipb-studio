@@ -1,0 +1,540 @@
+{
+  "artifacts": [
+    {
+      "id": 16267666805,
+      "name": "local-technical-reports-1",
+      "digest": "sha256:0b6e31d3737cd9d7adfb40a3b8247f51b3d5299b5194c62608cc2d3b39ddea15",
+      "workflow_run": {
+        "id": 48269732260,
+        "repository_id": 1471646788,
+        "head_repository_id": 1471646788,
+        "head_branch": "main",
+        "head_sha": "c6690c30b9eb160f5f6a18776688dd93009425ba"
+      },
+      "local_reports": [
+        {
+          "file": "reports/coupled.pdf",
+          "kind": "femm_lumped_thermal",
+          "pages": 10,
+          "sha256": "3a02ab81b066aee98123d852bca641ee6170c300eefd4dcc6be027f79fbb29ed",
+          "actions_links": [],
+          "source_version": {
+            "repository_commit_sha": "65f900227eef9a8cbb8912e813e8ab8550053a51",
+            "working_tree_dirty": false
+          },
+          "generator_version": {
+            "repository_commit_sha": "c6690c30b9eb160f5f6a18776688dd93009425ba",
+            "working_tree_dirty": false
+          }
+        },
+        {
+          "file": "reports/distributed.pdf",
+          "kind": "femm_distributed_thermal",
+          "pages": 10,
+          "sha256": "8bbd3072b3ba363c31da9e0a575c9f37f0142375b0e8434796a9802174f7abda",
+          "actions_links": [],
+          "source_version": {
+            "repository_commit_sha": "65f900227eef9a8cbb8912e813e8ab8550053a51",
+            "working_tree_dirty": false
+          },
+          "generator_version": {
+            "repository_commit_sha": "c6690c30b9eb160f5f6a18776688dd93009425ba",
+            "working_tree_dirty": false
+          }
+        },
+        {
+          "file": "reports/fault.pdf",
+          "kind": "femm_harmonic_fault",
+          "pages": 7,
+          "sha256": "9e32655bd4c7b20632437f2eed79219389978ebc6d5a236e9377a4dffff2e17a",
+          "actions_links": [],
+          "source_version": {
+            "repository_commit_sha": "65f900227eef9a8cbb8912e813e8ab8550053a51",
+            "working_tree_dirty": false
+          },
+          "generator_version": {
+            "repository_commit_sha": "c6690c30b9eb160f5f6a18776688dd93009425ba",
+            "working_tree_dirty": false
+          }
+        },
+        {
+          "file": "reports/harmonic.pdf",
+          "kind": "femm_harmonic",
+          "pages": 7,
+          "sha256": "59d9cbceb93e2591148aadbf44b3bcada1b1fc3620a6803cf97112f0c4809946",
+          "actions_links": [],
+          "source_version": {
+            "repository_commit_sha": "65f900227eef9a8cbb8912e813e8ab8550053a51",
+            "working_tree_dirty": false
+          },
+          "generator_version": {
+            "repository_commit_sha": "c6690c30b9eb160f5f6a18776688dd93009425ba",
+            "working_tree_dirty": false
+          }
+        },
+        {
+          "file": "reports/network-thermal.pdf",
+          "kind": "femm_shell_network_thermal",
+          "pages": 9,
+          "sha256": "d526e3baa028dc4c156cd39fbd109dfdbec80bffbf72b70ea1258e51b3814f5d",
+          "actions_links": [],
+          "source_version": {
+            "repository_commit_sha": "65f900227eef9a8cbb8912e813e8ab8550053a51",
+            "working_tree_dirty": false
+          },
+          "generator_version": {
+            "repository_commit_sha": "c6690c30b9eb160f5f6a18776688dd93009425ba",
+            "working_tree_dirty": false
+          }
+        },
+        {
+          "file": "reports/network.pdf",
+          "kind": "femm_shell_network",
+          "pages": 8,
+          "sha256": "1c665c826c765c61cc959cfe313f42c6004f04d6cb812373d3a57d646dea05d9",
+          "actions_links": [],
+          "source_version": {
+            "repository_commit_sha": "65f900227eef9a8cbb8912e813e8ab8550053a51",
+            "working_tree_dirty": false
+          },
+          "generator_version": {
+            "repository_commit_sha": "c6690c30b9eb160f5f6a18776688dd93009425ba",
+            "working_tree_dirty": false
+          }
+        },
+        {
+          "file": "reports/return-network-thermal.pdf",
+          "kind": "femm_return_network_thermal",
+          "pages": 8,
+          "sha256": "c550828fc8343af9c0ed9ece6a29902f9b9d1017399cf6585e835f9250b38d34",
+          "actions_links": [],
+          "source_version": {
+            "repository_commit_sha": "65f900227eef9a8cbb8912e813e8ab8550053a51",
+            "working_tree_dirty": false
+          },
+          "generator_version": {
+            "repository_commit_sha": "c6690c30b9eb160f5f6a18776688dd93009425ba",
+            "working_tree_dirty": false
+          }
+        },
+        {
+          "file": "reports/return-network.pdf",
+          "kind": "femm_return_network",
+          "pages": 8,
+          "sha256": "cdfe9f0b58e621c6f1d6e22552a4f94997c939daeeac2b08aeee1b5f4800c431",
+          "actions_links": [],
+          "source_version": {
+            "repository_commit_sha": "65f900227eef9a8cbb8912e813e8ab8550053a51",
+            "working_tree_dirty": false
+          },
+          "generator_version": {
+            "repository_commit_sha": "c6690c30b9eb160f5f6a18776688dd93009425ba",
+            "working_tree_dirty": false
+          }
+        }
+      ],
+      "public_previews": [],
+      "source_selections": [
+        {
+          "schema": "ipb-workflow-artifact-selection-v1",
+          "run_id": 48225410690,
+          "run_attempt": 1,
+          "source_commit_sha": "65f900227eef9a8cbb8912e813e8ab8550053a51",
+          "modes": [
+            "harmonic",
+            "fault",
+            "coupled",
+            "distributed",
+            "network",
+            "return-network",
+            "network-thermal",
+            "return-network-thermal"
+          ],
+          "artifacts": [
+            {
+              "id": 16248176399,
+              "name": "cli-harmonic-1",
+              "digest": "sha256:aabaf297ed231dd6308d3ce2e21906c70869f59834dfd05f065bc4244c465ff7",
+              "created_at": "2026-12-09T04:04:38Z",
+              "run_attempt": 1
+            },
+            {
+              "id": 16248326190,
+              "name": "cli-fault-1",
+              "digest": "sha256:85d1607dac7f6a6464b6730132f4bb6f71b96d51b0ebf96c61c3a5c8c1613c07",
+              "created_at": "2026-12-09T04:05:07Z",
+              "run_attempt": 1
+            },
+            {
+              "id": 16248296609,
+              "name": "cli-coupled-1",
+              "digest": "sha256:72e2404ab9297874b930d85afa102d9df7485ca0a437ad466185332a74d6bc67",
+              "created_at": "2026-12-09T04:06:35Z",
+              "run_attempt": 1
+            },
+            {
+              "id": 16247563680,
+              "name": "cli-distributed-1",
+              "digest": "sha256:cd50ed42ad088681df1b6f6506c975f29b8337f266fd1b9c96768959801f4f23",
+              "created_at": "2026-12-09T04:07:34Z",
+              "run_attempt": 1
+            },
+            {
+              "id": 16247603930,
+              "name": "cli-network-1",
+              "digest": "sha256:dd1c04f707990a9c458d826b0508e1fc1281bc3aea8e36a595d0e954ee14bd97",
+              "created_at": "2026-12-09T04:09:10Z",
+              "run_attempt": 1
+            },
+            {
+              "id": 16248246324,
+              "name": "cli-return-network-1",
+              "digest": "sha256:0e89a7bcdc3fccd9480a6ed19bc8e6c7487fb97496b52d0f6bde86a7ae3f710e",
+              "created_at": "2026-12-09T04:10:21Z",
+              "run_attempt": 1
+            },
+            {
+              "id": 16249380067,
+              "name": "cli-network-thermal-1",
+              "digest": "sha256:1a1d70aad76629caeabb3e7f6a67e5486d249ace74ad3d0b6bd41ff45e626bf2",
+              "created_at": "2026-12-09T04:22:25Z",
+              "run_attempt": 1
+            },
+            {
+              "id": 16249280002,
+              "name": "cli-return-network-thermal-1",
+              "digest": "sha256:42904435ddac78c98de12aee9c906b61a849077ae0d14d91552cd5c3e2200e5c",
+              "created_at": "2026-12-09T04:20:52Z",
+              "run_attempt": 1
+            }
+          ],
+          "created_at": "2026-12-09T04:02:29Z"
+        }
+      ]
+    },
+    {
+      "id": 16267157664,
+      "name": "return-thermal-report-angles-one-attachment-1",
+      "digest": "sha256:d2fa15e369f68a17659c6d1053cf68d1d80cbf9fa8de5df008d2da26834a2301",
+      "workflow_run": {
+        "id": 48269731860,
+        "repository_id": 1471646788,
+        "head_repository_id": 1471646788,
+        "head_branch": "main",
+        "head_sha": "c6690c30b9eb160f5f6a18776688dd93009425ba"
+      },
+      "local_reports": [
+        {
+          "file": "report-work/calculation/report.pdf",
+          "kind": "femm_return_network_thermal",
+          "pages": 12,
+          "sha256": "0571f49f28ab1f1acb2d9c5516f0596f67e23536d3784f200daa9136b6c98509",
+          "actions_links": [],
+          "source_version": {
+            "repository_commit_sha": "65f900227eef9a8cbb8912e813e8ab8550053a51",
+            "working_tree_dirty": null
+          },
+          "generator_version": {
+            "repository_commit_sha": "c6690c30b9eb160f5f6a18776688dd93009425ba",
+            "working_tree_dirty": false
+          }
+        }
+      ],
+      "public_previews": [
+        {
+          "file": "report-work/archive-preview/run-48225410744/attempt-1/angles-one-attachment/report.pdf",
+          "entry_id": "run-48225410744/attempt-1/angles-one-attachment",
+          "kind": "femm_return_network_thermal",
+          "source_run_id": 48225410744,
+          "source_run_attempt": 1,
+          "source_commit_sha": "65f900227eef9a8cbb8912e813e8ab8550053a51",
+          "created_at": "2026-12-09T04:02:29Z",
+          "source_provenance_version": 2,
+          "exact_source_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48225410744/attempts/1",
+          "visible_source_time": true,
+          "pages": 12,
+          "sha256": "48ae75750d361fd50633e98145c0a19eb71c815d1cdb73c47eba0db37fc763bf",
+          "actions_links": [
+            "https://github.com/trashchenkov/ipb-studio/actions/runs/48225410744/attempts/1"
+          ]
+        }
+      ],
+      "source_selections": [
+        {
+          "schema": "ipb-workflow-artifact-selection-v1",
+          "run_id": 48225410744,
+          "run_attempt": 1,
+          "source_commit_sha": "65f900227eef9a8cbb8912e813e8ab8550053a51",
+          "artifacts": [
+            {
+              "id": 16247741982,
+              "name": "return-thermal-inputs-1",
+              "digest": "sha256:5d93bd2ba0d4c25c79aa940d06c0cbfa3b0d72beb59b3a6eb26d132debc78d88",
+              "created_at": "2026-12-09T04:03:30Z",
+              "run_attempt": 1
+            },
+            {
+              "id": 16248506546,
+              "name": "return-thermal-raw-angles-one-attachment-1",
+              "digest": "sha256:161cccb7b3facdd0f768ad9ec7b834f5b7f4f10dd790b8e829c708cebaca0fb6",
+              "created_at": "2026-12-09T04:24:18Z",
+              "run_attempt": 1
+            },
+            {
+              "id": 16248945731,
+              "name": "return-thermal-final-angles-one-attachment-1",
+              "digest": "sha256:32cd01b8d1a6c389512f904d0dec8f1825e57a27aff1cb774e9e60d83a220f79",
+              "created_at": "2026-12-09T04:24:20Z",
+              "run_attempt": 1
+            }
+          ],
+          "created_at": "2026-12-09T04:02:29Z"
+        }
+      ]
+    },
+    {
+      "id": 16266127520,
+      "name": "return-thermal-report-circular-open-middle-1",
+      "digest": "sha256:7817d1920a244b615edb292bcffd50c136605ddf1eb63e7485d15e80d2c8ac00",
+      "workflow_run": {
+        "id": 48269731860,
+        "repository_id": 1471646788,
+        "head_repository_id": 1471646788,
+        "head_branch": "main",
+        "head_sha": "c6690c30b9eb160f5f6a18776688dd93009425ba"
+      },
+      "local_reports": [
+        {
+          "file": "report-work/calculation/report.pdf",
+          "kind": "femm_return_network_thermal",
+          "pages": 11,
+          "sha256": "e6168fa7c8d787cb549cad97e46fd4fd7a0f27c519178c1d265601af9faf7c1e",
+          "actions_links": [],
+          "source_version": {
+            "repository_commit_sha": "65f900227eef9a8cbb8912e813e8ab8550053a51",
+            "working_tree_dirty": null
+          },
+          "generator_version": {
+            "repository_commit_sha": "c6690c30b9eb160f5f6a18776688dd93009425ba",
+            "working_tree_dirty": false
+          }
+        }
+      ],
+      "public_previews": [
+        {
+          "file": "report-work/archive-preview/run-48225410744/attempt-1/circular-open-middle/report.pdf",
+          "entry_id": "run-48225410744/attempt-1/circular-open-middle",
+          "kind": "femm_return_network_thermal",
+          "source_run_id": 48225410744,
+          "source_run_attempt": 1,
+          "source_commit_sha": "65f900227eef9a8cbb8912e813e8ab8550053a51",
+          "created_at": "2026-12-09T04:02:29Z",
+          "source_provenance_version": 2,
+          "exact_source_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48225410744/attempts/1",
+          "visible_source_time": true,
+          "pages": 11,
+          "sha256": "40cc56272a5730e884bd37ae0f84539f40889d66d26e3e4dc43b78f8adde4b3e",
+          "actions_links": [
+            "https://github.com/trashchenkov/ipb-studio/actions/runs/48225410744/attempts/1"
+          ]
+        }
+      ],
+      "source_selections": [
+        {
+          "schema": "ipb-workflow-artifact-selection-v1",
+          "run_id": 48225410744,
+          "run_attempt": 1,
+          "source_commit_sha": "65f900227eef9a8cbb8912e813e8ab8550053a51",
+          "artifacts": [
+            {
+              "id": 16247741982,
+              "name": "return-thermal-inputs-1",
+              "digest": "sha256:5d93bd2ba0d4c25c79aa940d06c0cbfa3b0d72beb59b3a6eb26d132debc78d88",
+              "created_at": "2026-12-09T04:03:30Z",
+              "run_attempt": 1
+            },
+            {
+              "id": 16247239144,
+              "name": "return-thermal-raw-circular-open-middle-1",
+              "digest": "sha256:4af2692680fea2b0c867676c15b375cbbdbcb3fe47f815c34361223463b5c4b4",
+              "created_at": "2026-12-09T04:20:25Z",
+              "run_attempt": 1
+            },
+            {
+              "id": 16248760518,
+              "name": "return-thermal-final-circular-open-middle-1",
+              "digest": "sha256:845755da0c23007f26961a42993138b64f4c898d1dc6077c4870e73e9ca33988",
+              "created_at": "2026-12-09T04:20:27Z",
+              "run_attempt": 1
+            }
+          ],
+          "created_at": "2026-12-09T04:02:29Z"
+        }
+      ]
+    },
+    {
+      "id": 16265954025,
+      "name": "network-thermal-report-angles-triangle-mixed-1",
+      "digest": "sha256:54a8c6d5985e224a8b8f669161993a845b7df09be1fd15d7219a07d4a4159e19",
+      "workflow_run": {
+        "id": 48269732007,
+        "repository_id": 1471646788,
+        "head_repository_id": 1471646788,
+        "head_branch": "main",
+        "head_sha": "c6690c30b9eb160f5f6a18776688dd93009425ba"
+      },
+      "local_reports": [
+        {
+          "file": "report-work/calculation/report.pdf",
+          "kind": "femm_shell_network_thermal",
+          "pages": 9,
+          "sha256": "4b073ebeba6eff97c30c2594b7f2f078ce9778f15c4fe2ef889b6b9fe7c2a546",
+          "actions_links": [],
+          "source_version": {
+            "repository_commit_sha": "65f900227eef9a8cbb8912e813e8ab8550053a51",
+            "working_tree_dirty": null
+          },
+          "generator_version": {
+            "repository_commit_sha": "c6690c30b9eb160f5f6a18776688dd93009425ba",
+            "working_tree_dirty": false
+          }
+        }
+      ],
+      "public_previews": [
+        {
+          "file": "report-work/archive-preview/run-48225410664/attempt-1/angles-triangle-mixed/report.pdf",
+          "entry_id": "run-48225410664/attempt-1/angles-triangle-mixed",
+          "kind": "femm_shell_network_thermal",
+          "source_run_id": 48225410664,
+          "source_run_attempt": 1,
+          "source_commit_sha": "65f900227eef9a8cbb8912e813e8ab8550053a51",
+          "created_at": "2026-12-09T04:02:29Z",
+          "source_provenance_version": 2,
+          "exact_source_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48225410664/attempts/1",
+          "visible_source_time": true,
+          "pages": 9,
+          "sha256": "1b5ef96dac2dc9da552e5b2301ba28378eddf43afffd393a04cf79b1a63cf970",
+          "actions_links": [
+            "https://github.com/trashchenkov/ipb-studio/actions/runs/48225410664/attempts/1"
+          ]
+        }
+      ],
+      "source_selections": [
+        {
+          "schema": "ipb-workflow-artifact-selection-v1",
+          "run_id": 48225410664,
+          "run_attempt": 1,
+          "source_commit_sha": "65f900227eef9a8cbb8912e813e8ab8550053a51",
+          "artifacts": [
+            {
+              "id": 16248300241,
+              "name": "network-thermal-inputs-1",
+              "digest": "sha256:35b90ffa89654203b9ea7d984193a3d9573826fbe742c9b43b9824852b25f83b",
+              "created_at": "2026-12-09T04:03:36Z",
+              "run_attempt": 1
+            },
+            {
+              "id": 16248456162,
+              "name": "network-thermal-raw-angles-triangle-mixed-1",
+              "digest": "sha256:931e13dec4068da85efef8a0b8f22d54d5d3a6507fb6563deca35510caf2f98d",
+              "created_at": "2026-12-09T04:18:28Z",
+              "run_attempt": 1
+            },
+            {
+              "id": 16248431207,
+              "name": "network-thermal-final-angles-triangle-mixed-1",
+              "digest": "sha256:cc2e0bbcd6b332ba32fb12a39c022989cdbbf240267f94653e93697b9ea3b742",
+              "created_at": "2026-12-09T04:18:31Z",
+              "run_attempt": 1
+            }
+          ],
+          "created_at": "2026-12-09T04:02:29Z"
+        }
+      ]
+    },
+    {
+      "id": 16266127792,
+      "name": "network-thermal-report-circular-custom-1",
+      "digest": "sha256:be642597cae0caa875f0c5705ac2172f5d582ca61b6101365ec4395270fa3772",
+      "workflow_run": {
+        "id": 48269732007,
+        "repository_id": 1471646788,
+        "head_repository_id": 1471646788,
+        "head_branch": "main",
+        "head_sha": "c6690c30b9eb160f5f6a18776688dd93009425ba"
+      },
+      "local_reports": [
+        {
+          "file": "report-work/calculation/report.pdf",
+          "kind": "femm_shell_network_thermal",
+          "pages": 9,
+          "sha256": "68cea0ab9afcd73ea84f92bc25fff430dcfef883f45b383f24623b4532a14a47",
+          "actions_links": [],
+          "source_version": {
+            "repository_commit_sha": "65f900227eef9a8cbb8912e813e8ab8550053a51",
+            "working_tree_dirty": null
+          },
+          "generator_version": {
+            "repository_commit_sha": "c6690c30b9eb160f5f6a18776688dd93009425ba",
+            "working_tree_dirty": false
+          }
+        }
+      ],
+      "public_previews": [
+        {
+          "file": "report-work/archive-preview/run-48225410664/attempt-1/circular-custom/report.pdf",
+          "entry_id": "run-48225410664/attempt-1/circular-custom",
+          "kind": "femm_shell_network_thermal",
+          "source_run_id": 48225410664,
+          "source_run_attempt": 1,
+          "source_commit_sha": "65f900227eef9a8cbb8912e813e8ab8550053a51",
+          "created_at": "2026-12-09T04:02:29Z",
+          "source_provenance_version": 2,
+          "exact_source_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48225410664/attempts/1",
+          "visible_source_time": true,
+          "pages": 9,
+          "sha256": "f7ed007754c4771f39b541fe12c3bc5e45b7a34b3c1896552ca9d0fcbb284d60",
+          "actions_links": [
+            "https://github.com/trashchenkov/ipb-studio/actions/runs/48225410664/attempts/1"
+          ]
+        }
+      ],
+      "source_selections": [
+        {
+          "schema": "ipb-workflow-artifact-selection-v1",
+          "run_id": 48225410664,
+          "run_attempt": 1,
+          "source_commit_sha": "65f900227eef9a8cbb8912e813e8ab8550053a51",
+          "artifacts": [
+            {
+              "id": 16248300241,
+              "name": "network-thermal-inputs-1",
+              "digest": "sha256:35b90ffa89654203b9ea7d984193a3d9573826fbe742c9b43b9824852b25f83b",
+              "created_at": "2026-12-09T04:03:36Z",
+              "run_attempt": 1
+            },
+            {
+              "id": 16246969348,
+              "name": "network-thermal-raw-circular-custom-1",
+              "digest": "sha256:b30b9489002c34085c8627c3764ac6ad4f5b09383b0557f93d5f326cd1e377ad",
+              "created_at": "2026-12-09T04:15:05Z",
+              "run_attempt": 1
+            },
+            {
+              "id": 16247223830,
+              "name": "network-thermal-final-circular-custom-1",
+              "digest": "sha256:f1fbf37ddd6f13df47998963d49a9182ec396faf199f377577b7209e7951f720",
+              "created_at": "2026-12-09T04:15:07Z",
+              "run_attempt": 1
+            }
+          ],
+          "created_at": "2026-12-09T04:02:29Z"
+        }
+      ]
+    }
+  ],
+  "local_pdf_count": 12,
+  "local_pdf_pages": 108,
+  "public_preview_count": 4,
+  "public_preview_pages": 41
+}

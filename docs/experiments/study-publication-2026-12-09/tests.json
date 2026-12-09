@@ -1,0 +1,27 @@
+{
+  "code_commit": "8ddf8feddfd78b1671e4aec9d0c14f6904306fb9",
+  "models_run_id": 48277359844,
+  "models_job_id": 148210516504,
+  "conclusion": "success",
+  "CI": {
+    "python_discovered": 346,
+    "python_skipped": 96,
+    "python_executed": 250,
+    "node_executed": 126,
+    "node_skipped": 0,
+    "failures": 0
+  },
+  "local": {
+    "python_discovered": 346,
+    "python_skipped": 45,
+    "python_executed": 301,
+    "python_seconds": 57.128,
+    "node_executed": 126,
+    "node_failures": 0
+  },
+  "local_commands": [
+    "python -m unittest discover -s tests -p 'test_*.py'",
+    "node --test tests/*.test.js"
+  ],
+  "scope": "Skipped tests are reported separately. PDF-specific dependencies and tests also run in the dedicated Pages/local-report workflows."
+}

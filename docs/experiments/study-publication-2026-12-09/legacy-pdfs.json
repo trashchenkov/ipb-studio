@@ -1,0 +1,30 @@
+[
+  {
+    "id": "run-48257782604/attempt-1/user",
+    "kind": "femm_shell_network_thermal",
+    "pages": 9,
+    "sha256": "91869d1f4b875e287dfee30ac3aa5a9d3adb8ee21378acfc66fcea3fc4354600",
+    "legacy_provenance": true,
+    "actual_source_links": [
+      "https://github.com/trashchenkov/ipb-studio/actions/runs/48257782604"
+    ],
+    "unchanged_since": "c6690c30b9eb160f5f6a18776688dd93009425ba",
+    "archive_fields_and_hashes_valid": true,
+    "pdf_provenance_valid": true,
+    "scope": "committed compact archive and PDF; no full raw solver replay"
+  },
+  {
+    "id": "run-48217775495/user",
+    "kind": "femm_return_network_thermal",
+    "pages": 8,
+    "sha256": "d4c6f070f58e095014218fa8e22a43a97f51afba3337a71be403d2d1cacf16a5",
+    "legacy_provenance": true,
+    "actual_source_links": [
+      "https://github.com/trashchenkov/ipb-studio/actions/runs/48217775495"
+    ],
+    "unchanged_since": "c6690c30b9eb160f5f6a18776688dd93009425ba",
+    "archive_fields_and_hashes_valid": true,
+    "pdf_provenance_valid": true,
+    "scope": "committed compact archive and PDF; no full raw solver replay"
+  }
+]

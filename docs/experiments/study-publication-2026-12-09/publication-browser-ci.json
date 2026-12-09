@@ -1,0 +1,250 @@
+{
+  "commit": "8ddf8feddfd78b1671e4aec9d0c14f6904306fb9",
+  "distributed": {
+    "run": 48277359803,
+    "job": 148210517334,
+    "conclusion": "success",
+    "source_run": 48269732434,
+    "source_attempt": 1,
+    "source_cases": 5,
+    "archive_entries_seen_in_browser": 16,
+    "new_archive_commits": [],
+    "artifact": {
+      "id": 16270411566,
+      "name": "publication-distributed-thermal-48277359803-1",
+      "size_in_bytes": 452782,
+      "url": "https://api.github.com/repos/trashchenkov/ipb-studio/actions/artifacts/16270411566",
+      "archive_download_url": "https://api.github.com/repos/trashchenkov/ipb-studio/actions/artifacts/16270411566/zip",
+      "expired": false,
+      "created_at": "2026-12-09T10:06:09Z",
+      "expires_at": "2027-01-08T10:06:07Z",
+      "updated_at": "2026-12-09T10:06:09Z",
+      "digest": "sha256:128d8caca72009b648613171ffa61a8db37834bfe36d1abb99df8ff324a77c44",
+      "workflow_run": {
+        "id": 48277359803,
+        "repository_id": 1471646788,
+        "head_repository_id": 1471646788,
+        "head_branch": "main",
+        "head_sha": "8ddf8feddfd78b1671e4aec9d0c14f6904306fb9"
+      }
+    }
+  },
+  "browser": {
+    "run": 48277359656,
+    "jobs": [
+      {
+        "id": 148210517783,
+        "name": "browser (lengths, tests/browser-shell-length.cjs browser/lengths)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 148210518174,
+        "name": "browser (coupled-thermal, tests/browser-coupled-thermal-field.cjs browser/coupled-thermal)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 148210518223,
+        "name": "browser (distributed-thermal, tests/browser-distributed-thermal.cjs browser/distributed-thermal)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 148210518238,
+        "name": "browser (import-row, tests/browser-femm-smoke.cjs results/run-47110565550.json browser/import-row)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 148210518296,
+        "name": "browser (study-attempts, tests/browser-study-attempts.cjs browser/study-attempts)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 148210518306,
+        "name": "browser (forces, tests/browser-force-study.cjs browser/forces)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 148210518313,
+        "name": "browser (intermediate, tests/browser-shell-intermediate.cjs browser/intermediate)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 148210518322,
+        "name": "browser (end-links, tests/browser-shell-connection.cjs browser/end-links)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 148210518329,
+        "name": "browser (unequal, tests/browser-shell-unequal.cjs browser/unequal)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 148210518370,
+        "name": "browser (import-triangle, tests/browser-femm-smoke.cjs results/run-47110565527.json browser/impor...",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 148210518372,
+        "name": "browser (geometry, tests/browser-view3d.cjs browser/geometry)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 148210518389,
+        "name": "browser (networks, tests/browser-network-results.cjs . browser/networks)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 148210518396,
+        "name": "browser (metallic-return, tests/browser-metallic-return.cjs browser/metallic-return)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 148210518405,
+        "name": "browser (thermal-comparison, tests/browser-thermal-comparison.cjs browser/thermal-comparison)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 148210518413,
+        "name": "browser (thermal-field, tests/browser-thermal-field.cjs browser/thermal-field)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 148210518416,
+        "name": "browser (field-sensitivity, tests/browser-external-field.cjs 47125725228 browser/field-sensitivity)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 148210518464,
+        "name": "browser (fault-export, tests/browser-fault-export.cjs)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 148210518514,
+        "name": "browser (field-geometry, tests/browser-external-field.cjs 47112762777 browser/field-geometry)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 148210518537,
+        "name": "browser (restore-calculations, tests/browser-restore-calculations.cjs browser/restore-calculations)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 148210518558,
+        "name": "browser (segmented-return, tests/browser-segmented-return.cjs browser/segmented-return)",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "synthetic_attempt_fixture_artifact": {
+      "id": 16269099493,
+      "name": "regression-study-attempts-1",
+      "size_in_bytes": 15440710,
+      "url": "https://api.github.com/repos/trashchenkov/ipb-studio/actions/artifacts/16269099493",
+      "archive_download_url": "https://api.github.com/repos/trashchenkov/ipb-studio/actions/artifacts/16269099493/zip",
+      "expired": false,
+      "created_at": "2026-12-09T10:06:31Z",
+      "expires_at": "2027-03-09T10:04:43Z",
+      "updated_at": "2026-12-09T10:06:31Z",
+      "digest": "sha256:2177096e864676b2a1301ce548056e989e09c6aa76d0514ef45411598d9f2440",
+      "workflow_run": {
+        "id": 48277359656,
+        "repository_id": 1471646788,
+        "head_repository_id": 1471646788,
+        "head_branch": "main",
+        "head_sha": "8ddf8feddfd78b1671e4aec9d0c14f6904306fb9"
+      }
+    }
+  },
+  "publishers": [
+    {
+      "id": 48277359791,
+      "name": "Publish IPB shell length study",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 48277359821,
+      "name": "Publish IPB shell connection study",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 48277359894,
+      "name": "Publish IPB thermal comparison",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 48277359738,
+      "name": "Publish IPB field studies",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 48277359702,
+      "name": "Publish IPB unequal shell study",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 48277359863,
+      "name": "Publish IPB intermediate shell study",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 48277359843,
+      "name": "Publish IPB metallic return study",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 48277359803,
+      "name": "Publish IPB user-defined thermal fields",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 48277359751,
+      "name": "Publish IPB force study",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 48277359856,
+      "name": "Publish IPB segmented return study",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 48277360046,
+      "name": "Publish IPB thermal field study",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 48277359768,
+      "name": "Publish IPB coupled thermal field study",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ]
+}

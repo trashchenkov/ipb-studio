@@ -1,0 +1,58 @@
+[
+  {
+    "route": "shell-connection",
+    "initial_publisher": 48269732075,
+    "repeat_publisher": 48270458313,
+    "identical_artifact_selection": true,
+    "no_archive_commit_on_repeat": true
+  },
+  {
+    "route": "shell-length",
+    "initial_publisher": 48269731157,
+    "repeat_publisher": 48270458504,
+    "identical_artifact_selection": true,
+    "no_archive_commit_on_repeat": true
+  },
+  {
+    "route": "shell-unequal",
+    "initial_publisher": 48269731973,
+    "repeat_publisher": 48270458362,
+    "identical_artifact_selection": true,
+    "no_archive_commit_on_repeat": true
+  },
+  {
+    "route": "segmented-return",
+    "initial_publisher": 48269732228,
+    "repeat_publisher": 48270458588,
+    "identical_artifact_selection": true,
+    "no_archive_commit_on_repeat": true
+  },
+  {
+    "route": "force",
+    "initial_publisher": 48269732004,
+    "repeat_publisher": 48270458650,
+    "identical_artifact_selection": true,
+    "no_archive_commit_on_repeat": true
+  },
+  {
+    "route": "field",
+    "initial_publisher": 48269732151,
+    "repeat_publisher": 48270458417,
+    "identical_artifact_selection": true,
+    "no_archive_commit_on_repeat": true
+  },
+  {
+    "route": "thermal-field",
+    "initial_publisher": 48269732021,
+    "repeat_publisher": 48270458534,
+    "identical_artifact_selection": true,
+    "no_archive_commit_on_repeat": true
+  },
+  {
+    "route": "coupled-thermal-field",
+    "initial_publisher": 48269731930,
+    "repeat_publisher": 48270458373,
+    "identical_artifact_selection": true,
+    "no_archive_commit_on_repeat": true
+  }
+]

@@ -1,0 +1,564 @@
+{
+  "schema": "ipb-final-pdf-publication-evidence-v1",
+  "repository": "trashchenkov/ipb-studio",
+  "code_commit_sha": "8ddf8feddfd78b1671e4aec9d0c14f6904306fb9",
+  "scope": "Downloaded final Pages/preview ZIPs and fresh FEMM source ZIP; inspected saved PDF/JSON/image bytes and API metadata; no extra solver runs or renderers invoked.",
+  "pages_run": {
+    "id": 48278260919,
+    "name": "Publish IPB Studio to GitHub Pages",
+    "run_attempt": 1,
+    "head_sha": "ef69a72115b898854fafe6e41db20c58f962d732",
+    "event": "workflow_run",
+    "path": ".github/workflows/pages.yml",
+    "status": "completed",
+    "conclusion": "success",
+    "created_at": "2026-12-09T10:09:52Z",
+    "updated_at": "2026-12-09T10:12:28Z",
+    "job_id": 148213663329
+  },
+  "output_artifacts": [
+    {
+      "id": 16270332384,
+      "name": "github-pages",
+      "digest": "sha256:3f28ccebc2798af8cc1528518fd9578500632860dd8164fec840a865bf1ffdce",
+      "size_in_bytes": 142102876,
+      "created_at": "2026-12-09T10:11:52Z",
+      "expires_at": "2026-12-10T10:11:47Z",
+      "zip_sha256_verified": true
+    },
+    {
+      "id": 16269049302,
+      "name": "ipb-pdf-report-previews",
+      "digest": "sha256:db53426ab449524eade337c18eac5fdf9ca30179d2265ba086600cf56d1054aa",
+      "size_in_bytes": 5514092,
+      "created_at": "2026-12-09T10:11:46Z",
+      "expires_at": "2027-01-08T10:11:42Z",
+      "zip_sha256_verified": true
+    }
+  ],
+  "report_manifest": {
+    "path": "reports/index.json",
+    "sha256": "3b6679199ff49c2631187e5dd0a44761121705aab5d2271807090fc84a72d8d9",
+    "generator_sha": "ef69a72115b898854fafe6e41db20c58f962d732",
+    "identical_in_preview_and_site_artifacts": true
+  },
+  "counts": {
+    "generated_pdf": 55,
+    "generated_pages": 467,
+    "stored_pdf": 2,
+    "stored_pages": 17,
+    "all_site_pdf": 57,
+    "all_site_pages": 484,
+    "by_kind": {
+      "femm": {
+        "pdf": 19,
+        "pages": 147
+      },
+      "distributed": {
+        "pdf": 16,
+        "pages": 148
+      },
+      "network": {
+        "pdf": 20,
+        "pages": 172
+      }
+    }
+  },
+  "checks": {
+    "all_generated_source_and_pdf_hashes_match_manifest": true,
+    "all_generated_page_counts_match_CI_log": true,
+    "all_v2_actions_links_are_exact_attempt_urls": true,
+    "all_v2_visible_creation_times_match_API": true,
+    "five_distributed_payload_hash_manifests_verified": true,
+    "five_distributed_canonical_request_result_source_hashes_verified": true,
+    "two_stored_pdf_hashes_unchanged": true
+  },
+  "source_runs": [
+    {
+      "id": 48277874069,
+      "name": "Calculate IPB using FEMM (Windows)",
+      "run_attempt": 1,
+      "head_sha": "8ddf8feddfd78b1671e4aec9d0c14f6904306fb9",
+      "path": ".github/workflows/femm.yml",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-09T10:07:35Z",
+      "updated_at": "2026-12-09T10:09:07Z"
+    },
+    {
+      "id": 48269732434,
+      "name": "IPB user-defined distributed thermal field",
+      "run_attempt": 1,
+      "head_sha": "c6690c30b9eb160f5f6a18776688dd93009425ba",
+      "head_branch": "main",
+      "path": ".github/workflows/distributed-thermal.yml",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-09T09:20:32Z",
+      "updated_at": "2026-12-09T09:29:09Z"
+    }
+  ],
+  "fresh_femm_source_artifact": {
+    "id": 16270386980,
+    "name": "ipb-femm-result-16-1",
+    "digest": "sha256:49ae4f40bc77c1e2af29e06880c1dc54700a5b39991a5da974fe7face89c9f3d",
+    "size_in_bytes": 297741,
+    "created_at": "2026-12-09T10:09:03Z",
+    "expires_at": "2026-12-23T10:09:02Z",
+    "zip_sha256_verified": true,
+    "ipb_result_json_sha256": "ed079a3f23b75879399b761d892dba3c5d64b2f7466bf4f2d7ecfead734d906f",
+    "published_scientific_payload_equals_artifact": true
+  },
+  "v2_pdf": [
+    {
+      "path": "femm/run-48277874069.pdf",
+      "kind": "femm",
+      "pages": 7,
+      "source_run_id": 48277874069,
+      "source_run_attempt": 1,
+      "created_at": "2026-12-09T10:07:35Z",
+      "exact_source_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48277874069/attempts/1",
+      "actions_link_count": 2,
+      "visible_source_time": true,
+      "source_sha256": "80f992edb283874a6aa5693ad54d9662c5e1107caddac2b1e5237ed2e3794d92",
+      "pdf_sha256": "93cd7fc149397c70b734e5682332c51605333a41098afceff7412ea2474f723b"
+    },
+    {
+      "path": "thermal/run-48269732434/attempt-1/circular-custom.pdf",
+      "kind": "distributed",
+      "pages": 9,
+      "source_run_id": 48269732434,
+      "source_run_attempt": 1,
+      "created_at": "2026-12-09T09:20:32Z",
+      "exact_source_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48269732434/attempts/1",
+      "actions_link_count": 2,
+      "visible_source_time": true,
+      "source_sha256": "16271da27a544046a77d36051eff33d6e075585ce6fd2eaf8c41d23a16363804",
+      "pdf_sha256": "52dfa8e1785a5ebe9cfd4e48869ec47da5c0ff8561af73c67a48d78cfa9950ba"
+    },
+    {
+      "path": "thermal/run-48269732434/attempt-1/circular-indoor.pdf",
+      "kind": "distributed",
+      "pages": 9,
+      "source_run_id": 48269732434,
+      "source_run_attempt": 1,
+      "created_at": "2026-12-09T09:20:32Z",
+      "exact_source_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48269732434/attempts/1",
+      "actions_link_count": 2,
+      "visible_source_time": true,
+      "source_sha256": "9c0e7f748f12cb8ab5c7a0cc035bdaa05430bfdd883971bb016e69d7dd5b731b",
+      "pdf_sha256": "b82f3dc4e6cd11a6ce2efe80fc5ab161d2b8d007a32e738a56d35a6671c60ac2"
+    },
+    {
+      "path": "thermal/run-48269732434/attempt-1/circular-mixed.pdf",
+      "kind": "distributed",
+      "pages": 10,
+      "source_run_id": 48269732434,
+      "source_run_attempt": 1,
+      "created_at": "2026-12-09T09:20:32Z",
+      "exact_source_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48269732434/attempts/1",
+      "actions_link_count": 2,
+      "visible_source_time": true,
+      "source_sha256": "46e83b070714df46815c52c3ddec769a46b6f624b4696c311da7afb13fc1d61f",
+      "pdf_sha256": "400dd8d5393474593d9e3aaf29f5ac16ee2a5ee113e0e1c5b043e756665b9980"
+    },
+    {
+      "path": "thermal/run-48269732434/attempt-1/four-angles-mixed.pdf",
+      "kind": "distributed",
+      "pages": 10,
+      "source_run_id": 48269732434,
+      "source_run_attempt": 1,
+      "created_at": "2026-12-09T09:20:32Z",
+      "exact_source_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48269732434/attempts/1",
+      "actions_link_count": 2,
+      "visible_source_time": true,
+      "source_sha256": "cc31e09319669bce75e58987bb0f756594acfc39cf7ea0ba96bfe5a8bf14543b",
+      "pdf_sha256": "a786dfca17ba9616a56b2e01833fb66fc1f2f621298f0c10e7a6b09efe7d6d44"
+    },
+    {
+      "path": "thermal/run-48269732434/attempt-1/four-angles-triangle.pdf",
+      "kind": "distributed",
+      "pages": 9,
+      "source_run_id": 48269732434,
+      "source_run_attempt": 1,
+      "created_at": "2026-12-09T09:20:32Z",
+      "exact_source_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48269732434/attempts/1",
+      "actions_link_count": 2,
+      "visible_source_time": true,
+      "source_sha256": "38648f4e1b9ed80577b855e566f72d57c7f899027a7b3f1e9229afbcf9c6bded",
+      "pdf_sha256": "a485506a06ae4cc20518b369cde35b059752886f518a84cacecec00dfa60e483"
+    }
+  ],
+  "stored_pdf": [
+    {
+      "path": "studies/shell-network-thermal/run-48217775495/user/report.pdf",
+      "pages": 8,
+      "sha256": "d4c6f070f58e095014218fa8e22a43a97f51afba3337a71be403d2d1cacf16a5",
+      "historical_bytes_unchanged": true
+    },
+    {
+      "path": "studies/shell-network-thermal/run-48257782604/attempt-1/user/report.pdf",
+      "pages": 9,
+      "sha256": "91869d1f4b875e287dfee30ac3aa5a9d3adb8ee21378acfc66fcea3fc4354600",
+      "historical_bytes_unchanged": true
+    }
+  ],
+  "ci_tests": {
+    "report_pdf": 6,
+    "pdf_determinism": 3,
+    "publication_acceptance": 14,
+    "all_passed": true
+  },
+  "previews": {
+    "png_pages": 68,
+    "classes": [
+      "femm-angles",
+      "femm-circular",
+      "femm-coupled",
+      "femm-fault",
+      "network-return",
+      "network-shell",
+      "thermal-angles",
+      "thermal-circular"
+    ]
+  },
+  "automatic_local_reports": {
+    "scope": "GitHub Actions API, CI stdout and successful validation guards; output ZIP was not downloaded again",
+    "run": {
+      "id": 48277359773,
+      "run_attempt": 1,
+      "head_sha": "8ddf8feddfd78b1671e4aec9d0c14f6904306fb9",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-09T10:04:42Z",
+      "updated_at": "2026-12-09T10:07:11Z"
+    },
+    "job_id": 148210517068,
+    "source_smoke": {
+      "run_id": 48225410690,
+      "run_attempt": 1,
+      "source_commit_sha": "65f900227eef9a8cbb8912e813e8ab8550053a51"
+    },
+    "artifact": {
+      "id": 16269568439,
+      "name": "local-technical-reports-1",
+      "digest": "sha256:c9a46590a1592cac5a6d656d9cb7a68fbcd60530c637f80ce1980f04156f8a6f",
+      "size_in_bytes": 11378096
+    },
+    "report_count": 8,
+    "pages": 67,
+    "reports": [
+      {
+        "kind": "femm_harmonic",
+        "pages": 7
+      },
+      {
+        "kind": "femm_harmonic_fault",
+        "pages": 7
+      },
+      {
+        "kind": "femm_lumped_thermal",
+        "pages": 10
+      },
+      {
+        "kind": "femm_distributed_thermal",
+        "pages": 10
+      },
+      {
+        "kind": "femm_shell_network",
+        "pages": 8
+      },
+      {
+        "kind": "femm_return_network",
+        "pages": 8
+      },
+      {
+        "kind": "femm_shell_network_thermal",
+        "pages": 9
+      },
+      {
+        "kind": "femm_return_network_thermal",
+        "pages": 8
+      }
+    ],
+    "clean_generator_guard": "passed",
+    "local_report_unit_tests": 4
+  },
+  "generated_pdf": [
+    {
+      "path": "femm/run-48277874069.pdf",
+      "pages": 7,
+      "sha256": "93cd7fc149397c70b734e5682332c51605333a41098afceff7412ea2474f723b"
+    },
+    {
+      "path": "femm/run-48226157436.pdf",
+      "pages": 7,
+      "sha256": "e5ea78b3d6d0efcd54d73e07fe34c342fbd2f31f48a8a492dbcc4ed9ba1339c8"
+    },
+    {
+      "path": "femm/run-48226157393.pdf",
+      "pages": 8,
+      "sha256": "4bcc51b19adeac2986d44a8fa44f6629de690e064e8b4388fc69111f73adf4e0"
+    },
+    {
+      "path": "femm/run-47110565550.pdf",
+      "pages": 7,
+      "sha256": "7b4f91d7739af23159f2fd4010c4e10be750b71b97039cb08761df28da438a1b"
+    },
+    {
+      "path": "femm/run-47110565527.pdf",
+      "pages": 8,
+      "sha256": "3014cff96499be1e7ce082a333637c9efd9c31697ef6ae5dd00fe42c86e73e94"
+    },
+    {
+      "path": "femm/run-46935699434.pdf",
+      "pages": 7,
+      "sha256": "bf63f3553947647a14a5ed8137c07859e338da2c7bcde4728a98f03d7d5f12b4"
+    },
+    {
+      "path": "femm/run-46932875190.pdf",
+      "pages": 10,
+      "sha256": "d3e21d50f263ef97aa44f65decd533a40960803f0c28c2864111ca00662c10e8"
+    },
+    {
+      "path": "femm/run-46922558045.pdf",
+      "pages": 10,
+      "sha256": "e3210b510d6d27610aaec2baf82f0a7b4c932729c8c1d26f649c7381dbb89139"
+    },
+    {
+      "path": "femm/run-46917854598.pdf",
+      "pages": 10,
+      "sha256": "9b686060be87623f89162127c805471baec728cefca39b4257413fe7ea3d05ad"
+    },
+    {
+      "path": "femm/run-46893678134.pdf",
+      "pages": 10,
+      "sha256": "615616426d70fcc79b7f117efe8a756ad36f356c18b9ffd04502489343ca9cb6"
+    },
+    {
+      "path": "femm/run-46892526398.pdf",
+      "pages": 7,
+      "sha256": "5062e0f693f01d458687b1df0c11f730cef4cbb3a6a03dc304831ee776ab47e4"
+    },
+    {
+      "path": "femm/run-45660685776.pdf",
+      "pages": 7,
+      "sha256": "3ec904db3cf2e7ee34781be314e7e0e61489312487a98a83bef86ae37b52e0e8"
+    },
+    {
+      "path": "femm/run-45641343638.pdf",
+      "pages": 7,
+      "sha256": "ef027c2e9ad55697ed5760ba116d1f31a8bd123db20ab7b63e374000e5fa22c2"
+    },
+    {
+      "path": "femm/run-45631607104.pdf",
+      "pages": 7,
+      "sha256": "a3f57deacb2bfd3d41e6ff6977ba68d9b3681baa561e58c94fbd4d229be03814"
+    },
+    {
+      "path": "femm/run-45609880997.pdf",
+      "pages": 7,
+      "sha256": "6e3c786663a73898b331ec3731dfdf6a5d213a62942b4e18d993e7c3e939a738"
+    },
+    {
+      "path": "femm/run-45607323529.pdf",
+      "pages": 7,
+      "sha256": "4504db90afa2a626f23429e7cadf1a493015c58aad0c54b693e54a5196dd9288"
+    },
+    {
+      "path": "femm/run-45605460943.pdf",
+      "pages": 7,
+      "sha256": "5fe696fe83303456913e0dfaa74b8de381b6b90bc6558e850717b3a245a98366"
+    },
+    {
+      "path": "femm/run-45602907854.pdf",
+      "pages": 7,
+      "sha256": "c2d08bebba248c9cc180e6fc2e34a6c659c0f1512b66416658953718a6d22bf1"
+    },
+    {
+      "path": "femm/run-45601266752.pdf",
+      "pages": 7,
+      "sha256": "450289cf7e25c4a3bbb180a46710be5dba9f53d874fa7763a2ae7b1db3381433"
+    },
+    {
+      "path": "thermal/run-48269732434/attempt-1/circular-custom.pdf",
+      "pages": 9,
+      "sha256": "52dfa8e1785a5ebe9cfd4e48869ec47da5c0ff8561af73c67a48d78cfa9950ba"
+    },
+    {
+      "path": "thermal/run-48269732434/attempt-1/circular-indoor.pdf",
+      "pages": 9,
+      "sha256": "b82f3dc4e6cd11a6ce2efe80fc5ab161d2b8d007a32e738a56d35a6671c60ac2"
+    },
+    {
+      "path": "thermal/run-48269732434/attempt-1/circular-mixed.pdf",
+      "pages": 10,
+      "sha256": "400dd8d5393474593d9e3aaf29f5ac16ee2a5ee113e0e1c5b043e756665b9980"
+    },
+    {
+      "path": "thermal/run-48269732434/attempt-1/four-angles-mixed.pdf",
+      "pages": 10,
+      "sha256": "a786dfca17ba9616a56b2e01833fb66fc1f2f621298f0c10e7a6b09efe7d6d44"
+    },
+    {
+      "path": "thermal/run-48269732434/attempt-1/four-angles-triangle.pdf",
+      "pages": 9,
+      "sha256": "a485506a06ae4cc20518b369cde35b059752886f518a84cacecec00dfa60e483"
+    },
+    {
+      "path": "thermal/run-48095778289/circular-custom.pdf",
+      "pages": 9,
+      "sha256": "256318c5f7e1c8c8efb1ec151a30f1affe47feca09b64d01c40469f8a9127cf4"
+    },
+    {
+      "path": "thermal/run-48095778289/circular-indoor.pdf",
+      "pages": 9,
+      "sha256": "ebcfe66efb28131a470e5c48594574a4254728d4db5b0ed439f041fea0938dfe"
+    },
+    {
+      "path": "thermal/run-48095778289/circular-mixed.pdf",
+      "pages": 10,
+      "sha256": "b4e1db8b114848e3ee7d5f68ab537bdabc138ca87036429306edfaf16396f43e"
+    },
+    {
+      "path": "thermal/run-48095778289/four-angles-mixed.pdf",
+      "pages": 10,
+      "sha256": "b71ce59a553e02134c0b6426882e570ea339389348b2a04d19b4d8a6dd4ea5d7"
+    },
+    {
+      "path": "thermal/run-48095778289/four-angles-triangle.pdf",
+      "pages": 9,
+      "sha256": "88f9123047d4f44621e3bda8c1c2aafb3c5d3835e5c9fa920d8d90794677c1f7"
+    },
+    {
+      "path": "thermal/run-48094517140/circular-custom.pdf",
+      "pages": 9,
+      "sha256": "d77fb54be859800b957b4ea4e48e6dec3e71bf988f77f52470aaad0a06f16a16"
+    },
+    {
+      "path": "thermal/run-48094517140/circular-indoor.pdf",
+      "pages": 9,
+      "sha256": "5e19e1e9a5139b5b92071335a89a5e32d0bb3c41436b8c309cdd89e701b20a9a"
+    },
+    {
+      "path": "thermal/run-48094517140/four-angles-triangle.pdf",
+      "pages": 9,
+      "sha256": "84393bccff0b51c8366a999b20c1eb268fd74202f2aadae5088d00107d3cd10d"
+    },
+    {
+      "path": "thermal/run-47518746235/circular-custom.pdf",
+      "pages": 9,
+      "sha256": "4c883f30b772e7ce61d2ddf210bbbfa0a4fe226dd82d0171817594f0879bf931"
+    },
+    {
+      "path": "thermal/run-47518746235/circular-indoor.pdf",
+      "pages": 9,
+      "sha256": "4843d16c8541749798032883b34d3a79aa0880de97f09384b1d11b9da77f1994"
+    },
+    {
+      "path": "thermal/run-47518746235/four-angles-triangle.pdf",
+      "pages": 9,
+      "sha256": "31e4479e91bf50ae4e878a6e91b816262728ac61885f9939c5bf431843fba3fb"
+    },
+    {
+      "path": "network/run-48225410736/attempt-1/angles-triangle-mixed.pdf",
+      "pages": 9,
+      "sha256": "8a53d0e4bfe541332edf88f9b61add0847ecf98ade1ab221a72dcdff52ad91ed"
+    },
+    {
+      "path": "network/run-48225410736/attempt-1/circular-custom.pdf",
+      "pages": 8,
+      "sha256": "bce2baad7ed950cb4fa37a0a36bc15dda817cd6a6c0a44d9a5ae84e956e230ad"
+    },
+    {
+      "path": "network/run-48225410715/attempt-1/angles-all-stations.pdf",
+      "pages": 9,
+      "sha256": "5ab4c0a9b0cb8d22c83c5e1bbeedfb25f3173915b521773b424b73f2c8b00e31"
+    },
+    {
+      "path": "network/run-48225410715/attempt-1/angles-one-attachment.pdf",
+      "pages": 9,
+      "sha256": "942a6da3ecfc595bb51be777bde1ea661b631496c1fc853fa5b343d8466ee97c"
+    },
+    {
+      "path": "network/run-48225410715/attempt-1/circular-open-middle.pdf",
+      "pages": 8,
+      "sha256": "8b3ecf928f632c515ec9596eed15ace00bdc457638574fd2444fa8aa736626a3"
+    },
+    {
+      "path": "network/run-48201023268/attempt-1/angles-triangle-mixed.pdf",
+      "pages": 9,
+      "sha256": "69830675b20c5193746df48da936916b1e63d334e5b6ec92a411d3296e84151a"
+    },
+    {
+      "path": "network/run-48201023268/attempt-1/circular-custom.pdf",
+      "pages": 8,
+      "sha256": "96f8356b810146d96e5eac300fea4fb4db0fed06e99f51f78a4e96006e5cc57e"
+    },
+    {
+      "path": "network/run-48201023268/angles-triangle-mixed.pdf",
+      "pages": 9,
+      "sha256": "bed1a30a48f7d295b07d8b5aa658c47195d90293afd2ebc5423dd6d5cce9d88c"
+    },
+    {
+      "path": "network/run-48201023268/circular-custom.pdf",
+      "pages": 8,
+      "sha256": "58de43a37960a997f7672121c0a9cf3f35fb7dcbcec307f271ac8f5c23242bde"
+    },
+    {
+      "path": "network/run-48116831967/angles-all-stations.pdf",
+      "pages": 9,
+      "sha256": "c3d8e9f844c0755c35befa29dcf541fcffd1003fb02d3531cc96c24f885ee015"
+    },
+    {
+      "path": "network/run-48116831967/angles-one-attachment.pdf",
+      "pages": 9,
+      "sha256": "457771d68aa53e41805cebf419834cf65f688de5041cbd6d98c702e60a3766e5"
+    },
+    {
+      "path": "network/run-48116831967/circular-open-middle.pdf",
+      "pages": 8,
+      "sha256": "e8e0e960d9428775349846f3ce10bb9144013193931dc6e916f95d3ed1f50986"
+    },
+    {
+      "path": "network/run-48116569311/angles-all-stations.pdf",
+      "pages": 9,
+      "sha256": "2294476d99b70316652e53087ad35acfc200a61f148c53a48d513c5699db16db"
+    },
+    {
+      "path": "network/run-48116569311/angles-one-attachment.pdf",
+      "pages": 9,
+      "sha256": "1cfb5479fda19aa1f0443b6b9112978f4841eb48fc96cfa7a807e6d2c8e5205a"
+    },
+    {
+      "path": "network/run-48116569311/circular-open-middle.pdf",
+      "pages": 8,
+      "sha256": "952e2b92821d0cc77d0dde7d7129c02897d3609ea79e44fdc8cc9caab65da275"
+    },
+    {
+      "path": "network/run-48099657187/angles-all-stations.pdf",
+      "pages": 9,
+      "sha256": "5c28e17301f39a2fe4455096746277ad56bc41d510f4432da97dae0a13cee768"
+    },
+    {
+      "path": "network/run-48099657187/angles-one-attachment.pdf",
+      "pages": 9,
+      "sha256": "510e594078aafcb80d3ad6b1682bddde5b81238b196e7fac68d4584412a35068"
+    },
+    {
+      "path": "network/run-48099657187/circular-open-middle.pdf",
+      "pages": 8,
+      "sha256": "ed605ad2cd84762783babebdc5ba2f00a93209b07961eb852af7048558e22d63"
+    },
+    {
+      "path": "network/run-48095778320/angles-triangle-mixed.pdf",
+      "pages": 9,
+      "sha256": "eb2163e1840378f7b879337e7b168394936cd5d2e99ab94b43c776ca9ff0222f"
+    },
+    {
+      "path": "network/run-48095778320/circular-custom.pdf",
+      "pages": 8,
+      "sha256": "285831fecf5452b4cdfa666c6335393133556f99ef86fb7a9fe4ae98bcfe0ab2"
+    }
+  ]
+}

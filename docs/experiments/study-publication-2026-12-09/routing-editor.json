@@ -1,0 +1,172 @@
+{
+  "schema": "ipb-routing-editor-ci-evidence-v1",
+  "verification_commit": "8ddf8feddfd78b1671e4aec9d0c14f6904306fb9",
+  "structured_editor": {
+    "run_id": 48277359849,
+    "job_id": 148210517113,
+    "conclusion": "success",
+    "node_tests": 20,
+    "node_failures": 0,
+    "browser_result": "Verified structured network editor and exact archive/file request restoration",
+    "artifact": {
+      "id": 16269234137,
+      "name": "structured-editor-previews",
+      "digest": "sha256:7f39aadab40b034c421debb3efab4c23d9536e46a007cdf6757ca560bfa62a95"
+    }
+  },
+  "unified_routing": {
+    "run_id": 48277359918,
+    "job_id": 148210517073,
+    "conclusion": "success",
+    "artifact": {
+      "id": 16269173686,
+      "name": "unified-routing-1",
+      "digest": "sha256:35460cb9148d5acb6fb7673b881e7800686b9b6ae0bab2d64bf36c366a7de57f"
+    },
+    "evidence_zip_sha256_verified_locally": true,
+    "source_pin": {
+      "id": 48225410690,
+      "run_attempt": 1,
+      "head_sha": "65f900227eef9a8cbb8912e813e8ab8550053a51",
+      "created_at": "2026-12-09T04:02:29Z",
+      "run_started_at": "2026-12-09T04:02:29Z",
+      "updated_at": "2026-12-09T04:24:15Z",
+      "name": "IPB unified calculation interface \u2014 real solver smoke",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    "source_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48225410690/attempts/1",
+    "selected_artifacts": [
+      {
+        "id": 16248176399,
+        "name": "cli-harmonic-1",
+        "digest": "sha256:aabaf297ed231dd6308d3ce2e21906c70869f59834dfd05f065bc4244c465ff7",
+        "created_at": "2026-12-09T04:04:38Z",
+        "run_attempt": 1
+      },
+      {
+        "id": 16248326190,
+        "name": "cli-fault-1",
+        "digest": "sha256:85d1607dac7f6a6464b6730132f4bb6f71b96d51b0ebf96c61c3a5c8c1613c07",
+        "created_at": "2026-12-09T04:05:07Z",
+        "run_attempt": 1
+      },
+      {
+        "id": 16248296609,
+        "name": "cli-coupled-1",
+        "digest": "sha256:72e2404ab9297874b930d85afa102d9df7485ca0a437ad466185332a74d6bc67",
+        "created_at": "2026-12-09T04:06:35Z",
+        "run_attempt": 1
+      },
+      {
+        "id": 16247563680,
+        "name": "cli-distributed-1",
+        "digest": "sha256:cd50ed42ad088681df1b6f6506c975f29b8337f266fd1b9c96768959801f4f23",
+        "created_at": "2026-12-09T04:07:34Z",
+        "run_attempt": 1
+      },
+      {
+        "id": 16247603930,
+        "name": "cli-network-1",
+        "digest": "sha256:dd1c04f707990a9c458d826b0508e1fc1281bc3aea8e36a595d0e954ee14bd97",
+        "created_at": "2026-12-09T04:09:10Z",
+        "run_attempt": 1
+      },
+      {
+        "id": 16248246324,
+        "name": "cli-return-network-1",
+        "digest": "sha256:0e89a7bcdc3fccd9480a6ed19bc8e6c7487fb97496b52d0f6bde86a7ae3f710e",
+        "created_at": "2026-12-09T04:10:21Z",
+        "run_attempt": 1
+      },
+      {
+        "id": 16249380067,
+        "name": "cli-network-thermal-1",
+        "digest": "sha256:1a1d70aad76629caeabb3e7f6a67e5486d249ace74ad3d0b6bd41ff45e626bf2",
+        "created_at": "2026-12-09T04:22:25Z",
+        "run_attempt": 1
+      },
+      {
+        "id": 16249280002,
+        "name": "cli-return-network-thermal-1",
+        "digest": "sha256:42904435ddac78c98de12aee9c906b61a849077ae0d14d91552cd5c3e2200e5c",
+        "created_at": "2026-12-09T04:20:52Z",
+        "run_attempt": 1
+      }
+    ],
+    "mode_count": 8,
+    "route_counts": {
+      "femm": 3,
+      "distributed": 1,
+      "network": 2,
+      "network-thermal": 2
+    },
+    "routes": [
+      {
+        "mode": "harmonic",
+        "kind": "femm_harmonic",
+        "route": "femm",
+        "path": "results/run-48225410690.json",
+        "request_sha256": "f1bd47522e240db2c1cae39f8d4ce2dd9d457aeb9b041713e54aff3c62ab44a5",
+        "result_sha256": "3b728a812552392dfcdebc07939ad3568cdb4d0f66ca76c039d7b1c6f7cea44c"
+      },
+      {
+        "mode": "fault",
+        "kind": "femm_harmonic_fault",
+        "route": "femm",
+        "path": "results/run-48225410690.json",
+        "request_sha256": "9d5a7b27ac526ec47f2719678a2326664436807b6632dece099aff5ff38e0534",
+        "result_sha256": "0123c512ad285b6e01f1a3eb54c380a48d4ae91750ecd1f020e2dd7dc81be6ec"
+      },
+      {
+        "mode": "coupled",
+        "kind": "femm_lumped_thermal",
+        "route": "femm",
+        "path": "results/run-48225410690.json",
+        "request_sha256": "7517fe70f26558cc7c36c953cda080786adc4844c87f986a473d8e83524b6dad",
+        "result_sha256": "3bc2f4d84de6f0d4a462ab33738045bc6575f1f34cdddcf07234d884ff8f37fe"
+      },
+      {
+        "mode": "distributed",
+        "kind": "femm_distributed_thermal",
+        "route": "distributed",
+        "path": "run-48225410690/attempt-1/user/result.json",
+        "request_sha256": "ad22aa4e6da276017682f293b08ccfec6b5d03630b3f917e49bb9a5573138543",
+        "result_sha256": "1cb537c0973a7cc8b095f97c5d850d7ad5d94fe70d871daed0ab78332559812a"
+      },
+      {
+        "mode": "network",
+        "kind": "femm_shell_network",
+        "route": "network",
+        "path": "run-48225410690/attempt-1/user/result.json",
+        "request_sha256": "cacc51f8e3381d58a4fcbda3eee250f92260ac49b9286213735d91952eb15593",
+        "result_sha256": "93c62c82130f3fc36f5264b22d9b9065c8f004202cab5bc739e68fc20799a3f9"
+      },
+      {
+        "mode": "return-network",
+        "kind": "femm_return_network",
+        "route": "network",
+        "path": "run-48225410690/attempt-1/user/result.json",
+        "request_sha256": "8144b5931ef86f0369794f2f2866df4e94af0020dc1e5f30a893d80b1e5f0413",
+        "result_sha256": "cf4e77dfc52f4a9f6f79e6f0d3a1f81fe57c32fc8958237eb53fac2ff47351f6"
+      },
+      {
+        "mode": "network-thermal",
+        "kind": "femm_shell_network_thermal",
+        "route": "network-thermal",
+        "path": "run-48225410690/attempt-1/user/result.json",
+        "request_sha256": "effe5534404f794a088aba1ca9b7785c58e83d4abc7b357e57959b34d3b286bc",
+        "result_sha256": "373f1091fef504810d0cd60d41222a51d5055f8003b074c4578980c14e65075e"
+      },
+      {
+        "mode": "return-network-thermal",
+        "kind": "femm_return_network_thermal",
+        "route": "network-thermal",
+        "path": "run-48225410690/attempt-1/user/result.json",
+        "request_sha256": "45bebe680248124b0389c60cef79ec8f3ec479e55abae8ad1ead95ed6a315168",
+        "result_sha256": "a3e93312638b89a28a0608ca266c4578b7fc1385ff45e1996eea67732e8eb2fe"
+      }
+    ],
+    "guard_evidence": "routing.json is emitted only after require_current_smoke before and after all eight replays; source-artifacts.json binds the eight immutable ZIP IDs/digests."
+  }
+}

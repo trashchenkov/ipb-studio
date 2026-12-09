@@ -1,0 +1,78 @@
+{
+  "schema": "ipb-study-live-browser-v1",
+  "observed_at": "2026-12-09T09:56:16Z",
+  "pages_run_id": 48274824584,
+  "pages_head_sha": "8fd8ff14e41ac245c25b97b12e6252cca9309e4e",
+  "browser": "Cloud Chrome",
+  "actions": [
+    {
+      "page": "https://trashchenkov.github.io/ipb-studio/coupled-thermal-field.html",
+      "observed_run_id": 48269732291,
+      "observed_attempt": 1,
+      "source_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48269732291/attempts/1",
+      "image_path": "studies/coupled-thermal-field/run-48269732291/attempt-1/four_angles-bonded-surface/temperature.png",
+      "image_complete": true,
+      "image_natural_width": 2092,
+      "case_switch": "Круг · соединены · раздельный обмен",
+      "map_switch": "Локальные перепады в металле",
+      "observed_switched_image_path": "studies/coupled-thermal-field/run-48269732291/attempt-1/circular-bonded-surface/metal-detail.png"
+    },
+    {
+      "page": "https://trashchenkov.github.io/ipb-studio/coupled-thermal-field.html?study=coupled-thermal-field&source=run-47354845145%2Fattempt-1",
+      "requested_source_absent_from_index": true,
+      "error": "Проверенная серия пока недоступна: Запрошенная попытка отсутствует или неоднозначна в архиве",
+      "rendered_image_path": "",
+      "rendered_image_natural_width": 0,
+      "source_link": "",
+      "latest_fallback_observed": false
+    },
+    {
+      "page": "https://trashchenkov.github.io/ipb-studio/coupled-thermal-field.html?study=coupled-thermal-field&source=run-47518746151%2Fattempt-1",
+      "observed_run_id": 47518746151,
+      "observed_attempt": 1,
+      "index_latest_run_id": 48269732291,
+      "source_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/47518746151/attempts/1",
+      "report_path": "studies/coupled-thermal-field/run-47518746151/attempt-1/REPORT.md",
+      "image_path": "studies/coupled-thermal-field/run-47518746151/attempt-1/four_angles-bonded-surface/temperature.png",
+      "image_complete": true,
+      "image_natural_width": 2092
+    }
+  ],
+  "scope": "Live UI selection, field image loading, case/map interaction and rendered source/report links. No raw-input replay or PDF byte inspection is implied by this browser evidence.",
+  "final_live_check_recorded_at": "2026-12-09T10:17:07Z",
+  "final_pages_run_id": 48278260919,
+  "final_pages_head_sha": "ef69a72115b898854fafe6e41db20c58f962d732",
+  "final_live_checks": {
+    "distributed_archive": {
+      "page": "https://trashchenkov.github.io/ipb-studio/distributed-thermal.html",
+      "archive_records": 16,
+      "selected_source": "run-48269732434/attempt-1/circular-custom",
+      "source_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48269732434/attempts/1",
+      "loaded_image_widths": [
+        2092,
+        2092
+      ],
+      "loaded_image_paths": [
+        "studies/distributed-thermal/run-48269732434/attempt-1/circular-custom/temperature.png",
+        "studies/distributed-thermal/run-48269732434/attempt-1/circular-indoor/temperature.png"
+      ]
+    },
+    "restore": {
+      "url": "https://trashchenkov.github.io/ipb-studio/index.html?restore=thermal%3Arun-48269732434%2Fattempt-1%2Fcircular-custom#calculate",
+      "clicked_link": "Восстановить исходное задание",
+      "status": "Исходное задание восстановлено. Для нового расчёта подготовьте JSON выбранной модели. Архивные результаты не изменены.",
+      "observed_form_values": {
+        "phase_current_rms_A": 8000,
+        "frequency_hz": 60,
+        "ambient_C": 35
+      },
+      "scope": "Visible restoration status and three checked form fields; full request equivalence is covered separately by the automated restore tests."
+    },
+    "new_femm_pdf": {
+      "url": "https://trashchenkov.github.io/ipb-studio/reports/femm/run-48277874069.pdf",
+      "opened_as_pdf_document": true,
+      "browser_document_export_succeeded": true,
+      "scope": "Live PDF availability. PDF bytes, page count, exact links and source timestamp were independently checked in the successful Pages artifact recorded in pages-final.json."
+    }
+  }
+}

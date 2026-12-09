@@ -1,0 +1,51 @@
+{
+  "replays": [
+    {
+      "architecture": "x86_64",
+      "system": "Linux",
+      "python": "3.12.16",
+      "source_run_id": 48099657516,
+      "fixture_sha256": "09fdf4ce770bc502abcb7b814f69a92d683eb2c79db918090e1db53616bace58",
+      "run_id": 48270458728,
+      "run_attempt": 1,
+      "artifact_id": 16267797645,
+      "artifact_digest": "sha256:f4d93ab66dfc3a1d4bce100892e00630c3c7f493137fdad8c180d607310093a9",
+      "pages": 8,
+      "report_sha256": "7c32931a297bd8ec72f559c617fdeb218bea0c87dfe2e28824e3973eba85c3a8",
+      "generator_version": {
+        "repository_commit_sha": "9a9248fc664a5fa05cbdfd1f7bb2b06b4a95a8f2",
+        "working_tree_dirty": false
+      },
+      "source_version": {
+        "repository_commit_sha": "d69629f09c4847cbd62b67884f52335e39e6984c",
+        "working_tree_dirty": true
+      }
+    },
+    {
+      "architecture": "arm64",
+      "system": "Darwin",
+      "python": "3.12.10",
+      "source_run_id": 48099657516,
+      "fixture_sha256": "09fdf4ce770bc502abcb7b814f69a92d683eb2c79db918090e1db53616bace58",
+      "run_id": 48270458728,
+      "run_attempt": 1,
+      "artifact_id": 16266507586,
+      "artifact_digest": "sha256:25ed1dbab4e6a0f0f75b9a9fce1abf775c382885c8a751c30ba0b437159cca78",
+      "pages": 8,
+      "report_sha256": "7c32931a297bd8ec72f559c617fdeb218bea0c87dfe2e28824e3973eba85c3a8",
+      "generator_version": {
+        "repository_commit_sha": "9a9248fc664a5fa05cbdfd1f7bb2b06b4a95a8f2",
+        "working_tree_dirty": false
+      },
+      "source_version": {
+        "repository_commit_sha": "d69629f09c4847cbd62b67884f52335e39e6984c",
+        "working_tree_dirty": true
+      }
+    }
+  ],
+  "same_fixture": true,
+  "identical_pdf_across_architectures": true,
+  "initial_failure_run": 48269732068,
+  "resolved_by_commit": "9a9248fc664a5fa05cbdfd1f7bb2b06b4a95a8f2",
+  "resolution": "Resolve trusted output root; retain symlink rejection inside archive boundary"
+}
