@@ -34,12 +34,23 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
  await page.goto('http://127.0.0.1:'+server.address().port+'/');
  await page.locator('#publishedStatus').waitFor({state:'attached'});
  await page.waitForFunction(()=>!document.getElementById('publishedStatus').textContent.includes('Загружаются'));
- // A PDF must track the exact published result, not a local/imported copy.
+ // Check the published PDF using an actual archive entry. A new Windows
+ // result has no publication provenance yet: this source-run gate must pass
+ // before publish-results is allowed to create that provenance/archive entry.
+ // Archived-fixture runs still check the exact supplied publication.
+ const archivedIndex=JSON.parse(fs.readFileSync(path.join(root,'results/index.json'),'utf8'));
+ const publishedRun=rec.provenance?.workflow_run_id??archivedIndex.runs[0]?.run_id;
+ assert(Number.isSafeInteger(publishedRun)&&publishedRun>0,'Missing real archived PDF fixture');
+ const archivedEntry=archivedIndex.runs.find(e=>e.run_id===publishedRun);
+ assert(archivedEntry,'Supplied publication is absent from the archive');
+ const archivedRecord=JSON.parse(fs.readFileSync(path.join(root,archivedEntry.path),'utf8'));
+ assert.equal(archivedRecord.provenance.workflow_run_id,publishedRun);
+ assert.equal(archivedRecord.provenance.status,'validated');
  await page.locator('[data-page="results"]').click();
- const publishedId='github-'+rec.provenance.workflow_run_id;
+ const publishedId='github-'+publishedRun;
  await page.waitForFunction(id=>Array.from(document.getElementById('resultSelect').options).some(o=>o.value===id),publishedId);
  await page.locator('#resultSelect').evaluate((el,id)=>{el.value=id;el.dispatchEvent(new Event('change'));},publishedId);
- assert.equal(await page.locator('#downloadResultPdf').getAttribute('href'),'./reports/femm/run-'+rec.provenance.workflow_run_id+'.pdf');
+ assert.equal(await page.locator('#downloadResultPdf').getAttribute('href'),'./reports/femm/run-'+publishedRun+'.pdf');
  assert.equal(await page.locator('#downloadResultPdf').isVisible(),true);
  await page.locator('[data-page="calculate"]').click();
  await page.locator('#importResult').setInputFiles(input);

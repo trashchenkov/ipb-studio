@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/four-angle-triangle.yml'
       - 'femm/four_angles_job.json'
+      - 'tests/browser-femm-smoke.cjs'
 permissions:
   contents: read
 jobs:
