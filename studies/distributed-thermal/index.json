@@ -107,7 +107,8 @@
       "shape": "circular",
       "mode": "isolated",
       "current_rms_A": 8000,
-      "frequency_hz": 60
+      "frequency_hz": 60,
+      "run_attempt": 1
     },
     {
       "id": "run-47518746235/circular-indoor",
@@ -119,7 +120,8 @@
       "shape": "circular",
       "mode": "bonded",
       "current_rms_A": 5000,
-      "frequency_hz": 50
+      "frequency_hz": 50,
+      "run_attempt": 1
     },
     {
       "id": "run-47518746235/four-angles-triangle",
@@ -131,7 +133,8 @@
       "shape": "four_angles",
       "mode": "isolated",
       "current_rms_A": 9000,
-      "frequency_hz": 50
+      "frequency_hz": 50,
+      "run_attempt": 1
     }
   ]
 }
