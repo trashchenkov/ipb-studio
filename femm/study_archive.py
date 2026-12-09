@@ -59,18 +59,25 @@ def existing_payload(directory):
     return result
 
 
-def check_immutable(directory, payload):
+def check_immutable(directory, payload, *, archive_root):
     for name, data in payload.items():
         safe_relative(name)
         assert isinstance(data, bytes)
-    for parent in (directory, *directory.parents):
-        assert not parent.is_symlink(), "Symlink in publication path"
+    # Only the archive is under publication control. A trusted parent may be
+    # a platform alias, e.g. macOS /var -> /private/var for temporary folders.
+    # Still reject links at the archive root and every component below it.
+    relative = safe_relative(directory.relative_to(archive_root).as_posix())
+    current = archive_root
+    assert not current.is_symlink(), "Symlink in publication path"
+    for part in relative.parts:
+        current = current / part
+        assert not current.is_symlink(), "Symlink in publication path"
     if directory.exists():
         assert existing_payload(directory) == payload, "This source attempt already has different published evidence"
 
 
-def write_immutable(directory, payload):
-    check_immutable(directory, payload)
+def write_immutable(directory, payload, *, archive_root):
+    check_immutable(directory, payload, archive_root=archive_root)
     if directory.exists():
         return
     directory.parent.mkdir(parents=True, exist_ok=True)
@@ -120,7 +127,7 @@ def merged_index(out, schema, new_entry, *, single=True):
 
 def publish_record(out, schema, new_entry, payload, *, single=True):
     index = merged_index(out, schema, new_entry, single=single)
-    write_immutable(out / safe_relative(new_entry["id"]), payload)
+    write_immutable(out / safe_relative(new_entry["id"]), payload, archive_root=out)
     atomic_json(out / "index.json", index)
     return new_entry
 

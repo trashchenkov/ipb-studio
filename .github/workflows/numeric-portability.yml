@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
     paths:
+      - 'femm/study_archive.py'
+      - 'femm/source_provenance.py'
+      - 'femm/archive_attempts.py'
       - 'femm/numeric_validation.py'
       - 'femm/shell_network.py'
       - 'femm/publish_shell_connection_study.py'

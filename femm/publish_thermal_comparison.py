@@ -123,7 +123,7 @@ def publish(source,out,repo):
     def order(r):
         return tuple((r.get("sources",{}).get(k,{}).get("run_id",0),r.get("sources",{}).get(k,{}).get("run_attempt",0)) for k in ("layout","cooling","exterior"))
     runs.sort(key=order,reverse=True)
-    write_immutable(out/ident,payload)
+    write_immutable(out/ident,payload,archive_root=out)
     atomic_json(out/"index.json",{"schema":schema,**runs[0],"runs":runs})
     return record
 

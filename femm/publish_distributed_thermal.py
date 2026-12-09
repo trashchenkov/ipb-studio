@@ -147,10 +147,10 @@ def publish_cases(run,cases,out,repo):
             payload={p.name:p.read_bytes() for p in target.iterdir() if p.is_file()}
         payload["REPORT.md"]=report(r,provenance).encode("utf-8")
         payload["result.json"]=encoded_json({"schema":PUBLICATION_SCHEMA,"provenance":provenance,"result":r})
-        check_immutable(out/e["id"],payload)
+        check_immutable(out/e["id"],payload,archive_root=out)
         pending.append((e,payload))
         del fields,xy,tri,grp,T,q
-    for e,payload in pending:write_immutable(out/e["id"],payload)
+    for e,payload in pending:write_immutable(out/e["id"],payload,archive_root=out)
     existing.update({e["id"]:e for e,payload in pending})
     entries=sorted(existing.values(),key=aa.newest_first)
     atomic_json(index,{"schema":INDEX_SCHEMA,"entries":entries})

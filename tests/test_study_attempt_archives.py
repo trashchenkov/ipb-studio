@@ -43,6 +43,25 @@ def metadata(run_id, sha, name, attempt=1):
 
 
 class StudyAttemptArchiveTests(unittest.TestCase):
+    def test_system_temp_alias_is_allowed_but_archive_symlinks_are_refused(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary); physical = root / 'private'; physical.mkdir()
+            alias = root / 'var'; alias.symlink_to(physical, target_is_directory=True)
+            out = alias / 'study';target = out / 'run-42/attempt-1'
+            payload = {'result.json': b'{"verified":true}\n'}
+            archive.write_immutable(target, payload, archive_root=out)
+            archive.write_immutable(target, payload, archive_root=out)
+            self.assertEqual((physical / 'study/run-42/attempt-1/result.json').read_bytes(), payload['result.json'])
+            outside = root / 'outside';outside.mkdir()
+            for linked in (out / 'run-43', out / 'run-42/attempt-2'):
+                linked.symlink_to(outside, target_is_directory=True)
+                with self.assertRaisesRegex(AssertionError, 'Symlink'):
+                    archive.write_immutable(linked / 'case', payload, archive_root=out)
+            linked_root = alias / 'linked-study';linked_root.symlink_to(outside, target_is_directory=True)
+            with self.assertRaisesRegex(AssertionError, 'Symlink'):
+                archive.write_immutable(linked_root / 'run-42/attempt-1', payload, archive_root=linked_root)
+            self.assertEqual(list(outside.iterdir()), [])
+
     def test_real_study_publishers_preserve_legacy_and_every_attempt(self):
         for folder, module, workflow in PUBLISHERS:
             with self.subTest(publisher=module), tempfile.TemporaryDirectory() as temporary:

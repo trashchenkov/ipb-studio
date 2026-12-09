@@ -57,7 +57,7 @@ def publish(run,source,out,repo):
     previous=[r for r in runs if key(r)==key(record)]
     assert len(previous)<=1 and (not previous or previous[0]==record),"Published force study identity cannot change"
     runs=sorted([r for r in runs if key(r)!=key(record)]+[record],key=order,reverse=True)
-    write_immutable(out/record["id"],payload)
+    write_immutable(out/record["id"],payload,archive_root=out)
     atomic_json(path,{"schema":"ipb-force-index-v2","runs":runs})
     return record
 
