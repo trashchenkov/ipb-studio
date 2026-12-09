@@ -1,0 +1,259 @@
+{
+  "schema": "ipb-manual-publication-acceptance-v1",
+  "acceptance_date": "2026-12-09",
+  "timezone": "Europe/Moscow",
+  "scope": {
+    "kind": "femm_return_network_thermal",
+    "manual_abc_without_g_checked": false,
+    "all_eight_manual_modes_checked": false
+  },
+  "source_run": {
+    "id": 48217775495,
+    "run_attempt": 1,
+    "event": "workflow_dispatch",
+    "head_branch": "main",
+    "head_sha": "cf73f66f05089465dddb5e3ebf6563a1db045a31",
+    "status": "completed",
+    "conclusion": "success",
+    "html_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48217775495"
+  },
+  "source_jobs": {
+    "prepare": "success",
+    "solve": "success",
+    "verify": "success"
+  },
+  "publish_result": true,
+  "publisher_run": {
+    "id": 48218907865,
+    "run_attempt": 1,
+    "event": "workflow_run",
+    "head_branch": "main",
+    "head_sha": "cf73f66f05089465dddb5e3ebf6563a1db045a31",
+    "status": "completed",
+    "conclusion": "success",
+    "html_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48218907865"
+  },
+  "publication_commit_sha": "eac933e993933310145e623887d694687f5a9350",
+  "pages_run": {
+    "id": 48219147145,
+    "run_attempt": 1,
+    "event": "workflow_run",
+    "head_branch": "main",
+    "head_sha": "eac933e993933310145e623887d694687f5a9350",
+    "status": "completed",
+    "conclusion": "success",
+    "html_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48219147145"
+  },
+  "artifacts": [
+    {
+      "id": 16242938678,
+      "name": "ipb-input-1",
+      "size_in_bytes": 1024,
+      "digest": "sha256:c8f94ae9bb9b7375688e258fe19c183132fb4ff079d75f1e95b4ef39d701a209"
+    },
+    {
+      "id": 16244556561,
+      "name": "ipb-raw-1",
+      "size_in_bytes": 33903119,
+      "digest": "sha256:aab54c1248edc8b4945a8549a70af73fd0232baaee5951a4dbe7eed62d925119"
+    },
+    {
+      "id": 16243974950,
+      "name": "ipb-verified-1",
+      "size_in_bytes": 1262870,
+      "digest": "sha256:5999326b437eb0b923329b8489f2e349fae3f31cfca402921891bdf8717ff2a6"
+    }
+  ],
+  "request": {
+    "bytes": 1094,
+    "sha256": "23edb7918db9b16ff8b61ea45778693aacf6ff5152df969a102abcf699114a68",
+    "exact_bytes_preserved": true,
+    "phase_current_rms_A": 3500,
+    "frequency_hz": 60,
+    "lengths_m": [
+      24
+    ],
+    "ambient_C": 30
+  },
+  "result": {
+    "sha256": "10e7f86e23fe3b9cfdc295a05a394ffd48223523d0a0f341e10cd9feade44001",
+    "converged": true,
+    "iterations": 5,
+    "independent_cli_replay_status": "verified",
+    "raw_files_unchanged_after_replay": 579,
+    "metrics": {
+      "total_losses_W": 10271.244453173469,
+      "contact_losses_W": 8341.448576237468,
+      "return_losses_W": 272.84642319169467,
+      "max_conductor_C": 32.54799497197123,
+      "max_shell_C": 30.502427262703083,
+      "max_return_C": 43.85785688049472
+    }
+  },
+  "archive": {
+    "id": "run-48217775495/user",
+    "base_url": "https://trashchenkov.github.io/ipb-studio/studies/shell-network-thermal/run-48217775495/user/",
+    "index_url": "https://trashchenkov.github.io/ipb-studio/studies/shell-network-thermal/index.json",
+    "verified_at_utc": "2026-12-09T03:16:27.784676+00:00",
+    "files": {
+      "001/metal-detail.png": {
+        "http_status": 200,
+        "bytes": 271247,
+        "sha256": "0e2dd9445cbccbc32ce80f32fc812dee7e5b59440b852789f62ed87b4b13793a"
+      },
+      "001/return-field.npz": {
+        "http_status": 200,
+        "bytes": 60931,
+        "sha256": "f277dbfcb78c3998b3f2923edd7440f1bf32458d91f72b32027fb35039b856bd"
+      },
+      "001/return-temperature.png": {
+        "http_status": 200,
+        "bytes": 164787,
+        "sha256": "4f97e5cd2646c26811e3211aa946cba529b572fb5232601bad60d93910a82fda"
+      },
+      "001/section.json": {
+        "http_status": 200,
+        "bytes": 225952,
+        "sha256": "269df330b3c4e8e9955747040b5765a8be15a6a22b00b74e07362e21e3712840"
+      },
+      "001/temperature.png": {
+        "http_status": 200,
+        "bytes": 541656,
+        "sha256": "7387c497bf07ae586db1667e438f48a29f60500f4069508c3a055d3b2dd87eb9"
+      },
+      "001/thermal-field.npz": {
+        "http_status": 200,
+        "bytes": 2704577,
+        "sha256": "66b18a075bdf7fee0da7c5998180cc5db70a05bc89303dfa767ab86767403d93"
+      },
+      "report.pdf": {
+        "http_status": 200,
+        "bytes": 1566052,
+        "sha256": "d4c6f070f58e095014218fa8e22a43a97f51afba3337a71be403d2d1cacf16a5"
+      },
+      "request.json": {
+        "http_status": 200,
+        "bytes": 1094,
+        "sha256": "23edb7918db9b16ff8b61ea45778693aacf6ff5152df969a102abcf699114a68"
+      },
+      "result.json": {
+        "http_status": 200,
+        "bytes": 431452,
+        "sha256": "10e7f86e23fe3b9cfdc295a05a394ffd48223523d0a0f341e10cd9feade44001"
+      }
+    },
+    "png_images": {
+      "001/metal-detail.png": {
+        "format": "PNG",
+        "width": 2092,
+        "height": 1395,
+        "decoded": true
+      },
+      "001/return-temperature.png": {
+        "format": "PNG",
+        "width": 1162,
+        "height": 558,
+        "decoded": true
+      },
+      "001/temperature.png": {
+        "format": "PNG",
+        "width": 2092,
+        "height": 744,
+        "decoded": true
+      }
+    },
+    "npz_fields": {
+      "001/thermal-field.npz": {
+        "nodes": 55859,
+        "triangles": 105960,
+        "groups": [
+          1,
+          2,
+          3,
+          11,
+          12,
+          13,
+          31,
+          32,
+          33,
+          41,
+          42,
+          43
+        ],
+        "matches_result_region_statistics": true
+      },
+      "001/return-field.npz": {
+        "nodes": 854,
+        "triangles": 1586,
+        "groups": [
+          20
+        ],
+        "matches_result_region_statistics": true
+      }
+    }
+  },
+  "public_pdf": {
+    "pages": 8,
+    "sha256": "d4c6f070f58e095014218fa8e22a43a97f51afba3337a71be403d2d1cacf16a5",
+    "workflow_provenance_checked": true,
+    "source_run_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48217775495",
+    "generator_sha": "cf73f66f05089465dddb5e3ebf6563a1db045a31",
+    "links": [
+      "https://github.com/trashchenkov/ipb-studio/actions/runs/48217775495"
+    ]
+  },
+  "verified_artifact_pdf": {
+    "pages": 8,
+    "sha256": "f7fa18c83defc0d65966f3d9e0117a828bfd13f251a546d2c5a6c473c7c20e0e",
+    "identity": "local calculation folder"
+  },
+  "browser_acceptance": {
+    "schema": "ipb-manual-browser-acceptance-v1",
+    "source_run_id": 48217775495,
+    "source_run_attempt": 1,
+    "source_commit_sha": "cf73f66f05089465dddb5e3ebf6563a1db045a31",
+    "publication_commit_sha": "eac933e993933310145e623887d694687f5a9350",
+    "observations": [
+      {
+        "stage": "pending",
+        "url": "https://trashchenkov.github.io/ipb-studio/#calculate",
+        "run_id": 48217775495,
+        "run_attempt": 1,
+        "selected_by_user_control": true,
+        "text": "Выбранный расчёт #48217775495 · попытка 1: Расчёт или проверка ещё выполняется. Результатов пока нет, повторите проверку позже.",
+        "method": "Live cloud Chromium UI; button refresh followed by selecting the exact run in the visible SELECT"
+      },
+      {
+        "stage": "published",
+        "run_id": 48217775495,
+        "run_attempt": 1,
+        "text": "Выбранный расчёт #48217775495 · попытка 1: успешно завершён; результат этой попытки найден в опубликованном архиве.",
+        "archive_url": "https://trashchenkov.github.io/ipb-studio/shell-network-thermal.html?id=run-48217775495%2Fuser",
+        "restore_url": "https://trashchenkov.github.io/ipb-studio/index.html?restore=network-thermal%3Arun-48217775495%2Fuser#calculate",
+        "section_count": 1,
+        "region_count": 7,
+        "temperature_images_visually_reviewed": 3,
+        "magnetic_field_present": true,
+        "restored_complete_object_equal": true,
+        "copy_button_overwrote_probe": true,
+        "clipboard_complete_object_equal": true,
+        "clipboard_characters": 1837,
+        "selected_mode": "return-thermal"
+      }
+    ],
+    "downloads": {
+      "pdf": {
+        "bytes": 1566052,
+        "sha256": "d4c6f070f58e095014218fa8e22a43a97f51afba3337a71be403d2d1cacf16a5"
+      },
+      "request": {
+        "bytes": 1094,
+        "sha256": "23edb7918db9b16ff8b61ea45778693aacf6ff5152df969a102abcf699114a68"
+      }
+    }
+  },
+  "model_limitations": [
+    "Contact losses are included in the electrical balance but are not applied as heat sources in the cross-sectional temperature fields.",
+    "No longitudinal heat transfer, soil model, external mutual radiation or CFD."
+  ]
+}

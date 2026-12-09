@@ -948,7 +948,7 @@ async function loadPublished(){
     if(Number.isSafeInteger(wanted)&&wanted>0&&records.some(r=>r.id==='github-'+wanted)){selectedId='github-'+wanted;refreshSelects();}
     if(activePage==='results')renderResults();
     if(activePage==='compare')renderCompare();
-    status.textContent=loaded?('Загружено расчётов FEMM из GitHub Actions: '+loaded+'. Открой «Результаты» или «Сравнение».'+(errors?' Ошибок загрузки: '+errors+'.':'')):(errors?'Не удалось загрузить '+errors+' опубликованных расчётов.':'Список опубликованных результатов проверен: новых записей пока нет. Это не означает, что FEMM завершился.');
+    status.textContent=loaded?('Загружено расчётов FEMM из GitHub Actions: '+loaded+'. Открой «Результаты» или «Сравнение».'+(errors?' Ошибок загрузки: '+errors+'.':'')):(errors?'Не удалось загрузить '+errors+' опубликованных расчётов.':'Архив результатов FEMM проверен: новых записей в нём нет. Состояние выбранного запуска показано выше.');
   }catch(err){status.textContent='Результаты GitHub Actions недоступны: '+err.message+'. Можно импортировать сохранённый результат FEMM.';}
 }
 
