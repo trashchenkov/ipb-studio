@@ -2,6 +2,22 @@
   "schema": "ipb-network-index-v1",
   "entries": [
     {
+      "id": "run-48292695459/attempt-1/user",
+      "path": "run-48292695459/attempt-1/user/result.json",
+      "run_id": 48292695459,
+      "run_attempt": 1,
+      "workflow_run_attempt": 1,
+      "case": "user",
+      "kind": "shell",
+      "status": "validated",
+      "source_commit_sha": "a0d154557bb481fa8faaa6f0466759e4724e265d",
+      "created_at": "2026-12-09T11:34:08Z",
+      "result_sha256": "944d947eb2e7b3e53b8df132230f26aeeab9adbf348f43b1df0bce1c8d330972",
+      "section_count": 2,
+      "length_m": 30,
+      "total_losses_W": 15988.179049133352
+    },
+    {
       "id": "run-48225410736/attempt-1/angles-triangle-mixed",
       "path": "run-48225410736/attempt-1/angles-triangle-mixed/result.json",
       "run_id": 48225410736,
