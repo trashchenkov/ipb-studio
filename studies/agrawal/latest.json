@@ -4,9 +4,13 @@
   "source_sha": "4bcc9b43daef5a5a9329a03171a10cedff860247",
   "status": "completed",
   "convergence_passed": true,
-  "report_path": "run-46908999439/report.html",
-  "study_path": "run-46908999439/study.json",
-  "reference_path": "run-46908999439/reference.json",
-  "provenance_path": "run-46908999439/provenance.json",
-  "workflow_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/46908999439"
+  "report_path": "run-46908999439/attempt-1/report.html",
+  "study_path": "run-46908999439/attempt-1/study.json",
+  "reference_path": "run-46908999439/attempt-1/reference.json",
+  "provenance_path": "run-46908999439/attempt-1/provenance.json",
+  "workflow_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/46908999439/attempts/1",
+  "run_attempt": 1,
+  "workflow_run_attempt": 1,
+  "created_at": "2026-12-02T14:58:56Z",
+  "source_provenance_version": 2
 }

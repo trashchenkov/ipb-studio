@@ -1,0 +1,886 @@
+{
+  "schema": "ipb-agrawal-study-v1",
+  "status": "completed",
+  "reference": {
+    "schema": "ipb-agrawal-reference-v1",
+    "source": {
+      "author": "K. C. Agrawal",
+      "title": "Industrial Power Engineering and Applications Handbook",
+      "chapter": 31,
+      "section": "31.13",
+      "example": "31.1",
+      "printed_pages": [
+        "31/945",
+        "31/946",
+        "31/947",
+        "31/948"
+      ],
+      "pdf_pages": [
+        964,
+        965,
+        966,
+        967
+      ],
+      "figures": [
+        "31.16",
+        "31.17"
+      ],
+      "note_ru": "Числа сверены с загруженным пользователем экземпляром книги. PDF и сканы в репозиторий не включены."
+    },
+    "rows": [
+      {
+        "id": "conductor_outer_area",
+        "label_ru": "Наружная площадь проводника на фут",
+        "unit": "in²/ft",
+        "book_value": 1411.49,
+        "calculated_value": 1411.4928,
+        "absolute_difference": 0.0027999999999792635,
+        "tolerance": 0.01,
+        "passed": true,
+        "formula": "π_book × d × 12",
+        "source_page": "31/945 (PDF 964)",
+        "basis": "adopted_inch_geometry_with_pi_3_14"
+      },
+      {
+        "id": "conductor_inner_area",
+        "label_ru": "Внутренняя площадь проводника на фут",
+        "unit": "in²/ft",
+        "book_value": 1379.09,
+        "calculated_value": 1379.0880000000002,
+        "absolute_difference": 0.0019999999997253326,
+        "tolerance": 0.01,
+        "passed": true,
+        "formula": "π_book × (d − 2t) × 12",
+        "source_page": "31/945 (PDF 964)",
+        "basis": "adopted_inch_geometry_with_pi_3_14"
+      },
+      {
+        "id": "shell_cross_section",
+        "label_ru": "Сечение оболочки",
+        "unit": "in²",
+        "book_value": 49.79,
+        "calculated_value": 49.791294,
+        "absolute_difference": 0.0012940000000014606,
+        "tolerance": 0.01,
+        "passed": true,
+        "formula": "π_book × (D − t_shell) × t_shell",
+        "source_page": "31/946 (PDF 965)",
+        "basis": "adopted_inch_geometry_with_pi_3_14"
+      },
+      {
+        "id": "shell_outer_area",
+        "label_ru": "Наружная площадь оболочки на фут",
+        "unit": "in²/ft",
+        "book_value": 2223.12,
+        "calculated_value": 2223.1200000000003,
+        "absolute_difference": 4.547473508864641e-13,
+        "tolerance": 0.01,
+        "passed": true,
+        "formula": "π_book × D × 12",
+        "source_page": "31/946 (PDF 965)",
+        "basis": "adopted_inch_geometry_with_pi_3_14"
+      },
+      {
+        "id": "conductor_Rdc20",
+        "label_ru": "Проводник: Rdc при 20 °C",
+        "unit": "µΩ/ft",
+        "book_value": 0.271,
+        "calculated_value": 0.27147593634134787,
+        "absolute_difference": 0.000475936341347849,
+        "tolerance": 0.0005,
+        "passed": true,
+        "formula": "ρ20 × 0.3048 / [π_book × (d − t) × t × 0.0254²] × 10⁶",
+        "source_page": "31/946 (PDF 965)",
+        "basis": "adopted_inch_geometry_with_pi_3_14"
+      },
+      {
+        "id": "conductor_temperature_factor",
+        "label_ru": "Проводник: температурный множитель R",
+        "unit": "1",
+        "book_value": 1.3366,
+        "calculated_value": 1.3366,
+        "absolute_difference": 0.0,
+        "tolerance": 1e-12,
+        "passed": true,
+        "formula": "1 + α × (T − 20)",
+        "source_page": "31/946 (PDF 965)",
+        "basis": "given_material_and_temperature"
+      },
+      {
+        "id": "conductor_Rdc_hot",
+        "label_ru": "Проводник: Rdc при 105 °C",
+        "unit": "µΩ/ft",
+        "book_value": 0.3622,
+        "calculated_value": 0.3622186,
+        "absolute_difference": 1.8599999999979744e-05,
+        "tolerance": 5e-05,
+        "passed": true,
+        "formula": "Rdc20_printed × temperature_factor_printed",
+        "source_page": "31/946 (PDF 965)",
+        "basis": "printed_rounded_intermediates"
+      },
+      {
+        "id": "conductor_skin_graph_abscissa",
+        "label_ru": "Проводник: аргумент графика skin effect",
+        "unit": "graph units",
+        "book_value": 371.54,
+        "calculated_value": 371.5444507073996,
+        "absolute_difference": 0.004450707399598741,
+        "tolerance": 0.01,
+        "passed": true,
+        "formula": "sqrt(f × 1000 / Rdc_hot_printed[µΩ/ft])",
+        "source_page": "31/946 (PDF 965)",
+        "basis": "printed_rounded_intermediates"
+      },
+      {
+        "id": "conductor_wall_to_diameter",
+        "label_ru": "Проводник: отношение толщины к диаметру",
+        "unit": "1",
+        "book_value": 0.011,
+        "calculated_value": 0.011478910838227442,
+        "absolute_difference": 0.0004789108382274431,
+        "tolerance": 0.001,
+        "passed": true,
+        "formula": "t / d",
+        "source_page": "31/946 (PDF 965)",
+        "basis": "adopted_inch_geometry"
+      },
+      {
+        "id": "shell_Rdc20",
+        "label_ru": "Оболочка: Rdc при 20 °C",
+        "unit": "µΩ/ft",
+        "book_value": 0.273,
+        "calculated_value": 0.2726024422353172,
+        "absolute_difference": 0.0003975577646828099,
+        "tolerance": 0.0005,
+        "passed": true,
+        "formula": "ρ20 × 0.3048 / [π_book × (d − t) × t × 0.0254²] × 10⁶",
+        "source_page": "31/946 (PDF 965)",
+        "basis": "adopted_inch_geometry_with_pi_3_14"
+      },
+      {
+        "id": "shell_temperature_factor",
+        "label_ru": "Оболочка: температурный множитель R",
+        "unit": "1",
+        "book_value": 1.297,
+        "calculated_value": 1.297,
+        "absolute_difference": 0.0,
+        "tolerance": 1e-12,
+        "passed": true,
+        "formula": "1 + α × (T − 20)",
+        "source_page": "31/946 (PDF 965)",
+        "basis": "given_material_and_temperature"
+      },
+      {
+        "id": "shell_Rdc_hot",
+        "label_ru": "Оболочка: Rdc при 95 °C",
+        "unit": "µΩ/ft",
+        "book_value": 0.354,
+        "calculated_value": 0.35408100000000003,
+        "absolute_difference": 8.100000000005325e-05,
+        "tolerance": 0.0005,
+        "passed": true,
+        "formula": "Rdc20_printed × temperature_factor_printed",
+        "source_page": "31/946 (PDF 965)",
+        "basis": "printed_rounded_intermediates"
+      },
+      {
+        "id": "shell_skin_graph_abscissa",
+        "label_ru": "Оболочка: аргумент графика skin effect",
+        "unit": "graph units",
+        "book_value": 375.8,
+        "calculated_value": 375.82301400141444,
+        "absolute_difference": 0.023014001414424,
+        "tolerance": 0.1,
+        "passed": true,
+        "formula": "sqrt(f × 1000 / Rdc_hot_printed[µΩ/ft])",
+        "source_page": "31/946 (PDF 965)",
+        "basis": "printed_rounded_intermediates"
+      },
+      {
+        "id": "shell_wall_to_diameter",
+        "label_ru": "Оболочка: отношение толщины к диаметру",
+        "unit": "1",
+        "book_value": 0.0046,
+        "calculated_value": 0.004576271186440679,
+        "absolute_difference": 2.3728813559321243e-05,
+        "tolerance": 0.0001,
+        "passed": true,
+        "formula": "t / d",
+        "source_page": "31/946 (PDF 965)",
+        "basis": "adopted_inch_geometry"
+      },
+      {
+        "id": "solar_irradiance_conversion",
+        "label_ru": "Солнечная интенсивность в единицах книги",
+        "unit": "W/ft²",
+        "book_value": 102.24,
+        "calculated_value": 102.24568709101727,
+        "absolute_difference": 0.0056870910172790445,
+        "tolerance": 0.01,
+        "passed": true,
+        "formula": "G[W/m²] / 3.28²",
+        "source_page": "31/947 (PDF 966)",
+        "basis": "given_solar_irradiance_and_book_conversion"
+      },
+      {
+        "id": "conductor_loss_W_per_ft",
+        "label_ru": "Электрические потери проводника",
+        "unit": "W/ft",
+        "book_value": 149.22,
+        "calculated_value": 149.2264,
+        "absolute_difference": 0.006400000000013506,
+        "tolerance": 0.01,
+        "passed": true,
+        "formula": "I² × Rdc105_printed × Kc",
+        "source_page": "31/946 (PDF 965)",
+        "basis": "printed_rounded_intermediates"
+      },
+      {
+        "id": "shell_loss_W_per_ft",
+        "label_ru": "Электрические потери оболочки",
+        "unit": "W/ft",
+        "book_value": 136.67,
+        "calculated_value": 136.67260319999997,
+        "absolute_difference": 0.002603199999981598,
+        "tolerance": 0.01,
+        "passed": true,
+        "formula": "(0.98 I)² × Rdc95_printed × Ks",
+        "source_page": "31/947 (PDF 966)",
+        "basis": "printed_rounded_intermediates"
+      },
+      {
+        "id": "solar_heat_W_per_ft",
+        "label_ru": "Поглощённый солнечный нагрев оболочки",
+        "unit": "W/ft",
+        "book_value": 512.98,
+        "calculated_value": 512.98494,
+        "absolute_difference": 0.004940000000033251,
+        "tolerance": 0.01,
+        "passed": true,
+        "formula": "a_solar × G_printed × (0.5 × A_shell_printed / 144)",
+        "source_page": "31/947 (PDF 966)",
+        "basis": "printed_rounded_intermediates"
+      },
+      {
+        "id": "conductor_radiation_W_per_ft",
+        "label_ru": "Излучение проводника к оболочке",
+        "unit": "W/ft",
+        "book_value": 91.92,
+        "calculated_value": 91.91525901208246,
+        "absolute_difference": 0.004740987917543293,
+        "tolerance": 0.01,
+        "passed": true,
+        "formula": "36.9e−12 × εc × Ac_printed × (378⁴ − 368⁴)",
+        "source_page": "31/948 (PDF 967)",
+        "basis": "printed_rounded_intermediates"
+      },
+      {
+        "id": "conductor_outer_convection_W_per_ft",
+        "label_ru": "Конвекция наружной поверхности проводника",
+        "unit": "W/ft",
+        "book_value": 22.32,
+        "calculated_value": 22.320737662841346,
+        "absolute_difference": 0.0007376628413453545,
+        "tolerance": 0.01,
+        "passed": true,
+        "formula": "0.0022 × Ac_printed × p^0.5 × 10^1.25 / 37.46^0.25",
+        "source_page": "31/948 (PDF 967)",
+        "basis": "printed_rounded_intermediates"
+      },
+      {
+        "id": "conductor_inner_convection_W_per_ft",
+        "label_ru": "Конвекция внутри проводника: только при отверстиях",
+        "unit": "W/ft",
+        "book_value": 21.93,
+        "calculated_value": 21.93537275016929,
+        "absolute_difference": 0.005372750169289731,
+        "tolerance": 0.01,
+        "passed": true,
+        "formula": "0.0022 × Aci_printed × p^0.5 × 10^1.25 / 36.6^0.25",
+        "source_page": "31/948 (PDF 967)",
+        "basis": "printed_rounded_intermediates"
+      },
+      {
+        "id": "shell_radiation_W_per_ft",
+        "label_ru": "Излучение оболочки наружу",
+        "unit": "W/ft",
+        "book_value": 411.76,
+        "calculated_value": 411.76018860098407,
+        "absolute_difference": 0.0001886009840745828,
+        "tolerance": 0.01,
+        "passed": true,
+        "formula": "36.9e−12 × εs × As_printed × (368⁴ − 321⁴)",
+        "source_page": "31/948 (PDF 967)",
+        "basis": "printed_rounded_intermediates"
+      },
+      {
+        "id": "shell_convection_W_per_ft",
+        "label_ru": "Конвекция оболочки наружу",
+        "unit": "W/ft",
+        "book_value": 217.17,
+        "calculated_value": 217.16753712895445,
+        "absolute_difference": 0.0024628710455374403,
+        "tolerance": 0.01,
+        "passed": true,
+        "formula": "0.0022 × As_printed × p^0.5 × 47^1.25 / 59^0.25",
+        "source_page": "31/948 (PDF 967)",
+        "basis": "printed_rounded_intermediates"
+      },
+      {
+        "id": "total_generated_W_per_ft",
+        "label_ru": "Всего тепловыделение с солнцем",
+        "unit": "W/ft",
+        "book_value": 798.87,
+        "calculated_value": 798.87,
+        "absolute_difference": 0.0,
+        "tolerance": 0.01,
+        "passed": true,
+        "formula": "149.22 + 136.67 + 512.98",
+        "source_page": "31/947 (PDF 966)",
+        "basis": "sum_of_printed_rounded_terms"
+      },
+      {
+        "id": "conductor_dissipation_W_per_ft",
+        "label_ru": "Теплоотдача проводника при отверстиях",
+        "unit": "W/ft",
+        "book_value": 136.17,
+        "calculated_value": 136.17000000000002,
+        "absolute_difference": 2.842170943040401e-14,
+        "tolerance": 0.01,
+        "passed": true,
+        "formula": "91.92 + 22.32 + 21.93",
+        "source_page": "31/948 (PDF 967)",
+        "basis": "sum_of_printed_rounded_terms"
+      },
+      {
+        "id": "shell_dissipation_W_per_ft",
+        "label_ru": "Теплоотдача оболочки наружу",
+        "unit": "W/ft",
+        "book_value": 628.93,
+        "calculated_value": 628.93,
+        "absolute_difference": 0.0,
+        "tolerance": 0.01,
+        "passed": true,
+        "formula": "411.76 + 217.17",
+        "source_page": "31/948 (PDF 967)",
+        "basis": "sum_of_printed_rounded_terms"
+      }
+    ],
+    "arithmetic_passed": true,
+    "inputs": {
+      "given": {
+        "geometry_in": {
+          "conductor_outer_diameter": 37.46,
+          "conductor_wall": 0.43,
+          "shell_outer_diameter": 59,
+          "shell_wall": 0.27,
+          "phase_pitch": 68
+        },
+        "electrical": {
+          "frequency_hz": 50,
+          "phase_current_rms_A": 20000,
+          "enclosure_type": "continuous",
+          "shell_current_ratio_assumed": 0.98
+        },
+        "materials": {
+          "rho20_ohm_m": 2.873e-08,
+          "alpha_per_K": 0.00396,
+          "reference_temperature_C": 20
+        },
+        "specified_temperatures_C": {
+          "conductor": 105,
+          "shell": 95,
+          "ambient": 48
+        },
+        "thermal": {
+          "solar_irradiance_W_per_m2": 1100,
+          "solar_absorption": 0.65,
+          "solar_exposed_surface_fraction": 0.5,
+          "emissivity_conductor": 0.85,
+          "emissivity_shell_outer": 0.65,
+          "emissivity_shell_inner": null,
+          "pressure_factor": 1,
+          "conductor_inner_convection_requires_openings": true
+        },
+        "skin_effect_ratio_from_chart": {
+          "conductor": 1.03,
+          "shell": 1.005
+        }
+      },
+      "book_conventions": {
+        "pi_inferred_from_printed_areas": 3.14,
+        "inches_per_foot": 12,
+        "inch_m": 0.0254,
+        "foot_m": 0.3048,
+        "feet_per_metre_in_solar_conversion": 3.28,
+        "kelvin_offset": 273,
+        "radiation_multiplier_W_per_in2_K4": 3.69e-11,
+        "natural_convection_multiplier": 0.0022,
+        "natural_convection_formula": "Q_W_per_ft = 0.0022 * area_in2_per_ft * pressure_factor^0.5 * delta_T_C^1.25 / diameter_in^0.25"
+      },
+      "printed_intermediates": {
+        "conductor_outer_area_in2_per_ft": 1411.49,
+        "conductor_inner_area_in2_per_ft": 1379.09,
+        "shell_cross_section_area_in2": 49.79,
+        "shell_outer_area_in2_per_ft": 2223.12,
+        "conductor_Rdc20_microohm_per_ft": 0.271,
+        "conductor_resistance_temperature_factor": 1.3366,
+        "conductor_Rdc105_microohm_per_ft": 0.3622,
+        "shell_Rdc20_microohm_per_ft": 0.273,
+        "shell_resistance_temperature_factor": 1.297,
+        "shell_Rdc95_microohm_per_ft": 0.354,
+        "conductor_skin_graph_abscissa": 371.54,
+        "shell_skin_graph_abscissa": 375.8,
+        "conductor_wall_to_diameter_ratio": 0.011,
+        "shell_wall_to_diameter_ratio": 0.0046,
+        "solar_irradiance_W_per_ft2": 102.24
+      },
+      "femm_geometry_mm": {
+        "conductor_outer_diameter_mm": 951.4839999999999,
+        "conductor_wall_mm": 10.921999999999999,
+        "shell_outer_diameter_mm": 1498.6,
+        "shell_wall_mm": 6.858,
+        "phase_pitch_mm": 1727.1999999999998
+      }
+    },
+    "totals": {
+      "total_generated_W_per_ft": 798.87,
+      "conductor_dissipation_W_per_ft": 136.17000000000002,
+      "shell_dissipation_W_per_ft": 628.93,
+      "conductor_deficit_W_per_ft": 13.049999999999983,
+      "overall_deficit_W_per_ft": 169.94000000000005,
+      "closed_tube_conductor_dissipation_W_per_ft": 114.24000000000001,
+      "closed_tube_conductor_deficit_W_per_ft": 34.97999999999999,
+      "basis": "sums_of_printed_rounded_terms",
+      "unrounded_term_sums": {
+        "total_generated_W_per_ft": 798.8839432,
+        "conductor_dissipation_W_per_ft": 136.17136942509308,
+        "shell_dissipation_W_per_ft": 628.9277257299385,
+        "conductor_deficit_W_per_ft": 13.055030574906937,
+        "overall_deficit_W_per_ft": 169.95621747006146,
+        "closed_tube_conductor_dissipation_W_per_ft": 114.2359966749238,
+        "closed_tube_conductor_deficit_W_per_ft": 34.990403325076215
+      },
+      "cooling_sufficient_at_specified_temperatures": false,
+      "thermal_equilibrium_was_solved": false,
+      "interpretation_ru": "Положительные дефициты подтверждают недостаточность теплоотдачи при заданных 105/95 °C; это ожидаемый вывод примера, а не ошибка проверки."
+    },
+    "high_precision_geometry": {
+      "basis": "adopted inch dimensions, exact inch-to-metre conversion, math.pi; no intermediate rounding",
+      "geometry_mm": {
+        "conductor_outer_diameter_mm": 951.4839999999999,
+        "conductor_wall_mm": 10.921999999999999,
+        "shell_outer_diameter_mm": 1498.6,
+        "shell_wall_mm": 6.858,
+        "phase_pitch_mm": 1727.1999999999998
+      },
+      "conductor": {
+        "outer_diameter_m": 0.951484,
+        "inner_diameter_m": 0.92964,
+        "wall_m": 0.010922,
+        "cross_section_area_m2": 0.032273010075686184,
+        "temperature_C": 105,
+        "rho_at_temperature_ohm_m": 3.8400518e-08,
+        "Rdc20_ohm_per_m": 8.902175512176531e-07,
+        "Rdc_at_temperature_ohm_per_m": 1.189864778957515e-06,
+        "loss_with_book_current_and_skin_assumptions_W_per_m": 490.22428893049624
+      },
+      "shell": {
+        "outer_diameter_m": 1.4986,
+        "inner_diameter_m": 1.4848839999999999,
+        "wall_m": 0.006858,
+        "cross_section_area_m2": 0.032139644667187724,
+        "temperature_C": 95,
+        "rho_at_temperature_ohm_m": 3.726281e-08,
+        "Rdc20_ohm_per_m": 8.939115630401252e-07,
+        "Rdc_at_temperature_ohm_per_m": 1.1594032972630423e-06,
+        "loss_with_book_current_and_skin_assumptions_W_per_m": 447.6233525299532
+      }
+    },
+    "assumptions": [
+      "Температуры проводника 105 °C и оболочки 95 °C заданы как максимально допустимые для наружного участка, а не получены из решения теплового равновесия. Температура окружающей среды равна 48 °C.",
+      "Числа в W/ft относятся к одной фазе с её оболочкой на фут длины. Электрические потери всех трёх фаз в W/m требуют умножения на 3 и деления на 0.3048. Солнечный нагрев не является электрическими потерями FEMM.",
+      "Ток оболочки 0.98 I принят автором приближённо. Коэффициенты поверхностного эффекта 1.03 и 1.005 сняты с графика для отдельных трубчатых проводников; это входные оценки, а не независимо рассчитанные здесь величины.",
+      "Внутренняя конвекция проводника 21.93 W/ft применима только при наличии отверстий. Для замкнутой экструдированной трубы книга прямо исключает этот путь теплоотдачи.",
+      "Для проводника предполагается матовая чёрная немагнитная окраска с emissivity=0.85, для внешней поверхности оболочки emissivity=0.65. Излучательная способность внутренней поверхности оболочки в примере не задана и не подставляется в эталон как известное свойство.",
+      "Формула излучения проводника в книге использует только emissivity проводника. Она не совпадает с общей формулой обмена двух серых концентрических поверхностей при произвольной emissivity внутренней поверхности оболочки.",
+      "Естественная конвекция вычисляется по формуле автора с диаметром в дюймах и разностью температур; фиксированные коэффициенты h_gap=5 и h_out=10 из предыдущего расчёта к этому эталону не относятся.",
+      "Солнце: 1100 W/m², поглощение 0.65 и половина боковой поверхности оболочки. Это воспроизведение принятого автором консервативного приближения; трактовку облучённой площади следует проверить отдельно перед применением к конкретной установке.",
+      "Для воспроизведения используются напечатанные округлённые промежуточные числа, pi=3.14 по напечатанным площадям и T_K=T_C+273. Метки °C при абсолютных температурах 378/368/321 в формулах четвёртой степени следует читать как K.",
+      "Допуск строк проверяет только округление арифметики книги. Он не является оценкой физической точности, критерием совпадения FEMM с книгой или проверкой достаточности охлаждения.",
+      "Недостаточная теплоотдача при заданных температурах является ожидаемым результатом примера. Положительный дефицит теплового баланса не означает провал проверки арифметики."
+    ],
+    "electromagnetic_targets": {
+      "conductor_loss_W_per_m": 489.56692913385825,
+      "shell_loss_W_per_m": 448.3923884514435,
+      "shell_current_rms_A": 19600.0,
+      "shell_current_ratio": 0.98,
+      "total_loss_three_phase_W_per_m": 2813.8779527559054,
+      "conductor_skin_effect_ratio": 1.03,
+      "shell_skin_effect_ratio": 1.005,
+      "temperature_conductor_C": 105,
+      "temperature_shell_C": 95
+    }
+  },
+  "settings": {
+    "temperature_mode": "prescribed",
+    "conductor_C": 105,
+    "shell_C": 95,
+    "shell_connection": "bonded",
+    "frequency_hz": 50,
+    "phase_current_rms_A": 20000,
+    "meshes_mm": [
+      4,
+      2,
+      1
+    ],
+    "shell_mesh_rule": "min(mesh_mm,2)",
+    "air_mesh_mm": {
+      "inside_conductor": 35,
+      "coaxial_gap": 45,
+      "outside": 250
+    },
+    "arc_max_degrees": 3,
+    "outer_radius_mm": 12000
+  },
+  "cases": [
+    {
+      "mesh_mm": 4,
+      "shell_mesh_mm": 2,
+      "path": "cases/mesh-4",
+      "result_path": "cases/mesh-4/ipb_result.json",
+      "regions": [
+        {
+          "phase": "A",
+          "region": "main",
+          "P_W_per_m": 491.6560657,
+          "current_rms_A": 20000.000008865776,
+          "Rdc_ohm_per_m": 1.189864778957515e-06,
+          "effective_skin_ratio": 1.0330082753076928,
+          "book_skin_ratio": 1.03,
+          "book_loss_W_per_m": 489.56692913385825,
+          "book_current_rms_A": 20000,
+          "loss_difference_percent": 0.42673155432247983,
+          "current_difference_percent": 4.432888090377674e-08
+        },
+        {
+          "phase": "A",
+          "region": "shell",
+          "P_W_per_m": 457.8880718,
+          "current_rms_A": 19802.989265672128,
+          "Rdc_ohm_per_m": 1.1594032972630423e-06,
+          "effective_skin_ratio": 1.0070784315355894,
+          "book_skin_ratio": 1.005,
+          "book_loss_W_per_m": 448.3923884514435,
+          "book_current_rms_A": 19600.0,
+          "loss_difference_percent": 2.117717337118622,
+          "current_difference_percent": 1.0356595187353452
+        },
+        {
+          "phase": "B",
+          "region": "main",
+          "P_W_per_m": 491.7293661,
+          "current_rms_A": 20000.000005438887,
+          "Rdc_ohm_per_m": 1.189864778957515e-06,
+          "effective_skin_ratio": 1.0331622855989073,
+          "book_skin_ratio": 1.03,
+          "book_loss_W_per_m": 489.56692913385825,
+          "book_current_rms_A": 20000,
+          "loss_difference_percent": 0.44170405259348783,
+          "current_difference_percent": 2.7194437279831617e-08
+        },
+        {
+          "phase": "B",
+          "region": "shell",
+          "P_W_per_m": 468.5941222,
+          "current_rms_A": 20031.073611685635,
+          "Rdc_ohm_per_m": 1.1594032972630423e-06,
+          "effective_skin_ratio": 1.0072884443194918,
+          "book_skin_ratio": 1.005,
+          "book_loss_W_per_m": 448.3923884514435,
+          "book_current_rms_A": 19600.0,
+          "loss_difference_percent": 4.505369464081388,
+          "current_difference_percent": 2.1993551616614035
+        },
+        {
+          "phase": "C",
+          "region": "main",
+          "P_W_per_m": 491.6559862,
+          "current_rms_A": 20000.00001130877,
+          "Rdc_ohm_per_m": 1.189864778957515e-06,
+          "effective_skin_ratio": 1.0330081080195426,
+          "book_skin_ratio": 1.03,
+          "book_loss_W_per_m": 489.56692913385825,
+          "book_current_rms_A": 20000,
+          "loss_difference_percent": 0.4267153154804961,
+          "current_difference_percent": 5.654384949593805e-08
+        },
+        {
+          "phase": "C",
+          "region": "shell",
+          "P_W_per_m": 477.777578,
+          "current_rms_A": 20233.5030966986,
+          "Rdc_ohm_per_m": 1.1594032972630423e-06,
+          "effective_skin_ratio": 1.006581798520897,
+          "book_skin_ratio": 1.005,
+          "book_loss_W_per_m": 448.3923884514435,
+          "book_current_rms_A": 19600.0,
+          "loss_difference_percent": 6.553454140923415,
+          "current_difference_percent": 3.2321586566255176
+        }
+      ],
+      "total_loss_W_per_m": 2879.30119,
+      "book_total_loss_W_per_m": 2813.8779527559054,
+      "total_loss_difference_percent": 2.3250204288362735
+    },
+    {
+      "mesh_mm": 2,
+      "shell_mesh_mm": 2,
+      "path": "cases/mesh-2",
+      "result_path": "cases/mesh-2/ipb_result.json",
+      "regions": [
+        {
+          "phase": "A",
+          "region": "main",
+          "P_W_per_m": 491.6639223,
+          "current_rms_A": 20000.00007957645,
+          "Rdc_ohm_per_m": 1.189864778957515e-06,
+          "effective_skin_ratio": 1.0330247753410229,
+          "book_skin_ratio": 1.03,
+          "book_loss_W_per_m": 489.56692913385825,
+          "book_current_rms_A": 20000,
+          "loss_difference_percent": 0.4283363604342662,
+          "current_difference_percent": 3.978822496719658e-07
+        },
+        {
+          "phase": "A",
+          "region": "shell",
+          "P_W_per_m": 457.8875991,
+          "current_rms_A": 19802.98575200417,
+          "Rdc_ohm_per_m": 1.1594032972630423e-06,
+          "effective_skin_ratio": 1.007077749253798,
+          "book_skin_ratio": 1.005,
+          "book_loss_W_per_m": 448.3923884514435,
+          "book_current_rms_A": 19600.0,
+          "loss_difference_percent": 2.1176119160606017,
+          "current_difference_percent": 1.0356415918580082
+        },
+        {
+          "phase": "B",
+          "region": "main",
+          "P_W_per_m": 491.6625753,
+          "current_rms_A": 20000.000085047304,
+          "Rdc_ohm_per_m": 1.189864778957515e-06,
+          "effective_skin_ratio": 1.0330219446223678,
+          "book_skin_ratio": 1.03,
+          "book_loss_W_per_m": 489.56692913385825,
+          "book_current_rms_A": 20000,
+          "loss_difference_percent": 0.42806121930036795,
+          "current_difference_percent": 4.2523652155068703e-07
+        },
+        {
+          "phase": "B",
+          "region": "shell",
+          "P_W_per_m": 468.5944314,
+          "current_rms_A": 20031.078871792888,
+          "Rdc_ohm_per_m": 1.1594032972630423e-06,
+          "effective_skin_ratio": 1.007288579952101,
+          "book_skin_ratio": 1.005,
+          "book_loss_W_per_m": 448.3923884514435,
+          "book_current_rms_A": 19600.0,
+          "loss_difference_percent": 4.505438421540963,
+          "current_difference_percent": 2.1993819989433065
+        },
+        {
+          "phase": "C",
+          "region": "main",
+          "P_W_per_m": 491.6658626,
+          "current_rms_A": 20000.000083406456,
+          "Rdc_ohm_per_m": 1.189864778957515e-06,
+          "effective_skin_ratio": 1.0330288516690866,
+          "book_skin_ratio": 1.03,
+          "book_loss_W_per_m": 489.56692913385825,
+          "book_current_rms_A": 20000,
+          "loss_difference_percent": 0.4287326903096183,
+          "current_difference_percent": 4.1703227907419207e-07
+        },
+        {
+          "phase": "C",
+          "region": "shell",
+          "P_W_per_m": 477.7774857,
+          "current_rms_A": 20233.501203440337,
+          "Rdc_ohm_per_m": 1.1594032972630423e-06,
+          "effective_skin_ratio": 1.0065817924358986,
+          "book_skin_ratio": 1.005,
+          "book_loss_W_per_m": 448.3923884514435,
+          "book_current_rms_A": 19600.0,
+          "loss_difference_percent": 6.553433556274259,
+          "current_difference_percent": 3.232148997144577
+        }
+      ],
+      "total_loss_W_per_m": 2879.2518764,
+      "book_total_loss_W_per_m": 2813.8779527559054,
+      "total_loss_difference_percent": 2.3232679150162725
+    },
+    {
+      "mesh_mm": 1,
+      "shell_mesh_mm": 1,
+      "path": "cases/mesh-1",
+      "result_path": "cases/mesh-1/ipb_result.json",
+      "regions": [
+        {
+          "phase": "A",
+          "region": "main",
+          "P_W_per_m": 491.6633775,
+          "current_rms_A": 20000.000008865776,
+          "Rdc_ohm_per_m": 1.189864778957515e-06,
+          "effective_skin_ratio": 1.0330236379777264,
+          "book_skin_ratio": 1.03,
+          "book_loss_W_per_m": 489.56692913385825,
+          "book_current_rms_A": 20000,
+          "loss_difference_percent": 0.4282250784077282,
+          "current_difference_percent": 4.432888090377674e-08
+        },
+        {
+          "phase": "A",
+          "region": "shell",
+          "P_W_per_m": 457.8298534,
+          "current_rms_A": 19801.679386773445,
+          "Rdc_ohm_per_m": 1.1594032972630423e-06,
+          "effective_skin_ratio": 1.0070836097813873,
+          "book_skin_ratio": 1.005,
+          "book_loss_W_per_m": 448.3923884514435,
+          "book_current_rms_A": 19600.0,
+          "loss_difference_percent": 2.104733530635856,
+          "current_difference_percent": 1.0289764631298215
+        },
+        {
+          "phase": "B",
+          "region": "main",
+          "P_W_per_m": 491.6632271,
+          "current_rms_A": 20000.0000028507,
+          "Rdc_ohm_per_m": 1.189864778957515e-06,
+          "effective_skin_ratio": 1.0330233225968042,
+          "book_skin_ratio": 1.03,
+          "book_loss_W_per_m": 489.56692913385825,
+          "book_current_rms_A": 20000,
+          "loss_difference_percent": 0.42819435737836486,
+          "current_difference_percent": 1.4253491826821118e-08
+        },
+        {
+          "phase": "B",
+          "region": "shell",
+          "P_W_per_m": 468.4931899,
+          "current_rms_A": 20028.8626073664,
+          "Rdc_ohm_per_m": 1.1594032972630423e-06,
+          "effective_skin_ratio": 1.0072938359079808,
+          "book_skin_ratio": 1.005,
+          "book_loss_W_per_m": 448.3923884514435,
+          "book_current_rms_A": 19600.0,
+          "loss_difference_percent": 4.482859648437865,
+          "current_difference_percent": 2.188074527379601
+        },
+        {
+          "phase": "C",
+          "region": "main",
+          "P_W_per_m": 491.6631597,
+          "current_rms_A": 20000.00000070217,
+          "Rdc_ohm_per_m": 1.189864778957515e-06,
+          "effective_skin_ratio": 1.033023181206022,
+          "book_skin_ratio": 1.03,
+          "book_loss_W_per_m": 489.56692913385825,
+          "book_current_rms_A": 20000,
+          "loss_difference_percent": 0.42818059010856646,
+          "current_difference_percent": 3.510849637677893e-09
+        },
+        {
+          "phase": "C",
+          "region": "shell",
+          "P_W_per_m": 477.7234141,
+          "current_rms_A": 20232.326063713597,
+          "Rdc_ohm_per_m": 1.1594032972630423e-06,
+          "effective_skin_ratio": 1.0065847936710446,
+          "book_skin_ratio": 1.005,
+          "book_loss_W_per_m": 448.3923884514435,
+          "book_current_rms_A": 19600.0,
+          "loss_difference_percent": 6.541374564776493,
+          "current_difference_percent": 3.2261533862938636
+        }
+      ],
+      "total_loss_W_per_m": 2879.0362217,
+      "book_total_loss_W_per_m": 2813.8779527559054,
+      "total_loss_difference_percent": 2.3156039472244663
+    }
+  ],
+  "convergence": {
+    "from_mesh_mm": 2,
+    "to_mesh_mm": 1,
+    "criterion_relative": 0.01,
+    "loss_reference_floor_W_per_m": 1.0,
+    "definition": "abs(P1-P2)/max(abs(P1),abs(P2),1 W/m)",
+    "passed": true,
+    "rows": [
+      {
+        "id": "total",
+        "label_ru": "Суммарные потери",
+        "coarse_W_per_m": 2879.2518764,
+        "fine_W_per_m": 2879.0362217,
+        "relative_change": 7.489956046137844e-05,
+        "passed": true
+      },
+      {
+        "id": "main_A",
+        "label_ru": "Проводник A",
+        "coarse_W_per_m": 491.6639223,
+        "fine_W_per_m": 491.6633775,
+        "relative_change": 1.1080739816164521e-06,
+        "passed": true
+      },
+      {
+        "id": "shell_A",
+        "label_ru": "Оболочка A",
+        "coarse_W_per_m": 457.8875991,
+        "fine_W_per_m": 457.8298534,
+        "relative_change": 0.00012611326472588484,
+        "passed": true
+      },
+      {
+        "id": "main_B",
+        "label_ru": "Проводник B",
+        "coarse_W_per_m": 491.6625753,
+        "fine_W_per_m": 491.6632271,
+        "relative_change": 1.325704189434483e-06,
+        "passed": true
+      },
+      {
+        "id": "shell_B",
+        "label_ru": "Оболочка B",
+        "coarse_W_per_m": 468.5944314,
+        "fine_W_per_m": 468.4931899,
+        "relative_change": 0.00021605357045652386,
+        "passed": true
+      },
+      {
+        "id": "main_C",
+        "label_ru": "Проводник C",
+        "coarse_W_per_m": 491.6658626,
+        "fine_W_per_m": 491.6631597,
+        "relative_change": 5.497432719322478e-06,
+        "passed": true
+      },
+      {
+        "id": "shell_C",
+        "label_ru": "Оболочка C",
+        "coarse_W_per_m": 477.7774857,
+        "fine_W_per_m": 477.7234141,
+        "relative_change": 0.00011317318546470412,
+        "passed": true
+      }
+    ]
+  },
+  "source_sha": "4bcc9b43daef5a5a9329a03171a10cedff860247",
+  "run_id": "46908999439",
+  "started_at": "2026-12-02T14:59:26Z",
+  "finished_at": "2026-12-02T15:01:38Z"
+}
