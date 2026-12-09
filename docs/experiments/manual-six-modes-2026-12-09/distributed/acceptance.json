@@ -1,0 +1,218 @@
+{
+  "schema": "ipb-calculation-acceptance-v1",
+  "kind": "femm_distributed_thermal",
+  "scope": {
+    "full_raw_replay": true,
+    "all_thermal_iterations_replayed": true,
+    "public_archive": true,
+    "public_pdf_provenance": true,
+    "public_pdf_manifest": true,
+    "public_sections_match_raw": false,
+    "public_source_field_digest": true,
+    "public_image_hashes": true,
+    "public_images_rerendered": false,
+    "input_artifact": true,
+    "artifact_zip_integrity": true,
+    "restored_json": true,
+    "clipboard_json": true,
+    "downloaded_files": false,
+    "live_browser_interactions": false,
+    "live_deployment_checked": false
+  },
+  "source_run": {
+    "id": 48292593488,
+    "run_attempt": 1,
+    "event": "workflow_dispatch",
+    "head_branch": "main",
+    "head_sha": "a0d154557bb481fa8faaa6f0466759e4724e265d",
+    "status": "completed",
+    "conclusion": "success",
+    "created_at": "2026-12-09T11:33:32Z"
+  },
+  "source_run_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48292593488/attempts/1",
+  "publish_result": true,
+  "request": {
+    "bytes": 1368,
+    "sha256": "e5bae6e7f98a221e59d2810fa11bfdd68924ed37fac497c26b2f73539af08e6b",
+    "exact_bytes_preserved": true,
+    "locations": [
+      "submitted",
+      "raw_input",
+      "calculation_request",
+      "prepared_input"
+    ]
+  },
+  "result": {
+    "sha256": "1280659da6d09b98f0ff134b21d09a206031e081a95d504847fc2a1d16aab862",
+    "thermal_iteration_replays": [
+      {
+        "iteration": 1,
+        "result": {
+          "bytes": 226345,
+          "sha256": "95e822596041f925a1d9f87cafff76ccf724bede69397bf3d3326f453f8a60cb"
+        }
+      },
+      {
+        "iteration": 2,
+        "result": {
+          "bytes": 226481,
+          "sha256": "24ed24813115c381ec3685fc11840b596f11f5e1febd37cd8375a110f7abaf1f"
+        }
+      },
+      {
+        "iteration": 3,
+        "result": {
+          "bytes": 226496,
+          "sha256": "d1aea2b623291f6b5c036081dd9ea391e6127a5828dac7d0506f577d069d9d2b"
+        }
+      },
+      {
+        "iteration": 4,
+        "result": {
+          "bytes": 226515,
+          "sha256": "133387d8f2a243c9c44bd3a3c853dba9e27af3fdea375c4bb33eb9d03d78b2c1"
+        }
+      },
+      {
+        "iteration": 5,
+        "result": {
+          "bytes": 226524,
+          "sha256": "186d3a10f3366b8cb293c15b55fbbcf8602dda3980163be23b0f089ccc76de1e"
+        }
+      }
+    ]
+  },
+  "archive": {
+    "id": "run-48292593488/attempt-1/user",
+    "path": "studies/distributed-thermal/run-48292593488/attempt-1/user/result.json",
+    "run_attempt": 1,
+    "attempt_qualified_path": true,
+    "source_commit_sha": "a0d154557bb481fa8faaa6f0466759e4724e265d",
+    "public_json": {
+      "bytes": 35532,
+      "sha256": "95a0846a84e06ca546dfd3254e63cafddf446f380112bf8e7e5b55bb6f86bfd1"
+    },
+    "files": {
+      "studies/distributed-thermal/index.json": {
+        "bytes": 10291,
+        "sha256": "67c24cc19a0bf812dd2784b5afa78f0c41e15b7fc576cad83ff7085a8fd6f1cc"
+      },
+      "studies/distributed-thermal/run-48292593488/attempt-1/user/REPORT.md": {
+        "bytes": 1431,
+        "sha256": "f919ea6c43001a5e29ec7ebcd6303ec06d7c33f96ffd25a0705da8f703b087bd"
+      },
+      "studies/distributed-thermal/run-48292593488/attempt-1/user/metal-detail.png": {
+        "bytes": 248084,
+        "sha256": "8650f3600792aca29b34eeb6f9d319864ee3db6262febada66fb36242429b240"
+      },
+      "studies/distributed-thermal/run-48292593488/attempt-1/user/result.json": {
+        "bytes": 35532,
+        "sha256": "95a0846a84e06ca546dfd3254e63cafddf446f380112bf8e7e5b55bb6f86bfd1"
+      },
+      "studies/distributed-thermal/run-48292593488/attempt-1/user/temperature.png": {
+        "bytes": 567022,
+        "sha256": "b98e3a04577a6f44fef788422152c18aa731f19c36e56d73fdaf3591c35c80cc"
+      }
+    },
+    "binding": "equal wrapper result; canonical request/result and exact source NPZ digests",
+    "raw_file_sources": {
+      "thermal-field.npz": {
+        "raw_path": "calculation/payload/final/thermal-field.npz",
+        "bytes": 3095781,
+        "sha256": "b53abe348c92f5446bb92d2f70349413586dc92ad04c802e738a61bb105af6c5"
+      }
+    }
+  },
+  "public_pdf": {
+    "path": "thermal/run-48292593488/attempt-1/user.pdf",
+    "source": "studies/distributed-thermal/run-48292593488/attempt-1/user/result.json",
+    "source_sha256": "95a0846a84e06ca546dfd3254e63cafddf446f380112bf8e7e5b55bb6f86bfd1",
+    "bytes": 1470341,
+    "sha256": "33d48f364d4c7af172273b3efb6aec78f775da09ec3fe844e63e1af587f4498e",
+    "pages": 9,
+    "source_run_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48292593488/attempts/1",
+    "source_run_links": 2,
+    "source_created_at": "2026-12-09T11:33:32Z",
+    "source_commit_sha": "a0d154557bb481fa8faaa6f0466759e4724e265d",
+    "run_attempt": 1,
+    "generator_sha": "dc51a18b08258dd3075ab583fa4465fba77a25b0"
+  },
+  "public_reports_index": {
+    "bytes": 28023,
+    "sha256": "d70b72c7f4f233bc9277f9ed7fc3f741cb197baa8d7b94e8794e27902a83c425"
+  },
+  "verified_artifact_pdf": {
+    "bytes": 1469179,
+    "sha256": "75bf9ee1da773c03287d64c3d4ae973d8aed8baee1cd9f73f7d1949342649f0b",
+    "pages": 9
+  },
+  "artifact_zips": [
+    {
+      "id": 16278638005,
+      "name": "ipb-raw-1",
+      "digest": "sha256:e6ac4bc81df90c856b12aeed306e0d62038da2ce3708b026aa34293138d82786",
+      "size_in_bytes": 29885104,
+      "created_at": "2026-12-09T11:36:57Z"
+    },
+    {
+      "id": 16276898328,
+      "name": "ipb-verified-1",
+      "digest": "sha256:7cea67890291f11326463632b4aad2b30cecb3921e3d43a6c869dc5654229303",
+      "size_in_bytes": 1178781,
+      "created_at": "2026-12-09T11:37:48Z"
+    },
+    {
+      "id": 16277207665,
+      "name": "ipb-input-1",
+      "digest": "sha256:59d955ed736c7838439a7d45cb21c2e10abe84833dbb3006c9e8d86c045ebe6f",
+      "size_in_bytes": 1047,
+      "created_at": "2026-12-09T11:33:45Z"
+    }
+  ],
+  "browser_captures": {
+    "restored_json": {
+      "bytes": 1428,
+      "sha256": "1bed759e6c9a7d1a19268bb99216661bdd92e1efd06f294f83553aad122f2ed2",
+      "exact_json_preserved": true,
+      "exact_bytes_preserved": false
+    },
+    "clipboard_json": {
+      "bytes": 1428,
+      "sha256": "1bed759e6c9a7d1a19268bb99216661bdd92e1efd06f294f83553aad122f2ed2",
+      "exact_json_preserved": true,
+      "exact_bytes_preserved": false
+    }
+  },
+  "unchanged_evidence": {
+    "raw": {
+      "files": 96,
+      "bytes": 77589412,
+      "sha256": "379dbdeab6bf23491106f4c0adfe8e8afb80b616a93716b61fb299294fd8ce6b"
+    },
+    "verified": {
+      "files": 2,
+      "bytes": 1469725,
+      "sha256": "4a1a1ead3787ed53cc339211560f6ad3a2482a13ced3f42b46cbfe8c4a8be238"
+    },
+    "input": {
+      "files": 2,
+      "bytes": 1713,
+      "sha256": "bbdb10cccd86e1d713b79797c59aaf149a7420f24832724c782543b2637090b4"
+    },
+    "public_archive": {
+      "files": 5,
+      "bytes": 862360,
+      "sha256": "47eb6dd08ad3c7c744f452cf2275388919448154c88a34cddb64f7d54efd72cc"
+    },
+    "public_reports": {
+      "files": 2,
+      "bytes": 1498364,
+      "sha256": "82f479f97529fa0b75ad7fb915a7a8dbc67503af28b4fef78ecb6493f34dc993"
+    }
+  },
+  "verifier_version": {
+    "repository_commit_sha": "d3bfda5168423633af404772d6e0f6301253708e",
+    "working_tree_dirty": false
+  },
+  "verifier_script_sha256": "eddeb46503183b4e9eed7127dcb88413f807c86711dd901baf2891203c4f239d"
+}

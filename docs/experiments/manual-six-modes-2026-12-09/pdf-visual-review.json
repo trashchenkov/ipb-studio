@@ -1,0 +1,331 @@
+{
+  "schema": "ipb-six-public-pdf-visual-review-v1",
+  "reviewed_at_utc": "2026-12-09T12:15:52Z",
+  "source": "Фактические ответы публичного HTTPS: ../<mode>/https-downloads/report.pdf. Предшествующее побайтовое сопоставление со снимком Pages хранится отдельно.",
+  "method": "Визуальный просмотр локально отрендеренных изображений через view_image; без Browser и без изменения исходных PDF.",
+  "renderer": {
+    "name": "pdftoppm",
+    "version": "26.05.0",
+    "dpi": 120
+  },
+  "render_manifest": "render-manifest.json",
+  "contact_review": {
+    "documents": 6,
+    "pages": 51,
+    "thumbnail_px": [
+      260,
+      368
+    ],
+    "scope": "Общая компоновка всех страниц, наличие/размещение рисунков и таблиц. Мелкий текст миниатюр построчно не прочитан."
+  },
+  "large_review": {
+    "distinct_pages": 27,
+    "full_page_dpi": 120,
+    "additional_detail_crops": 1,
+    "scope": "Шесть титулов; все восемь магнитных карт и страница с двумя температурными иллюстрациями; обе продольные схемы; выбранные геометрии, таблицы и продолжения страниц."
+  },
+  "detail_crops_actually_viewed": [
+    {
+      "mode": "distributed",
+      "page": 7,
+      "image": "distributed/page-7-metal-detail-240dpi.png",
+      "renderer": "PyMuPDF 1.26.6",
+      "dpi": 240,
+      "clip_points": [
+        135,
+        498,
+        465,
+        710
+      ],
+      "purpose": "Проверка небольших локальных температурных карт, их подписей и шкал."
+    }
+  ],
+  "documents": [
+    {
+      "mode": "harmonic",
+      "source_pdf": "../harmonic/https-downloads/report.pdf",
+      "pdf_sha256": "b7242ff77ce6a966cd287570a192b2ebe80eb0f31ce98a0ab27adb2bf665c1d8",
+      "pages": 8,
+      "contact_sheet": "harmonic-contact.png",
+      "contact_pages_actually_viewed": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "large_pages_actually_viewed": [
+        1,
+        2,
+        6
+      ],
+      "large_images_actually_viewed": [
+        "harmonic/page-1.png",
+        "harmonic/page-2.png",
+        "harmonic/page-6.png"
+      ],
+      "observations": [
+        "Титул, масштабное поперечное сечение и магнитная карта просмотрены крупно; наложений текста, обрезания рисунка или пустой карты не замечено.",
+        "Остальные страницы просмотрены только на контактном листе для общей компоновки."
+      ],
+      "blocking_visual_defects_observed": false
+    },
+    {
+      "mode": "fault",
+      "source_pdf": "../fault/https-downloads/report.pdf",
+      "pdf_sha256": "d1eed418814ff514fb143ab244d357d28b56496caea20b42f1ee621f3ad8cdc1",
+      "pages": 7,
+      "contact_sheet": "fault-contact.png",
+      "contact_pages_actually_viewed": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "large_pages_actually_viewed": [
+        1,
+        6,
+        7
+      ],
+      "large_images_actually_viewed": [
+        "fault/page-1.png",
+        "fault/page-6.png",
+        "fault/page-7.png"
+      ],
+      "observations": [
+        "Титул, магнитная карта, таблица сил и завершающая страница просмотрены крупно; карта заполнена, таблица и блок происхождения не перекрываются.",
+        "Пояснение к силам продолжается на следующей странице; текст визуально не потерян."
+      ],
+      "blocking_visual_defects_observed": false
+    },
+    {
+      "mode": "coupled",
+      "source_pdf": "../coupled/https-downloads/report.pdf",
+      "pdf_sha256": "b5f6c7b1278287dd3e91af0cc76f909eae5e3b9e6f082913b51320c923c5ec76",
+      "pages": 10,
+      "contact_sheet": "coupled-contact.png",
+      "contact_pages_actually_viewed": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "large_pages_actually_viewed": [
+        1,
+        7,
+        8,
+        9,
+        10
+      ],
+      "large_images_actually_viewed": [
+        "coupled/page-01.png",
+        "coupled/page-07.png",
+        "coupled/page-08.png",
+        "coupled/page-09.png",
+        "coupled/page-10.png"
+      ],
+      "observations": [
+        "Титул, магнитная карта, таблица сил, тепловая постановка, температуры, итерации и завершение просмотрены крупно.",
+        "Таблица итераций переходит со страницы 8 на 9 с повторённым заголовком; обе части видны.",
+        "Пояснение к силам продолжается на следующей странице; текст визуально не потерян."
+      ],
+      "blocking_visual_defects_observed": false
+    },
+    {
+      "mode": "distributed",
+      "source_pdf": "../distributed/https-downloads/report.pdf",
+      "pdf_sha256": "33d48f364d4c7af172273b3efb6aec78f775da09ec3fe844e63e1af587f4498e",
+      "pages": 9,
+      "contact_sheet": "distributed-contact.png",
+      "contact_pages_actually_viewed": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "large_pages_actually_viewed": [
+        1,
+        7
+      ],
+      "large_images_actually_viewed": [
+        "distributed/page-1.png",
+        "distributed/page-7.png"
+      ],
+      "observations": [
+        "Титул и страница температурных карт просмотрены крупно; обе архивные иллюстрации и таблица температур заполнены и размещены без перекрытий.",
+        "Нижняя иллюстрация локальных перепадов дополнительно просмотрена отдельным увеличенным фрагментом при 240 dpi: видны шесть металлических областей, подписи и обе шкалы. Белые внутренние области не приняты за пустую карту.",
+        "Мелкие подписи нижней иллюстрации требуют увеличения; построчная вычитка всего документа не выполнялась."
+      ],
+      "blocking_visual_defects_observed": false
+    },
+    {
+      "mode": "network",
+      "source_pdf": "../network/https-downloads/report.pdf",
+      "pdf_sha256": "3138cc12ba85d6769450c8fadcfa672976757f134f8720f88db136c89f8e9ab8",
+      "pages": 8,
+      "contact_sheet": "network-contact.png",
+      "contact_pages_actually_viewed": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "large_pages_actually_viewed": [
+        1,
+        2,
+        4,
+        5,
+        6,
+        7
+      ],
+      "large_images_actually_viewed": [
+        "network/page-1.png",
+        "network/page-2.png",
+        "network/page-4.png",
+        "network/page-5.png",
+        "network/page-6.png",
+        "network/page-7.png"
+      ],
+      "observations": [
+        "Титул, геометрия, продольная схема, таблицы потерь связей и обе страницы полей/сил просмотрены крупно.",
+        "Обе магнитные карты заполнены; фазы, оси, шкалы и подписи видны. Схема и таблицы помещаются в область страницы.",
+        "Страница 5 содержит короткую таблицу связей и пояснение с большим свободным остатком страницы."
+      ],
+      "blocking_visual_defects_observed": false
+    },
+    {
+      "mode": "return-network",
+      "source_pdf": "../return-network/https-downloads/report.pdf",
+      "pdf_sha256": "0887f3a5169fb9335afdc5ee7dba89ad0127ab7209d31ee543aa4265d7fe2bb7",
+      "pages": 9,
+      "contact_sheet": "return-network-contact.png",
+      "contact_pages_actually_viewed": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "large_pages_actually_viewed": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "large_images_actually_viewed": [
+        "return-network/page-1.png",
+        "return-network/page-2.png",
+        "return-network/page-3.png",
+        "return-network/page-4.png",
+        "return-network/page-5.png",
+        "return-network/page-6.png",
+        "return-network/page-7.png",
+        "return-network/page-8.png"
+      ],
+      "observations": [
+        "Титул, геометрия с G, продолжение таблицы центров, продольная схема ABC+G, потери и все три страницы полей/сил просмотрены крупно.",
+        "Шина G, все три карты, цветовые шкалы и строки сил G видны; обрезания и наложений не замечено.",
+        "Строка центра фазы C перенесена на следующую страницу с повтором заголовка; данные видны."
+      ],
+      "blocking_visual_defects_observed": false
+    }
+  ],
+  "overall": {
+    "blocking_visual_defects_observed": false,
+    "observed_overlapping_text": false,
+    "observed_blank_field_maps": false,
+    "observed_cropped_drawings": false,
+    "status": "В просмотренном объёме блокирующие визуальные дефекты не обнаружены; сохранены косметические замечания о пагинации."
+  },
+  "cosmetic_notes": [
+    {
+      "id": "pagination-force-explanation",
+      "severity": "cosmetic",
+      "documents": [
+        {
+          "mode": "fault",
+          "pages": [
+            6,
+            7
+          ]
+        },
+        {
+          "mode": "coupled",
+          "pages": [
+            7,
+            8
+          ]
+        }
+      ],
+      "observation": "Последняя строка пояснения к силам вынесена в начало следующей страницы. Перекрытия или потери текста не наблюдалось."
+    },
+    {
+      "id": "pagination-sparse-final-page",
+      "severity": "cosmetic",
+      "documents": [
+        {
+          "mode": "coupled",
+          "pages": [
+            9,
+            10
+          ]
+        }
+      ],
+      "observation": "Страница 10 содержит только завершающий служебный абзац из трёх строк, поэтому почти пуста."
+    },
+    {
+      "id": "pagination-single-row-continuation",
+      "severity": "cosmetic",
+      "documents": [
+        {
+          "mode": "return-network",
+          "pages": [
+            2,
+            3
+          ]
+        }
+      ],
+      "observation": "Одна строка C из таблицы центров фаз перенесена на страницу 3; заголовок повторён, строка читается."
+    }
+  ],
+  "limits": {
+    "not_line_by_line_proofreading": true,
+    "not_numerical_revalidation": true,
+    "browser_download_clicks_verified": false,
+    "all_pages_large_scale_reviewed": false,
+    "contact_sheet_text_readability_not_claimed": true,
+    "source_pdfs_modified": false,
+    "repository_modified": false,
+    "cfd_modified": false,
+    "actions_created": false
+  }
+}

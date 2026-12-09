@@ -1,0 +1,80 @@
+{
+  "schema": "ipb-six-public-pdf-structural-audit-v1",
+  "completed_at_utc": "2026-12-09T12:05:57.615670+00:00",
+  "all_verified": true,
+  "pdf_count": 6,
+  "total_pages": 51,
+  "reports": [
+    {
+      "mode": "harmonic",
+      "pages": 8,
+      "a4": true,
+      "date": true,
+      "exact_attempt_urls": true,
+      "source_json_link": true,
+      "source_commit": true,
+      "verified": true,
+      "audit": "harmonic/https-pdf-audit.json"
+    },
+    {
+      "mode": "fault",
+      "pages": 7,
+      "a4": true,
+      "date": true,
+      "exact_attempt_urls": true,
+      "source_json_link": true,
+      "source_commit": true,
+      "verified": true,
+      "audit": "fault/https-pdf-audit.json"
+    },
+    {
+      "mode": "coupled",
+      "pages": 10,
+      "a4": true,
+      "date": true,
+      "exact_attempt_urls": true,
+      "source_json_link": true,
+      "source_commit": true,
+      "verified": true,
+      "audit": "coupled/https-pdf-audit.json"
+    },
+    {
+      "mode": "distributed",
+      "pages": 9,
+      "a4": true,
+      "date": true,
+      "exact_attempt_urls": true,
+      "source_json_link": true,
+      "source_commit": true,
+      "verified": true,
+      "audit": "distributed/https-pdf-audit.json"
+    },
+    {
+      "mode": "network",
+      "pages": 8,
+      "a4": true,
+      "date": true,
+      "exact_attempt_urls": true,
+      "source_json_link": true,
+      "source_commit": true,
+      "verified": true,
+      "audit": "network/https-pdf-audit.json"
+    },
+    {
+      "mode": "return-network",
+      "pages": 9,
+      "a4": true,
+      "date": true,
+      "exact_attempt_urls": true,
+      "source_json_link": true,
+      "source_commit": true,
+      "verified": true,
+      "audit": "return-network/https-pdf-audit.json"
+    }
+  ],
+  "scope": {
+    "programmatic_page_text_links_and_dimensions": true,
+    "visual_page_rendering_reviewed": false,
+    "browser_download_clicks_verified": false
+  }
+}

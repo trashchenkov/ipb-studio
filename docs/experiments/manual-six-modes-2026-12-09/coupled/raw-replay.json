@@ -1,0 +1,228 @@
+{
+  "schema": "ipb-manual-raw-replay-v1",
+  "mode": "coupled",
+  "kind": "femm_lumped_thermal",
+  "scope": {
+    "full_raw_replay": true,
+    "all_coupled_iterations_replayed": true,
+    "input_raw_verified_zip_integrity": true,
+    "exact_submitted_bytes": true,
+    "local_verified_pdf": true,
+    "unchanged_input_trees": true,
+    "public_archive": false,
+    "public_pdf": false,
+    "live_browser_interactions": false
+  },
+  "source_run": {
+    "id": 48292434151,
+    "run_attempt": 1,
+    "head_sha": "a0d154557bb481fa8faaa6f0466759e4724e265d",
+    "name": "IPB unified user calculation",
+    "event": "workflow_dispatch",
+    "head_branch": "main",
+    "status": "completed",
+    "conclusion": "success",
+    "created_at": "2026-12-09T11:32:36Z"
+  },
+  "source_run_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48292434151/attempts/1",
+  "source_version": {
+    "repository_commit_sha": "a0d154557bb481fa8faaa6f0466759e4724e265d",
+    "working_tree_dirty": false
+  },
+  "artifact_zips": [
+    {
+      "id": 16276862604,
+      "name": "ipb-input-1",
+      "digest": "sha256:4c6cd6db0d9b9e26aba78df5b2ea363f239d0346d37d2a3db6f1fb9ca06d8cf7",
+      "size_in_bytes": 955,
+      "created_at": "2026-12-09T11:32:51Z"
+    },
+    {
+      "id": 16278777042,
+      "name": "ipb-raw-1",
+      "digest": "sha256:f473d7a3030cba37e1cac3600e28cbdc2bf27c99b6a70678f78f75ee938c6890",
+      "size_in_bytes": 2088632,
+      "created_at": "2026-12-09T11:34:04Z"
+    },
+    {
+      "id": 16278796382,
+      "name": "ipb-verified-1",
+      "digest": "sha256:0f3f36e1d940d083c147f0b78c13ed0ca2b819cb79142d8c6423089f7229886a",
+      "size_in_bytes": 241835,
+      "created_at": "2026-12-09T11:34:33Z"
+    }
+  ],
+  "request": {
+    "bytes": 1016,
+    "sha256": "112b5935c01d19fe0e1f2b0b7f4179dd55fee62977514f374091f226cf8e80c2",
+    "exact_bytes_locations": [
+      "input/input.json",
+      "raw/input.json",
+      "raw/calculation/request.json"
+    ]
+  },
+  "prepared_clipboard_capture": {
+    "bytes": 1059,
+    "sha256": "3ab7ad35697879e6ad4a01d71287d7b6fb2ed259447c9bea9f006309585be7f5",
+    "exact_json_preserved": true,
+    "exact_bytes_preserved": false
+  },
+  "result": {
+    "bytes": 250130,
+    "sha256": "569f4fff6c42158aa3d2f860b75698dabd4ee80914b3138f6b9b2bd799608e3c",
+    "path": "payload/ipb_result.json"
+  },
+  "verified_artifact_pdf": {
+    "bytes": 313522,
+    "sha256": "92f385d373023a7cba19c2fa6c3800f69f581c841ddd5bfce07073dca5224160",
+    "pages": 10
+  },
+  "thermal_iteration_replays": [
+    {
+      "iteration": 1,
+      "result": {
+        "bytes": 170339,
+        "sha256": "c930a2d9b167746d82607025d22e2329efd2fe5e5c0f1697c81a9026a885c5a4"
+      }
+    },
+    {
+      "iteration": 2,
+      "result": {
+        "bytes": 170588,
+        "sha256": "29409cece5493d38bc7f2b158e675df190f9a5b9d3a32358bb71c736cae69fc3"
+      }
+    },
+    {
+      "iteration": 3,
+      "result": {
+        "bytes": 170549,
+        "sha256": "1b5885ce5ae2850505e400ceac08859e54887b0c729aaf5dbcf6bf29d5b4c224"
+      }
+    },
+    {
+      "iteration": 4,
+      "result": {
+        "bytes": 170524,
+        "sha256": "b44a8903641d46c89309419bce86176b76d17060a7caf2cbeb351389b73ee6bf"
+      }
+    },
+    {
+      "iteration": 5,
+      "result": {
+        "bytes": 170578,
+        "sha256": "4bf6a4876de18fe2e6026e0d812ed163c429ae3901ab3c4b707d0642a3b869ce"
+      }
+    },
+    {
+      "iteration": 6,
+      "result": {
+        "bytes": 170565,
+        "sha256": "e875cf8f0d123934c72e1b5f0946fa7cafad3ffff9b0d00ef864d13cf6743851"
+      }
+    }
+  ],
+  "numerical_summary": {
+    "electrical_mode": "bonded",
+    "frequency_hz": 60,
+    "phase_current_rms_A": 4700,
+    "total_loss_W_per_m": 321.10964477,
+    "conductor_loss_W_per_m": 200.92047099,
+    "shell_loss_W_per_m": 120.18917378,
+    "region_losses_W_per_m": [
+      {
+        "phase": "A",
+        "region": "main",
+        "P_W_per_m": 66.96680888
+      },
+      {
+        "phase": "A",
+        "region": "shell",
+        "P_W_per_m": 38.93322987
+      },
+      {
+        "phase": "B",
+        "region": "main",
+        "P_W_per_m": 66.97370109
+      },
+      {
+        "phase": "B",
+        "region": "shell",
+        "P_W_per_m": 40.08327835
+      },
+      {
+        "phase": "C",
+        "region": "main",
+        "P_W_per_m": 66.97996102
+      },
+      {
+        "phase": "C",
+        "region": "shell",
+        "P_W_per_m": 41.17266556
+      }
+    ],
+    "field_grid_max_T": 0.0034965662846425122,
+    "thermal": {
+      "converged": true,
+      "iterations": 6,
+      "final_temperatures_C": {
+        "A": {
+          "conductor_C": 29.22007061653406,
+          "shell_C": 24.29310226300857
+        },
+        "B": {
+          "conductor_C": 29.24537624740563,
+          "shell_C": 24.318090809513144
+        },
+        "C": {
+          "conductor_C": 29.269320330944872,
+          "shell_C": 24.34175422807116
+        }
+      },
+      "max_temperature_residual_C": 0.05028466612958482,
+      "max_loss_relative_change": 0.0004233734878073517,
+      "max_energy_residual_W_per_m": 9.947598300641403e-14
+    }
+  },
+  "unchanged_evidence": {
+    "input": {
+      "files": 2,
+      "bytes": 1356,
+      "sha256": "8de5d83e7b03adbb0cfbe244c315ed80d25d306f4e712d23fb0ba2f1e4b3f0dc"
+    },
+    "raw": {
+      "files": 105,
+      "bytes": 5909881,
+      "sha256": "2fb67d688c2d0a530b16423354b84ae2c3092247ef1d75791d8f50dee917bf43"
+    },
+    "verified": {
+      "files": 2,
+      "bytes": 314064,
+      "sha256": "6875a5049bfa056a98fd33faf5a1fd55897845d04941394da368ea012d2aa6c1"
+    }
+  },
+  "control_files": {
+    "run.json": {
+      "bytes": 12672,
+      "sha256": "756b08ca479516f13767ee45d02fa70b2f96adb9ce1d40cf74778790f3034262"
+    },
+    "artifacts.json": {
+      "bytes": 2089,
+      "sha256": "c6bdd588d3e2f6d9082e51141e79eac763a9671b058e484e2464bebba854b94b"
+    },
+    "request.json": {
+      "bytes": 1016,
+      "sha256": "112b5935c01d19fe0e1f2b0b7f4179dd55fee62977514f374091f226cf8e80c2"
+    },
+    "prepared-clipboard.json": {
+      "bytes": 1059,
+      "sha256": "3ab7ad35697879e6ad4a01d71287d7b6fb2ed259447c9bea9f006309585be7f5"
+    }
+  },
+  "verifier_version": {
+    "repository_commit_sha": "d3bfda5168423633af404772d6e0f6301253708e",
+    "working_tree_dirty": false
+  },
+  "verifier_script_sha256": "eddeb46503183b4e9eed7127dcb88413f807c86711dd901baf2891203c4f239d",
+  "replay_driver_sha256": "903083db68372ea3650715fd812a7fc27ef7c8d488ec189fac32e009adc3e3dd",
+  "runtime_python": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python"
+}

@@ -1,0 +1,53 @@
+{
+  "schema": "ipb-six-mode-live-https-check-v1",
+  "completed_at_utc": "2026-12-09T12:05:08.997226+00:00",
+  "snapshot_pages_run_id": 48294481062,
+  "snapshot_generator_sha": "dc51a18b08258dd3075ab583fa4465fba77a25b0",
+  "response_count": 12,
+  "all_verified": true,
+  "modes": {
+    "harmonic": {
+      "run_id": 48291693415,
+      "run_attempt": 1,
+      "all_verified": true,
+      "metadata": "harmonic/https-downloads.json"
+    },
+    "fault": {
+      "run_id": 48292305025,
+      "run_attempt": 1,
+      "all_verified": true,
+      "metadata": "fault/https-downloads.json"
+    },
+    "coupled": {
+      "run_id": 48292434151,
+      "run_attempt": 1,
+      "all_verified": true,
+      "metadata": "coupled/https-downloads.json"
+    },
+    "distributed": {
+      "run_id": 48292593488,
+      "run_attempt": 1,
+      "all_verified": true,
+      "metadata": "distributed/https-downloads.json"
+    },
+    "network": {
+      "run_id": 48292695459,
+      "run_attempt": 1,
+      "all_verified": true,
+      "metadata": "network/https-downloads.json"
+    },
+    "return-network": {
+      "run_id": 48292778863,
+      "run_attempt": 1,
+      "all_verified": true,
+      "metadata": "return-network/https-downloads.json"
+    }
+  },
+  "errors": [],
+  "scope": {
+    "ordinary_public_https_get": true,
+    "matches_successful_pages_snapshot": true,
+    "browser_download_clicks_verified": false,
+    "browser_file_export_used": false
+  }
+}

@@ -1,0 +1,188 @@
+{
+  "schema": "ipb-manual-calculation-raw-replay-v1",
+  "status": "verified",
+  "mode": "return-network",
+  "kind": "femm_return_network",
+  "scope": {
+    "full_raw_replay": true,
+    "all_thermal_iterations_replayed": false,
+    "input_artifact": true,
+    "artifact_zip_integrity": true,
+    "submitted_request_exact_bytes_preserved": true,
+    "source_files_unchanged": true,
+    "new_femm_solves": false,
+    "public_archive_checked": false,
+    "live_browser_checked": false
+  },
+  "source_run": {
+    "id": 48292778863,
+    "run_attempt": 1,
+    "event": "workflow_dispatch",
+    "head_branch": "main",
+    "head_sha": "a0d154557bb481fa8faaa6f0466759e4724e265d",
+    "status": "completed",
+    "conclusion": "success",
+    "created_at": "2026-12-09T11:34:37Z"
+  },
+  "source_run_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48292778863/attempts/1",
+  "request": {
+    "bytes": 1695,
+    "sha256": "6fcce0f59f53722cf1d8b060bfc42af28ae1124536f6055ff2709d89de14d41f",
+    "locations": [
+      "request.json",
+      "input/input.json",
+      "raw/input.json",
+      "raw/calculation/request.json"
+    ]
+  },
+  "result": {
+    "bytes": 82414,
+    "sha256": "79540ec5e904ff5f965ee544a38b3a2b94a151bf13b400cb636660643a70a68f",
+    "path": "raw/calculation/payload/result.json",
+    "thermal_iteration_replays": []
+  },
+  "verified_artifact_pdf": {
+    "bytes": 432895,
+    "sha256": "537c60be1ad5c37abd09a7284a48a3639cd13805a431f6d9afc3c1b3ce3730b1",
+    "pages": 9
+  },
+  "artifact_zips": [
+    {
+      "id": 16278861427,
+      "name": "ipb-input-1",
+      "digest": "sha256:619b826c2c62b15c7b424b3df8d1835a01af321b4073283aca988dd7e33e9caa",
+      "size_in_bytes": 1115,
+      "created_at": "2026-12-09T11:34:53Z"
+    },
+    {
+      "id": 16278527109,
+      "name": "ipb-raw-1",
+      "digest": "sha256:5d351404e1f411d6a70cbee918b6564f87462c27c850b1d4d6434649c062603c",
+      "size_in_bytes": 2722262,
+      "created_at": "2026-12-09T11:37:50Z"
+    },
+    {
+      "id": 16278787008,
+      "name": "ipb-verified-1",
+      "digest": "sha256:4d95998adaeae55d4d8b258a09df54b2070ab55d4eb7870d165637b4a527b6c6",
+      "size_in_bytes": 324864,
+      "created_at": "2026-12-09T11:38:38Z"
+    }
+  ],
+  "unchanged_evidence": {
+    "input": {
+      "files": 2,
+      "bytes": 2035,
+      "sha256": "5c00459ed35fd57ebebc4caa6c06d85987f9b45bf83ef8564232ef9e6fd73ea0"
+    },
+    "raw": {
+      "files": 151,
+      "bytes": 8239097,
+      "sha256": "f36c84d8f8015bd6e9baec26d31573d2f6743cfc9389e76a4cb849575e460497"
+    },
+    "verified": {
+      "files": 2,
+      "bytes": 433436,
+      "sha256": "c2965af4270cecc884d169a031fdf7613425b4f90c95e93d9f3481a277c3fff3"
+    },
+    "zips": {
+      "files": 3,
+      "bytes": 3048241,
+      "sha256": "1fc4633d6340214e53f04bd3332fc48150a59535123274d62528e865f1fcc785"
+    },
+    "metadata": {
+      "files": 3,
+      "bytes": 18107,
+      "sha256": "eb892d35eee4de1d9c662d6cdf1cc9f5abb49d7589426c84d95b06ad93d73c55"
+    }
+  },
+  "numerical_summary": {
+    "basis_solves": 6,
+    "direct_sections": 3,
+    "model_checks": {
+      "reciprocity_residual": 1.3995013493437694e-10,
+      "basis_A_rms": 10000.0,
+      "ideal_current_relative_error": 7.315355266808475e-09,
+      "floating_current_relative_error": 2.8735986973973214e-09
+    },
+    "network_checks": {
+      "max_kcl_residual_A": 8.113648875322006e-06,
+      "max_open_return_link_current_A": 9.648639807640172e-07,
+      "projected_kvl_relative": 9.942714294225695e-10,
+      "power_balance_residual_W": 8.116696335491724e-05,
+      "metal_losses_W": 7245.598866817512,
+      "link_losses_W": 7172.439988918939,
+      "total_losses_W": 14418.038855736451,
+      "main_source_power_W": 14418.038760364547,
+      "complete_power_residual_W": -9.537190453556832e-05
+    },
+    "sections": [
+      {
+        "index": 1,
+        "length_m": 7,
+        "losses_W_per_m": {
+          "main": 103.88016540999999,
+          "shell": 125.64279525999999,
+          "return": 0.01623624547,
+          "total": 229.53919691546997
+        },
+        "section_metal_loss_W": 1606.7743784082897,
+        "loop_voltage_relative_error": 9.597623233443206e-10,
+        "field_grid_peak_T": 0.004152933114965403,
+        "source_sha256": "5c34a070762525d20043a84ad97a0d81b7734f55e020fb075f8e567ac52463e6",
+        "branch_current_magnitudes_rms_A": [
+          5219.165935227817,
+          5219.46265885969,
+          5713.327434558789,
+          28.69390288767015
+        ]
+      },
+      {
+        "index": 2,
+        "length_m": 11,
+        "losses_W_per_m": {
+          "main": 103.88042401,
+          "shell": 133.13444591,
+          "return": 0.01558874655,
+          "total": 237.03045866655
+        },
+        "section_metal_loss_W": 2607.33504533205,
+        "loop_voltage_relative_error": 8.470697771840119e-10,
+        "field_grid_peak_T": 0.004136268730522638,
+        "source_sha256": "ae73074d6dc9945b7f0a979fb935507257c0e24f61dca475064787a678a2e998",
+        "branch_current_magnitudes_rms_A": [
+          5637.41454199391,
+          5694.644392266393,
+          5676.772590649717,
+          28.69390212085677
+        ]
+      },
+      {
+        "index": 3,
+        "length_m": 13,
+        "losses_W_per_m": {
+          "main": 103.87621353,
+          "shell": 129.30826581,
+          "return": 0.007016281321,
+          "total": 233.191495621321
+        },
+        "section_metal_loss_W": 3031.489443077173,
+        "loop_voltage_relative_error": 9.243084058247227e-10,
+        "field_grid_peak_T": 0.004142303927893901,
+        "source_sha256": "9431b321fb300c8be2c6b2794e3400a36d814d6e333e5b39ae64f26a7ff0be7d",
+        "branch_current_magnitudes_rms_A": [
+          5608.690693785136,
+          5462.9810054299105,
+          5567.917539548336,
+          18.98275883450328
+        ]
+      }
+    ]
+  },
+  "verifier_version": {
+    "repository_commit_sha": "d3bfda5168423633af404772d6e0f6301253708e",
+    "working_tree_dirty": false
+  },
+  "verifier_script_sha256": "eddeb46503183b4e9eed7127dcb88413f807c86711dd901baf2891203c4f239d",
+  "driver_sha256": "667af1b5bc179c34704e7b9df4fe80f3163e549da928d7a82be91ab8a93e9b9c"
+}

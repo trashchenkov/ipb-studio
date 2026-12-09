@@ -1,0 +1,24 @@
+{
+  "mode": "distributed",
+  "run": 48293335888,
+  "job": 148266211674,
+  "source_run_id": 48292593488,
+  "source_attempt": 1,
+  "route": "distributed",
+  "publisher": {
+    "id": 48293335888,
+    "run_attempt": 1,
+    "status": "completed",
+    "conclusion": "success",
+    "head_sha": "976adb821b1fd3c4aad1e85100169e570a909dc9",
+    "created_at": "2026-12-09T11:37:55Z",
+    "html_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48293335888"
+  },
+  "log_evidence": [
+    "2026-12-09T11:38:58.6008739Z Published unified calculation 48292593488 distributed",
+    "2026-12-09T11:38:58.7792520Z [main eed8632] Publish verified unified calculation 48292593488 attempt 1",
+    "2026-12-09T11:39:00.5547110Z    976adb8..eed8632  HEAD -> main"
+  ],
+  "schema": "ipb-manual-calculation-publication-evidence-v1",
+  "publication_commit_sha": "eed863283913f2bb09137c1bc520533dd156b846"
+}

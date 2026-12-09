@@ -1,0 +1,176 @@
+[
+  {
+    "mode": "harmonic",
+    "exit_code": 0,
+    "seconds": 1.71,
+    "kind": "femm_harmonic",
+    "pages": 8,
+    "scope": {
+      "full_raw_replay": true,
+      "all_thermal_iterations_replayed": false,
+      "public_archive": true,
+      "public_pdf_provenance": true,
+      "public_pdf_manifest": true,
+      "public_sections_match_raw": false,
+      "public_source_field_digest": false,
+      "public_image_hashes": false,
+      "public_images_rerendered": false,
+      "input_artifact": true,
+      "artifact_zip_integrity": true,
+      "restored_json": true,
+      "clipboard_json": true,
+      "downloaded_files": false,
+      "live_browser_interactions": false,
+      "live_deployment_checked": false
+    },
+    "verifier": {
+      "repository_commit_sha": "d3bfda5168423633af404772d6e0f6301253708e",
+      "working_tree_dirty": false
+    }
+  },
+  {
+    "mode": "fault",
+    "exit_code": 0,
+    "seconds": 1.72,
+    "kind": "femm_harmonic_fault",
+    "pages": 7,
+    "scope": {
+      "full_raw_replay": true,
+      "all_thermal_iterations_replayed": false,
+      "public_archive": true,
+      "public_pdf_provenance": true,
+      "public_pdf_manifest": true,
+      "public_sections_match_raw": false,
+      "public_source_field_digest": false,
+      "public_image_hashes": false,
+      "public_images_rerendered": false,
+      "input_artifact": true,
+      "artifact_zip_integrity": true,
+      "restored_json": true,
+      "clipboard_json": true,
+      "downloaded_files": false,
+      "live_browser_interactions": false,
+      "live_deployment_checked": false
+    },
+    "verifier": {
+      "repository_commit_sha": "d3bfda5168423633af404772d6e0f6301253708e",
+      "working_tree_dirty": false
+    }
+  },
+  {
+    "mode": "coupled",
+    "exit_code": 0,
+    "seconds": 2.0,
+    "kind": "femm_lumped_thermal",
+    "pages": 10,
+    "scope": {
+      "full_raw_replay": true,
+      "all_thermal_iterations_replayed": true,
+      "public_archive": true,
+      "public_pdf_provenance": true,
+      "public_pdf_manifest": true,
+      "public_sections_match_raw": false,
+      "public_source_field_digest": false,
+      "public_image_hashes": false,
+      "public_images_rerendered": false,
+      "input_artifact": true,
+      "artifact_zip_integrity": true,
+      "restored_json": true,
+      "clipboard_json": true,
+      "downloaded_files": false,
+      "live_browser_interactions": false,
+      "live_deployment_checked": false
+    },
+    "verifier": {
+      "repository_commit_sha": "d3bfda5168423633af404772d6e0f6301253708e",
+      "working_tree_dirty": false
+    }
+  },
+  {
+    "mode": "distributed",
+    "exit_code": 0,
+    "seconds": 25.28,
+    "kind": "femm_distributed_thermal",
+    "pages": 9,
+    "scope": {
+      "full_raw_replay": true,
+      "all_thermal_iterations_replayed": true,
+      "public_archive": true,
+      "public_pdf_provenance": true,
+      "public_pdf_manifest": true,
+      "public_sections_match_raw": false,
+      "public_source_field_digest": true,
+      "public_image_hashes": true,
+      "public_images_rerendered": false,
+      "input_artifact": true,
+      "artifact_zip_integrity": true,
+      "restored_json": true,
+      "clipboard_json": true,
+      "downloaded_files": false,
+      "live_browser_interactions": false,
+      "live_deployment_checked": false
+    },
+    "verifier": {
+      "repository_commit_sha": "d3bfda5168423633af404772d6e0f6301253708e",
+      "working_tree_dirty": false
+    }
+  },
+  {
+    "mode": "network",
+    "exit_code": 0,
+    "seconds": 1.75,
+    "kind": "femm_shell_network",
+    "pages": 8,
+    "scope": {
+      "full_raw_replay": true,
+      "all_thermal_iterations_replayed": false,
+      "public_archive": true,
+      "public_pdf_provenance": true,
+      "public_pdf_manifest": true,
+      "public_sections_match_raw": true,
+      "public_source_field_digest": false,
+      "public_image_hashes": false,
+      "public_images_rerendered": false,
+      "input_artifact": true,
+      "artifact_zip_integrity": true,
+      "restored_json": true,
+      "clipboard_json": true,
+      "downloaded_files": false,
+      "live_browser_interactions": false,
+      "live_deployment_checked": false
+    },
+    "verifier": {
+      "repository_commit_sha": "d3bfda5168423633af404772d6e0f6301253708e",
+      "working_tree_dirty": false
+    }
+  },
+  {
+    "mode": "return-network",
+    "exit_code": 0,
+    "seconds": 1.94,
+    "kind": "femm_return_network",
+    "pages": 9,
+    "scope": {
+      "full_raw_replay": true,
+      "all_thermal_iterations_replayed": false,
+      "public_archive": true,
+      "public_pdf_provenance": true,
+      "public_pdf_manifest": true,
+      "public_sections_match_raw": true,
+      "public_source_field_digest": false,
+      "public_image_hashes": false,
+      "public_images_rerendered": false,
+      "input_artifact": true,
+      "artifact_zip_integrity": true,
+      "restored_json": true,
+      "clipboard_json": true,
+      "downloaded_files": false,
+      "live_browser_interactions": false,
+      "live_deployment_checked": false
+    },
+    "verifier": {
+      "repository_commit_sha": "d3bfda5168423633af404772d6e0f6301253708e",
+      "working_tree_dirty": false
+    }
+  }
+]

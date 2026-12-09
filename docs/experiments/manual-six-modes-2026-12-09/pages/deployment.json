@@ -1,0 +1,872 @@
+{
+  "schema": "ipb-manual-six-pages-deployment-v1",
+  "recorded_at_utc": "2026-12-09T11:52:25.629120+00:00",
+  "repository": "trashchenkov/ipb-studio",
+  "site_directory": "/workspace/scratch/4f36fb52d6ca/manual-six-evidence/pages/site",
+  "source_api_file": "deployment-api.json",
+  "required_ui_commit": "5d70e2e93590bf7d62efe40977ffb934d0830658",
+  "main_sha_at_selection": "dc51a18b08258dd3075ab583fa4465fba77a25b0",
+  "pages_run": {
+    "id": 48294481062,
+    "run_attempt": 1,
+    "head_sha": "dc51a18b08258dd3075ab583fa4465fba77a25b0",
+    "event": "workflow_run",
+    "status": "completed",
+    "conclusion": "success",
+    "created_at": "2026-12-09T11:44:42Z",
+    "updated_at": "2026-12-09T11:47:45Z",
+    "html_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48294481062"
+  },
+  "pages_job": {
+    "id": 148270172188,
+    "run_id": 48294481062,
+    "run_attempt": 1,
+    "head_sha": "dc51a18b08258dd3075ab583fa4465fba77a25b0",
+    "name": "deploy",
+    "status": "completed",
+    "conclusion": "success",
+    "started_at": "2026-12-09T11:45:01Z",
+    "completed_at": "2026-12-09T11:47:44Z",
+    "html_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48294481062/job/148270172188"
+  },
+  "deploy_step": {
+    "name": "Deploy",
+    "status": "completed",
+    "conclusion": "success",
+    "number": 10,
+    "started_at": "2026-12-09T11:47:31Z",
+    "completed_at": "2026-12-09T11:47:43Z"
+  },
+  "checkout": {
+    "sha": "dc51a18b08258dd3075ab583fa4465fba77a25b0",
+    "job_id": 148270172188,
+    "source": "GitHub Actions job log: git log -1 --format=%H",
+    "deploy_reported_success": true
+  },
+  "artifact": {
+    "id": 16278989814,
+    "name": "github-pages",
+    "size_in_bytes": 146652434,
+    "url": "https://api.github.com/repos/trashchenkov/ipb-studio/actions/artifacts/16278989814",
+    "archive_download_url": "https://api.github.com/repos/trashchenkov/ipb-studio/actions/artifacts/16278989814/zip",
+    "expired": false,
+    "created_at": "2026-12-09T11:47:11Z",
+    "expires_at": "2026-12-10T11:47:05Z",
+    "updated_at": "2026-12-09T11:47:11Z",
+    "digest": "sha256:85ae179cec8c848f0d3b322bfe3ff235526619b6cbb66a5cfc49164761c73f2a",
+    "workflow_run": {
+      "id": 48294481062,
+      "repository_id": 1471646788,
+      "head_repository_id": 1471646788,
+      "head_branch": "main",
+      "head_sha": "dc51a18b08258dd3075ab583fa4465fba77a25b0"
+    },
+    "local_file": "github-pages-48294481062-attempt-1.zip",
+    "downloaded_bytes": 146652434,
+    "sha256": "85ae179cec8c848f0d3b322bfe3ff235526619b6cbb66a5cfc49164761c73f2a",
+    "api_size_matches": true,
+    "api_sha256_matches": true
+  },
+  "nested_tar": {
+    "file": "artifact.tar",
+    "size_bytes": 190996480,
+    "sha256": "273c7d817de226372398d72b3caf6115298285c5ac36bb4c3171c827c76b146c"
+  },
+  "extraction": {
+    "zip_contains_only_artifact_tar": true,
+    "tar_symlinks_hardlinks_and_special_files_rejected": true,
+    "absolute_parent_and_backslash_paths_rejected": true,
+    "duplicate_files_rejected": true,
+    "destination_was_new": true,
+    "file_count": 945,
+    "total_file_bytes": 190021566,
+    "inventory": "site-files.json",
+    "inventory_sha256": "bff2f904d62e192f3421ea67d3b84d73dbb1492f7e01d85ebe073c22002bc22c"
+  },
+  "reports_manifest": {
+    "path": "reports/index.json",
+    "size_bytes": 28023,
+    "sha256": "d70b72c7f4f233bc9277f9ed7fc3f741cb197baa8d7b94e8794e27902a83c425",
+    "generator_sha": "dc51a18b08258dd3075ab583fa4465fba77a25b0",
+    "matches_job_checkout_and_run_and_main": true
+  },
+  "ui_files": [
+    {
+      "path": "index.html",
+      "matches_required_ui_commit": true,
+      "pages_script_cache_versions_applied": true,
+      "size_bytes": 154133,
+      "sha256": "8da6fea20e784b478e6c8c82654b07386e3d3612c51ea1b05839031ac90b0e29"
+    },
+    {
+      "path": "distributed_thermal_ui.js",
+      "matches_required_ui_commit": true,
+      "pages_script_cache_versions_applied": false,
+      "size_bytes": 14942,
+      "sha256": "8a14542da3382b2114eb7f3161020b996b8754e5ce326829b1d79d09ca5c9cee"
+    },
+    {
+      "path": "network_results_ui.js",
+      "matches_required_ui_commit": true,
+      "pages_script_cache_versions_applied": false,
+      "size_bytes": 16368,
+      "sha256": "5a3c218ff7f8c2318e75e6d5531fb2555f197d2f000dd8a8254fe08691fbb6fb"
+    }
+  ],
+  "summary": {
+    "generated_report_count": 63,
+    "generated_report_pages": 533,
+    "other_archived_pdf_count": 2,
+    "other_archived_pdf_pages": 17,
+    "all_pdf_count": 65,
+    "all_pdf_pages": 550
+  },
+  "six_mode_publications": [
+    {
+      "mode": "harmonic",
+      "run_id": 48291693415,
+      "run_attempt": 1,
+      "source": "results/run-48291693415.json",
+      "source_sha256": "d6055177ba6396a182ff26346c7342eea85fcb3497cf0ce6dd46e53ee907b843",
+      "pdf": "reports/femm/run-48291693415.pdf",
+      "pdf_sha256": "b7242ff77ce6a966cd287570a192b2ebe80eb0f31ce98a0ab27adb2bf665c1d8",
+      "pages": 8,
+      "request_matches_saved_submission": true
+    },
+    {
+      "mode": "fault",
+      "run_id": 48292305025,
+      "run_attempt": 1,
+      "source": "results/run-48292305025.json",
+      "source_sha256": "63cdd16c6e39340a93a77026c0d142db0b776ab83f17843c44b3d9b13ef8cdd5",
+      "pdf": "reports/femm/run-48292305025.pdf",
+      "pdf_sha256": "d1eed418814ff514fb143ab244d357d28b56496caea20b42f1ee621f3ad8cdc1",
+      "pages": 7,
+      "request_matches_saved_submission": true
+    },
+    {
+      "mode": "coupled",
+      "run_id": 48292434151,
+      "run_attempt": 1,
+      "source": "results/run-48292434151.json",
+      "source_sha256": "20f5a120f73d5f9b09096e7afe116271bafc52fe95f4690e508054e7469891ba",
+      "pdf": "reports/femm/run-48292434151.pdf",
+      "pdf_sha256": "b5f6c7b1278287dd3e91af0cc76f909eae5e3b9e6f082913b51320c923c5ec76",
+      "pages": 10,
+      "request_matches_saved_submission": true
+    },
+    {
+      "mode": "distributed",
+      "run_id": 48292593488,
+      "run_attempt": 1,
+      "source": "studies/distributed-thermal/run-48292593488/attempt-1/user/result.json",
+      "source_sha256": "95a0846a84e06ca546dfd3254e63cafddf446f380112bf8e7e5b55bb6f86bfd1",
+      "pdf": "reports/thermal/run-48292593488/attempt-1/user.pdf",
+      "pdf_sha256": "33d48f364d4c7af172273b3efb6aec78f775da09ec3fe844e63e1af587f4498e",
+      "pages": 9,
+      "request_matches_saved_submission": true
+    },
+    {
+      "mode": "network",
+      "run_id": 48292695459,
+      "run_attempt": 1,
+      "source": "studies/networks/run-48292695459/attempt-1/user/result.json",
+      "source_sha256": "944d947eb2e7b3e53b8df132230f26aeeab9adbf348f43b1df0bce1c8d330972",
+      "pdf": "reports/network/run-48292695459/attempt-1/user.pdf",
+      "pdf_sha256": "3138cc12ba85d6769450c8fadcfa672976757f134f8720f88db136c89f8e9ab8",
+      "pages": 8,
+      "request_matches_saved_submission": true
+    },
+    {
+      "mode": "return-network",
+      "run_id": 48292778863,
+      "run_attempt": 1,
+      "source": "studies/networks/run-48292778863/attempt-1/user/result.json",
+      "source_sha256": "79540ec5e904ff5f965ee544a38b3a2b94a151bf13b400cb636660643a70a68f",
+      "pdf": "reports/network/run-48292778863/attempt-1/user.pdf",
+      "pdf_sha256": "0887f3a5169fb9335afdc5ee7dba89ad0127ab7209d31ee543aa4265d7fe2bb7",
+      "pages": 9,
+      "request_matches_saved_submission": true
+    }
+  ],
+  "generated_reports": [
+    {
+      "kind": "femm",
+      "run_id": 48293868171,
+      "path": "reports/femm/run-48293868171.pdf",
+      "source": "results/run-48293868171.json",
+      "pages": 8,
+      "size_bytes": 299605,
+      "sha256": "93e7d41276b0f63b6e978706ae74bc47cb57481691b486bf71f8cf8a9c407001"
+    },
+    {
+      "kind": "femm",
+      "run_id": 48293868115,
+      "path": "reports/femm/run-48293868115.pdf",
+      "source": "results/run-48293868115.json",
+      "pages": 7,
+      "size_bytes": 293080,
+      "sha256": "f0bd04d89450334e5d4b6ad37d36f707fb60212a45f7f36cb63bee56439ee430"
+    },
+    {
+      "kind": "femm",
+      "run_id": 48292434151,
+      "path": "reports/femm/run-48292434151.pdf",
+      "source": "results/run-48292434151.json",
+      "pages": 10,
+      "size_bytes": 314460,
+      "sha256": "b5f6c7b1278287dd3e91af0cc76f909eae5e3b9e6f082913b51320c923c5ec76"
+    },
+    {
+      "kind": "femm",
+      "run_id": 48292305025,
+      "path": "reports/femm/run-48292305025.pdf",
+      "source": "results/run-48292305025.json",
+      "pages": 7,
+      "size_bytes": 337656,
+      "sha256": "d1eed418814ff514fb143ab244d357d28b56496caea20b42f1ee621f3ad8cdc1"
+    },
+    {
+      "kind": "femm",
+      "run_id": 48291693415,
+      "path": "reports/femm/run-48291693415.pdf",
+      "source": "results/run-48291693415.json",
+      "pages": 8,
+      "size_bytes": 302233,
+      "sha256": "b7242ff77ce6a966cd287570a192b2ebe80eb0f31ce98a0ab27adb2bf665c1d8"
+    },
+    {
+      "kind": "femm",
+      "run_id": 48277874069,
+      "path": "reports/femm/run-48277874069.pdf",
+      "source": "results/run-48277874069.json",
+      "pages": 7,
+      "size_bytes": 338197,
+      "sha256": "de8e80336e45c2f12f0fd913d0e3389e896a1834d5b8d46c60af0d7739bce043"
+    },
+    {
+      "kind": "femm",
+      "run_id": 48226157436,
+      "path": "reports/femm/run-48226157436.pdf",
+      "source": "results/run-48226157436.json",
+      "pages": 7,
+      "size_bytes": 292994,
+      "sha256": "5197ec934058157f81e5ccabdf35f4369e3e984d454cdb832061aef1c07b21ba"
+    },
+    {
+      "kind": "femm",
+      "run_id": 48226157393,
+      "path": "reports/femm/run-48226157393.pdf",
+      "source": "results/run-48226157393.json",
+      "pages": 8,
+      "size_bytes": 299521,
+      "sha256": "1762a2c5ce9ad0ea1737faac677b3ea1ba35485b66de1ee121a6bdf7a878c4bf"
+    },
+    {
+      "kind": "femm",
+      "run_id": 47110565550,
+      "path": "reports/femm/run-47110565550.pdf",
+      "source": "results/run-47110565550.json",
+      "pages": 7,
+      "size_bytes": 293007,
+      "sha256": "843209d21113778e8d2fd4a2193a2694f2dc428749f3088def3b1f7da5b91ba1"
+    },
+    {
+      "kind": "femm",
+      "run_id": 47110565527,
+      "path": "reports/femm/run-47110565527.pdf",
+      "source": "results/run-47110565527.json",
+      "pages": 8,
+      "size_bytes": 299533,
+      "sha256": "2a98e2b864b13c4f67fba3057b9c9da8eaa381f486dcbec54c24454dd069128d"
+    },
+    {
+      "kind": "femm",
+      "run_id": 46935699434,
+      "path": "reports/femm/run-46935699434.pdf",
+      "source": "results/run-46935699434.json",
+      "pages": 7,
+      "size_bytes": 338149,
+      "sha256": "ac4bae963b729abe08754e649f5acfd4c51078360ca0480b67ab0f2091a291ae"
+    },
+    {
+      "kind": "femm",
+      "run_id": 46932875190,
+      "path": "reports/femm/run-46932875190.pdf",
+      "source": "results/run-46932875190.json",
+      "pages": 10,
+      "size_bytes": 343659,
+      "sha256": "476961b3101530f14c3adef57b7d422a801d5fd9e59a48f96b922c40f511eab7"
+    },
+    {
+      "kind": "femm",
+      "run_id": 46922558045,
+      "path": "reports/femm/run-46922558045.pdf",
+      "source": "results/run-46922558045.json",
+      "pages": 10,
+      "size_bytes": 345161,
+      "sha256": "69f50f1179ad5288e67dd75f62d3ea570e36503be0c0a1192b76b39066e5581a"
+    },
+    {
+      "kind": "femm",
+      "run_id": 46917854598,
+      "path": "reports/femm/run-46917854598.pdf",
+      "source": "results/run-46917854598.json",
+      "pages": 10,
+      "size_bytes": 344923,
+      "sha256": "3a37df36ba12c5494da078d0a993dee33f24f3c544803945018b2d8fbe7155ac"
+    },
+    {
+      "kind": "femm",
+      "run_id": 46893678134,
+      "path": "reports/femm/run-46893678134.pdf",
+      "source": "results/run-46893678134.json",
+      "pages": 10,
+      "size_bytes": 343265,
+      "sha256": "53fa3bca65c15f859625f43c1cbf86c22c993767b6fcf6e001161c40000e35f5"
+    },
+    {
+      "kind": "femm",
+      "run_id": 46892526398,
+      "path": "reports/femm/run-46892526398.pdf",
+      "source": "results/run-46892526398.json",
+      "pages": 7,
+      "size_bytes": 338070,
+      "sha256": "f56076635310326147dfb9d913716747790cea0c02e5cec03d6e9fa915bd5e95"
+    },
+    {
+      "kind": "femm",
+      "run_id": 45660685776,
+      "path": "reports/femm/run-45660685776.pdf",
+      "source": "results/run-45660685776.json",
+      "pages": 7,
+      "size_bytes": 338047,
+      "sha256": "1767003cb339b805f1095b4572949b794594171ad5c9e46dac04617d600080ce"
+    },
+    {
+      "kind": "femm",
+      "run_id": 45641343638,
+      "path": "reports/femm/run-45641343638.pdf",
+      "source": "results/run-45641343638.json",
+      "pages": 7,
+      "size_bytes": 335173,
+      "sha256": "893f2590a2a187309740153874efefe441aab2668b6275023541174397d3a0c6"
+    },
+    {
+      "kind": "femm",
+      "run_id": 45631607104,
+      "path": "reports/femm/run-45631607104.pdf",
+      "source": "results/run-45631607104.json",
+      "pages": 7,
+      "size_bytes": 338366,
+      "sha256": "ff371c7476219f59292e8b1e9a15596092f98699d188806b2168f31880468282"
+    },
+    {
+      "kind": "femm",
+      "run_id": 45609880997,
+      "path": "reports/femm/run-45609880997.pdf",
+      "source": "results/run-45609880997.json",
+      "pages": 7,
+      "size_bytes": 337899,
+      "sha256": "6f053ff8dcc316dafe01b4227af5407a7b4e3e6de5de52acc456a149f714b73d"
+    },
+    {
+      "kind": "femm",
+      "run_id": 45607323529,
+      "path": "reports/femm/run-45607323529.pdf",
+      "source": "results/run-45607323529.json",
+      "pages": 7,
+      "size_bytes": 335265,
+      "sha256": "25e48f723c1422422b2f8b1fbaac0117e7afc1431b8dec62e06450041b9a71b8"
+    },
+    {
+      "kind": "femm",
+      "run_id": 45605460943,
+      "path": "reports/femm/run-45605460943.pdf",
+      "source": "results/run-45605460943.json",
+      "pages": 7,
+      "size_bytes": 335266,
+      "sha256": "e36fdbb00959a34abbe6668016730a7b7a5ab813c3c65168e28c0745dcfb2bcd"
+    },
+    {
+      "kind": "femm",
+      "run_id": 45602907854,
+      "path": "reports/femm/run-45602907854.pdf",
+      "source": "results/run-45602907854.json",
+      "pages": 7,
+      "size_bytes": 336231,
+      "sha256": "2a80ecd39b653b589b23b43b565f462d7e0c39c10ccb95ba120ed993b8fac4ee"
+    },
+    {
+      "kind": "femm",
+      "run_id": 45601266752,
+      "path": "reports/femm/run-45601266752.pdf",
+      "source": "results/run-45601266752.json",
+      "pages": 7,
+      "size_bytes": 336237,
+      "sha256": "90ad0c42d7a10239bcbede3c7b44bbbffb5491a048f4ad2dfd39671678fe8741"
+    },
+    {
+      "kind": "distributed",
+      "run_id": 48292593488,
+      "path": "reports/thermal/run-48292593488/attempt-1/user.pdf",
+      "source": "studies/distributed-thermal/run-48292593488/attempt-1/user/result.json",
+      "pages": 9,
+      "size_bytes": 1470341,
+      "sha256": "33d48f364d4c7af172273b3efb6aec78f775da09ec3fe844e63e1af587f4498e"
+    },
+    {
+      "kind": "distributed",
+      "run_id": 48269732434,
+      "path": "reports/thermal/run-48269732434/attempt-1/circular-custom.pdf",
+      "source": "studies/distributed-thermal/run-48269732434/attempt-1/circular-custom/result.json",
+      "pages": 9,
+      "size_bytes": 1489464,
+      "sha256": "1ae710e4a6ff7b5640915389825d18c9d55b2f46801fa0357f5a34b5889d2d73"
+    },
+    {
+      "kind": "distributed",
+      "run_id": 48269732434,
+      "path": "reports/thermal/run-48269732434/attempt-1/circular-indoor.pdf",
+      "source": "studies/distributed-thermal/run-48269732434/attempt-1/circular-indoor/result.json",
+      "pages": 9,
+      "size_bytes": 1485214,
+      "sha256": "a80920d4777fefbe5bba0e2866718813c9313c8eb752740eafb539fe6c70c6f9"
+    },
+    {
+      "kind": "distributed",
+      "run_id": 48269732434,
+      "path": "reports/thermal/run-48269732434/attempt-1/circular-mixed.pdf",
+      "source": "studies/distributed-thermal/run-48269732434/attempt-1/circular-mixed/result.json",
+      "pages": 10,
+      "size_bytes": 1499494,
+      "sha256": "df343a703a25f83c977323fe5f753651790bc0550b1decd48d36afb882eff674"
+    },
+    {
+      "kind": "distributed",
+      "run_id": 48269732434,
+      "path": "reports/thermal/run-48269732434/attempt-1/four-angles-mixed.pdf",
+      "source": "studies/distributed-thermal/run-48269732434/attempt-1/four-angles-mixed/result.json",
+      "pages": 10,
+      "size_bytes": 1463594,
+      "sha256": "fb137028a65a6b54aa5890e97eb2f8fe1ab5d1657804ecffd005ebe9f0ce1064"
+    },
+    {
+      "kind": "distributed",
+      "run_id": 48269732434,
+      "path": "reports/thermal/run-48269732434/attempt-1/four-angles-triangle.pdf",
+      "source": "studies/distributed-thermal/run-48269732434/attempt-1/four-angles-triangle/result.json",
+      "pages": 9,
+      "size_bytes": 1475065,
+      "sha256": "cc527bbe1dae15e8475ecca0c6d2be5a59ba8e1e36689b6d34bb560e514a3dae"
+    },
+    {
+      "kind": "distributed",
+      "run_id": 48095778289,
+      "path": "reports/thermal/run-48095778289/circular-custom.pdf",
+      "source": "studies/distributed-thermal/run-48095778289/circular-custom/result.json",
+      "pages": 9,
+      "size_bytes": 1489378,
+      "sha256": "043610fbdac8fdd949f1d7e13fe1ca58ba95374e9eb9b469f769fa6582763109"
+    },
+    {
+      "kind": "distributed",
+      "run_id": 48095778289,
+      "path": "reports/thermal/run-48095778289/circular-indoor.pdf",
+      "source": "studies/distributed-thermal/run-48095778289/circular-indoor/result.json",
+      "pages": 9,
+      "size_bytes": 1485139,
+      "sha256": "a7e16fc956303205f6d99eb2d89d33b12bb9ba4de97aaeaba3f6c030600e635f"
+    },
+    {
+      "kind": "distributed",
+      "run_id": 48095778289,
+      "path": "reports/thermal/run-48095778289/circular-mixed.pdf",
+      "source": "studies/distributed-thermal/run-48095778289/circular-mixed/result.json",
+      "pages": 10,
+      "size_bytes": 1499414,
+      "sha256": "1221a1230a865ecb139c67d7c7cba7bd0afde199cb725225f7764df93cc96eeb"
+    },
+    {
+      "kind": "distributed",
+      "run_id": 48095778289,
+      "path": "reports/thermal/run-48095778289/four-angles-mixed.pdf",
+      "source": "studies/distributed-thermal/run-48095778289/four-angles-mixed/result.json",
+      "pages": 10,
+      "size_bytes": 1463199,
+      "sha256": "b6d0380749b5575eab058cd97aa50076e353405baa770f68569f6942e91deef1"
+    },
+    {
+      "kind": "distributed",
+      "run_id": 48095778289,
+      "path": "reports/thermal/run-48095778289/four-angles-triangle.pdf",
+      "source": "studies/distributed-thermal/run-48095778289/four-angles-triangle/result.json",
+      "pages": 9,
+      "size_bytes": 1474673,
+      "sha256": "ad9c20a4840598da9d7446ce2ae55bfb8d772311eae958ff59fbe839d013e069"
+    },
+    {
+      "kind": "distributed",
+      "run_id": 48094517140,
+      "path": "reports/thermal/run-48094517140/circular-custom.pdf",
+      "source": "studies/distributed-thermal/run-48094517140/circular-custom/result.json",
+      "pages": 9,
+      "size_bytes": 1489382,
+      "sha256": "381c0046ff972890b65c5a20be64682443c789f723693eabdc9f58ee9204e579"
+    },
+    {
+      "kind": "distributed",
+      "run_id": 48094517140,
+      "path": "reports/thermal/run-48094517140/circular-indoor.pdf",
+      "source": "studies/distributed-thermal/run-48094517140/circular-indoor/result.json",
+      "pages": 9,
+      "size_bytes": 1485131,
+      "sha256": "13cc437852750919128600521b9600c1daa44409b642b0071ef9998d24a03d30"
+    },
+    {
+      "kind": "distributed",
+      "run_id": 48094517140,
+      "path": "reports/thermal/run-48094517140/four-angles-triangle.pdf",
+      "source": "studies/distributed-thermal/run-48094517140/four-angles-triangle/result.json",
+      "pages": 9,
+      "size_bytes": 1474662,
+      "sha256": "898b6cc4e9304eb7d65dda68169830c05e1b6c8e7c917830ae8200b0fb5de2fb"
+    },
+    {
+      "kind": "distributed",
+      "run_id": 47518746235,
+      "path": "reports/thermal/run-47518746235/circular-custom.pdf",
+      "source": "studies/distributed-thermal/run-47518746235/circular-custom/result.json",
+      "pages": 9,
+      "size_bytes": 1489448,
+      "sha256": "9cfac6ec6671679ab2bdd24600a0375e36f7f029182d04571a946602301de58b"
+    },
+    {
+      "kind": "distributed",
+      "run_id": 47518746235,
+      "path": "reports/thermal/run-47518746235/circular-indoor.pdf",
+      "source": "studies/distributed-thermal/run-47518746235/circular-indoor/result.json",
+      "pages": 9,
+      "size_bytes": 1485190,
+      "sha256": "c22c211d7f77eb8256324765c99fec2a58286a13a17000c65b4e82994e8cc2ac"
+    },
+    {
+      "kind": "distributed",
+      "run_id": 47518746235,
+      "path": "reports/thermal/run-47518746235/four-angles-triangle.pdf",
+      "source": "studies/distributed-thermal/run-47518746235/four-angles-triangle/result.json",
+      "pages": 9,
+      "size_bytes": 1474735,
+      "sha256": "3915e1d12235900dd1503f7387558b9440fefbc3d03f869901480abddf32abb7"
+    },
+    {
+      "kind": "network",
+      "run_id": 48292778863,
+      "path": "reports/network/run-48292778863/attempt-1/user.pdf",
+      "source": "studies/networks/run-48292778863/attempt-1/user/result.json",
+      "pages": 9,
+      "size_bytes": 434667,
+      "sha256": "0887f3a5169fb9335afdc5ee7dba89ad0127ab7209d31ee543aa4265d7fe2bb7"
+    },
+    {
+      "kind": "network",
+      "run_id": 48292695459,
+      "path": "reports/network/run-48292695459/attempt-1/user.pdf",
+      "source": "studies/networks/run-48292695459/attempt-1/user/result.json",
+      "pages": 8,
+      "size_bytes": 392827,
+      "sha256": "3138cc12ba85d6769450c8fadcfa672976757f134f8720f88db136c89f8e9ab8"
+    },
+    {
+      "kind": "network",
+      "run_id": 48225410736,
+      "path": "reports/network/run-48225410736/attempt-1/angles-triangle-mixed.pdf",
+      "source": "studies/networks/run-48225410736/attempt-1/angles-triangle-mixed/result.json",
+      "pages": 9,
+      "size_bytes": 469714,
+      "sha256": "39a20520386282e337c887f4e5050e563ad8b857162b10487284ab781bf597c4"
+    },
+    {
+      "kind": "network",
+      "run_id": 48225410736,
+      "path": "reports/network/run-48225410736/attempt-1/circular-custom.pdf",
+      "source": "studies/networks/run-48225410736/attempt-1/circular-custom/result.json",
+      "pages": 8,
+      "size_bytes": 394075,
+      "sha256": "36227ea8bd8f2004b47b4089bd546b31a75ed2bb642b9ac0e286a0aaaf3bf9fa"
+    },
+    {
+      "kind": "network",
+      "run_id": 48225410715,
+      "path": "reports/network/run-48225410715/attempt-1/angles-all-stations.pdf",
+      "source": "studies/networks/run-48225410715/attempt-1/angles-all-stations/result.json",
+      "pages": 9,
+      "size_bytes": 437583,
+      "sha256": "5f64fe0c9c75cb028b87135cc2f5bbc602f130f8eb2d7462ecb629925019ac18"
+    },
+    {
+      "kind": "network",
+      "run_id": 48225410715,
+      "path": "reports/network/run-48225410715/attempt-1/angles-one-attachment.pdf",
+      "source": "studies/networks/run-48225410715/attempt-1/angles-one-attachment/result.json",
+      "pages": 9,
+      "size_bytes": 436575,
+      "sha256": "7c9516042bdeafec42fcdc5a18f2eafba1fd94d0b78e220c1d283cba96a4f039"
+    },
+    {
+      "kind": "network",
+      "run_id": 48225410715,
+      "path": "reports/network/run-48225410715/attempt-1/circular-open-middle.pdf",
+      "source": "studies/networks/run-48225410715/attempt-1/circular-open-middle/result.json",
+      "pages": 8,
+      "size_bytes": 393716,
+      "sha256": "fbfebef9b2ac928ee8b4cfcfeb6a7be63cc4e8b342f43ef43d455bf2dc2cdc7c"
+    },
+    {
+      "kind": "network",
+      "run_id": 48201023268,
+      "path": "reports/network/run-48201023268/attempt-1/angles-triangle-mixed.pdf",
+      "source": "studies/networks/run-48201023268/attempt-1/angles-triangle-mixed/result.json",
+      "pages": 9,
+      "size_bytes": 469716,
+      "sha256": "0577d3eb71c4959c099898361c21362b3ee16f94971f849eb7b59dc7c1f21033"
+    },
+    {
+      "kind": "network",
+      "run_id": 48201023268,
+      "path": "reports/network/run-48201023268/attempt-1/circular-custom.pdf",
+      "source": "studies/networks/run-48201023268/attempt-1/circular-custom/result.json",
+      "pages": 8,
+      "size_bytes": 394073,
+      "sha256": "76e90c855dcf9f31306639de0c1fd77ce0e4b07d97875e76c3bee018529b6f2c"
+    },
+    {
+      "kind": "network",
+      "run_id": 48201023268,
+      "path": "reports/network/run-48201023268/angles-triangle-mixed.pdf",
+      "source": "studies/networks/run-48201023268/angles-triangle-mixed/result.json",
+      "pages": 9,
+      "size_bytes": 469384,
+      "sha256": "0d2166947917f37cfaca9360ead156498ca0d93eb12f9890f502ca24107483a4"
+    },
+    {
+      "kind": "network",
+      "run_id": 48201023268,
+      "path": "reports/network/run-48201023268/circular-custom.pdf",
+      "source": "studies/networks/run-48201023268/circular-custom/result.json",
+      "pages": 8,
+      "size_bytes": 393773,
+      "sha256": "9706fbd34fe68219321c32dc6961127ba2747b50cb98b032d7b4b371d7da112c"
+    },
+    {
+      "kind": "network",
+      "run_id": 48116831967,
+      "path": "reports/network/run-48116831967/angles-all-stations.pdf",
+      "source": "studies/networks/run-48116831967/angles-all-stations/result.json",
+      "pages": 9,
+      "size_bytes": 437251,
+      "sha256": "2c0215147d5a0a7a73594bcafbd5af19d4aef25c4e36a1794a06f6178d3d8cf0"
+    },
+    {
+      "kind": "network",
+      "run_id": 48116831967,
+      "path": "reports/network/run-48116831967/angles-one-attachment.pdf",
+      "source": "studies/networks/run-48116831967/angles-one-attachment/result.json",
+      "pages": 9,
+      "size_bytes": 436253,
+      "sha256": "abfc1d279890b3d15cd35adcd81c20738411a678bd0b2c5a7b2e9fa5f4e29368"
+    },
+    {
+      "kind": "network",
+      "run_id": 48116831967,
+      "path": "reports/network/run-48116831967/circular-open-middle.pdf",
+      "source": "studies/networks/run-48116831967/circular-open-middle/result.json",
+      "pages": 8,
+      "size_bytes": 393426,
+      "sha256": "1b301fdf6fcdb59382877f631cfc60428b1825c4ceb60e08213551afd9935771"
+    },
+    {
+      "kind": "network",
+      "run_id": 48116569311,
+      "path": "reports/network/run-48116569311/angles-all-stations.pdf",
+      "source": "studies/networks/run-48116569311/angles-all-stations/result.json",
+      "pages": 9,
+      "size_bytes": 437245,
+      "sha256": "bf01d5a64fc7e19dc3a6b1029181545c8132a1dcefd336b2fa809a0c842c1bc1"
+    },
+    {
+      "kind": "network",
+      "run_id": 48116569311,
+      "path": "reports/network/run-48116569311/angles-one-attachment.pdf",
+      "source": "studies/networks/run-48116569311/angles-one-attachment/result.json",
+      "pages": 9,
+      "size_bytes": 436250,
+      "sha256": "c528a85e0271bb8530293daf93fe33805be090d79680044ae0d272ff9406a350"
+    },
+    {
+      "kind": "network",
+      "run_id": 48116569311,
+      "path": "reports/network/run-48116569311/circular-open-middle.pdf",
+      "source": "studies/networks/run-48116569311/circular-open-middle/result.json",
+      "pages": 8,
+      "size_bytes": 393423,
+      "sha256": "a7538d74f7d122f425153be6d7505cf5447618f1b10b27f2febb22f0ecc7b560"
+    },
+    {
+      "kind": "network",
+      "run_id": 48099657187,
+      "path": "reports/network/run-48099657187/angles-all-stations.pdf",
+      "source": "studies/networks/run-48099657187/angles-all-stations/result.json",
+      "pages": 9,
+      "size_bytes": 437248,
+      "sha256": "0ae0b98911921efc948f072ebf8322aaa20788f38cbc0a1f3861ae1233569de1"
+    },
+    {
+      "kind": "network",
+      "run_id": 48099657187,
+      "path": "reports/network/run-48099657187/angles-one-attachment.pdf",
+      "source": "studies/networks/run-48099657187/angles-one-attachment/result.json",
+      "pages": 9,
+      "size_bytes": 436250,
+      "sha256": "eae22cdcbaf2532488578dce46f10f18cfb8d46096e8c920398f84d9bdf8058e"
+    },
+    {
+      "kind": "network",
+      "run_id": 48099657187,
+      "path": "reports/network/run-48099657187/circular-open-middle.pdf",
+      "source": "studies/networks/run-48099657187/circular-open-middle/result.json",
+      "pages": 8,
+      "size_bytes": 393424,
+      "sha256": "cd32309ed61f86daa7042533ddc505c8113143b97310aba7d7d690b72d7ff3c3"
+    },
+    {
+      "kind": "network",
+      "run_id": 48095778320,
+      "path": "reports/network/run-48095778320/angles-triangle-mixed.pdf",
+      "source": "studies/networks/run-48095778320/angles-triangle-mixed/result.json",
+      "pages": 9,
+      "size_bytes": 469662,
+      "sha256": "a3e40996e9aee7bac0e1c66c9f3fc3a4b59fea4499fb11969629e8530ec63b61"
+    },
+    {
+      "kind": "network",
+      "run_id": 48095778320,
+      "path": "reports/network/run-48095778320/circular-custom.pdf",
+      "source": "studies/networks/run-48095778320/circular-custom/result.json",
+      "pages": 8,
+      "size_bytes": 394031,
+      "sha256": "244f17f8b51e7f386ed3b51587ba30faf580f9ce4c70f1d2ea73139c50d1052a"
+    }
+  ],
+  "other_archived_pdfs": [
+    {
+      "path": "studies/shell-network-thermal/run-48217775495/user/report.pdf",
+      "pages": 8,
+      "size_bytes": 1566052,
+      "sha256": "d4c6f070f58e095014218fa8e22a43a97f51afba3337a71be403d2d1cacf16a5"
+    },
+    {
+      "path": "studies/shell-network-thermal/run-48257782604/attempt-1/user/report.pdf",
+      "pages": 9,
+      "size_bytes": 2151927,
+      "sha256": "91869d1f4b875e287dfee30ac3aa5a9d3adb8ee21378acfc66fcea3fc4354600"
+    }
+  ],
+  "preceding_producers": [
+    {
+      "id": 48293868171,
+      "run_attempt": 1,
+      "name": "Four-angle IPB triangle pilot",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5d70e2e93590bf7d62efe40977ffb934d0830658",
+      "created_at": "2026-12-09T11:41:02Z",
+      "updated_at": "2026-12-09T11:43:20Z"
+    },
+    {
+      "id": 48293868115,
+      "run_attempt": 1,
+      "name": "Four-angle IPB electromagnetic pilot",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5d70e2e93590bf7d62efe40977ffb934d0830658",
+      "created_at": "2026-12-09T11:41:02Z",
+      "updated_at": "2026-12-09T11:43:47Z"
+    }
+  ],
+  "preceding_publishers": [
+    {
+      "id": 48294335521,
+      "run_attempt": 1,
+      "name": "Publish validated FEMM results",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5d70e2e93590bf7d62efe40977ffb934d0830658",
+      "created_at": "2026-12-09T11:43:49Z",
+      "updated_at": "2026-12-09T11:44:37Z"
+    },
+    {
+      "id": 48294260450,
+      "run_attempt": 1,
+      "name": "Publish validated FEMM results",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5d70e2e93590bf7d62efe40977ffb934d0830658",
+      "created_at": "2026-12-09T11:43:23Z",
+      "updated_at": "2026-12-09T11:44:05Z"
+    }
+  ],
+  "ancestry": {
+    "status": "ahead",
+    "ahead_by": 2,
+    "behind_by": 0,
+    "commits": [
+      {
+        "sha": "1e727b9de101cb778d740737dde20f20955d14e7",
+        "message": "Publish FEMM result from run 48293868171 attempt 1",
+        "parents": [
+          "5d70e2e93590bf7d62efe40977ffb934d0830658"
+        ]
+      },
+      {
+        "sha": "dc51a18b08258dd3075ab583fa4465fba77a25b0",
+        "message": "Publish FEMM result from run 48293868115 attempt 1",
+        "parents": [
+          "1e727b9de101cb778d740737dde20f20955d14e7"
+        ]
+      }
+    ],
+    "changed_files": [
+      {
+        "filename": "results/index.json",
+        "status": "modified"
+      },
+      {
+        "filename": "results/latest.json",
+        "status": "modified"
+      },
+      {
+        "filename": "results/run-48293868115.json",
+        "status": "added"
+      },
+      {
+        "filename": "results/run-48293868171.json",
+        "status": "added"
+      }
+    ]
+  },
+  "scope": {
+    "successful_deployed_github_pages_artifact": true,
+    "all_report_source_and_pdf_hashes_checked": true,
+    "six_requests_match_saved_submissions": true,
+    "live_site_http_or_browser_downloads_checked": false
+  },
+  "current_main_recheck": {
+    "checked_at_utc": "2026-12-09 11:52:54 UTC",
+    "main_sha": "dc51a18b08258dd3075ab583fa4465fba77a25b0",
+    "latest_pages_run_id": 48294481062,
+    "latest_pages_run_attempt": 1,
+    "latest_pages_status": "completed",
+    "latest_pages_conclusion": "success"
+  }
+}

@@ -1,0 +1,224 @@
+{
+  "schema": "ipb-manual-six-ci-evidence-v1",
+  "runs": [
+    {
+      "id": 48291511159,
+      "run_attempt": 1,
+      "name": "Verify electrical models",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d3bfda5168423633af404772d6e0f6301253708e",
+      "created_at": "2026-12-09T11:27:11Z",
+      "updated_at": "2026-12-09T11:28:18Z",
+      "html_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48291511159"
+    },
+    {
+      "id": 48291511079,
+      "run_attempt": 1,
+      "name": "IPB structured request editor smoke",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d3bfda5168423633af404772d6e0f6301253708e",
+      "created_at": "2026-12-09T11:27:11Z",
+      "updated_at": "2026-12-09T11:27:51Z",
+      "html_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48291511079"
+    },
+    {
+      "id": 48291511165,
+      "run_attempt": 1,
+      "name": "IPB full browser regression",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d3bfda5168423633af404772d6e0f6301253708e",
+      "created_at": "2026-12-09T11:27:11Z",
+      "updated_at": "2026-12-09T11:29:38Z",
+      "html_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48291511165"
+    },
+    {
+      "id": 48293868114,
+      "run_attempt": 1,
+      "name": "Verify electrical models",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5d70e2e93590bf7d62efe40977ffb934d0830658",
+      "created_at": "2026-12-09T11:41:02Z",
+      "updated_at": "2026-12-09T11:41:47Z",
+      "html_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48293868114"
+    },
+    {
+      "id": 48293868100,
+      "run_attempt": 1,
+      "name": "IPB structured request editor smoke",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5d70e2e93590bf7d62efe40977ffb934d0830658",
+      "created_at": "2026-12-09T11:41:02Z",
+      "updated_at": "2026-12-09T11:41:43Z",
+      "html_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48293868100"
+    },
+    {
+      "id": 48293868117,
+      "run_attempt": 1,
+      "name": "IPB full browser regression",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5d70e2e93590bf7d62efe40977ffb934d0830658",
+      "created_at": "2026-12-09T11:41:02Z",
+      "updated_at": "2026-12-09T11:43:03Z",
+      "html_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48293868117"
+    }
+  ],
+  "models_d3bfda5": {
+    "job_id": 148259892809,
+    "node": {
+      "tests": 127,
+      "passed": 127,
+      "failed": 0
+    },
+    "python": {
+      "tests": 392,
+      "skipped": 131,
+      "executed": 261
+    },
+    "log_excerpts": [
+      "2026-12-09T11:27:51.9738651Z # tests 127",
+      "2026-12-09T11:27:51.9739115Z # pass 127",
+      "2026-12-09T11:27:51.9739291Z # fail 0",
+      "2026-12-09T11:28:14.0916385Z Ran 392 tests in 21.438s",
+      "2026-12-09T11:28:14.0916724Z OK (skipped=131)"
+    ]
+  },
+  "browser_5d70e2e": {
+    "jobs": [
+      {
+        "id": 148268129875,
+        "name": "browser (forces, tests/browser-force-study.cjs browser/forces)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 148268130132,
+        "name": "browser (intermediate, tests/browser-shell-intermediate.cjs browser/intermediate)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 148268130158,
+        "name": "browser (study-attempts, tests/browser-study-attempts.cjs browser/study-attempts)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 148268130162,
+        "name": "browser (networks, tests/browser-network-results.cjs . browser/networks)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 148268130163,
+        "name": "browser (end-links, tests/browser-shell-connection.cjs browser/end-links)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 148268130244,
+        "name": "browser (coupled-thermal, tests/browser-coupled-thermal-field.cjs browser/coupled-thermal)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 148268130259,
+        "name": "browser (field-sensitivity, tests/browser-external-field.cjs 47125725228 browser/field-sensitivity)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 148268130270,
+        "name": "browser (metallic-return, tests/browser-metallic-return.cjs browser/metallic-return)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 148268130323,
+        "name": "browser (thermal-comparison, tests/browser-thermal-comparison.cjs browser/thermal-comparison)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 148268130336,
+        "name": "browser (segmented-return, tests/browser-segmented-return.cjs browser/segmented-return)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 148268130354,
+        "name": "browser (geometry, tests/browser-view3d.cjs browser/geometry)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 148268130368,
+        "name": "browser (field-geometry, tests/browser-external-field.cjs 47112762777 browser/field-geometry)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 148268130402,
+        "name": "browser (import-row, tests/browser-femm-smoke.cjs results/run-47110565550.json browser/import-row)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 148268130404,
+        "name": "browser (restore-calculations, tests/browser-restore-calculations.cjs browser/restore-calculations)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 148268130452,
+        "name": "browser (unequal, tests/browser-shell-unequal.cjs browser/unequal)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 148268130460,
+        "name": "browser (thermal-field, tests/browser-thermal-field.cjs browser/thermal-field)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 148268130473,
+        "name": "browser (import-triangle, tests/browser-femm-smoke.cjs results/run-47110565527.json browser/impor...",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 148268130476,
+        "name": "browser (lengths, tests/browser-shell-length.cjs browser/lengths)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 148268130511,
+        "name": "browser (fault-export, tests/browser-fault-export.cjs)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 148268130513,
+        "name": "browser (distributed-thermal, tests/browser-distributed-thermal.cjs browser/distributed-thermal)",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "json_download_events_and_exact_bytes": true,
+    "pdf_native_download_events_for_six_manual_runs": false,
+    "pdf_scope": "FEMM and distributed verify PDF href. Network HTTP PDF check is conditional on reports/index.json, which this full-browser workflow does not generate. This CI does not prove native PDF downloads of the six new manual runs."
+  }
+}

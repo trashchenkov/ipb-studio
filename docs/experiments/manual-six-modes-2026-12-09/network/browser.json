@@ -1,0 +1,32 @@
+{
+  "run_id": 48292695459,
+  "url": "https://trashchenkov.github.io/ipb-studio/network-results.html?id=run-48292695459%2Fattempt-1%2Fuser",
+  "restored_kind": "network",
+  "network_mode": "shell",
+  "selected": "run-48292695459/attempt-1/user",
+  "visible_losses_kW": "15,9882",
+  "fields": [
+    "Участок 1; пик B RMS 3,13267 мТл.",
+    "Участок 2; пик B RMS 3,13235 мТл."
+  ],
+  "pdf_export": "/tmp/browser-use/exports/0a646af9-a42b-4f30-a46a-10e1d4491844.pdf",
+  "schema": "ipb-manual-browser-observations-v1",
+  "observed_date": "2026-12-09",
+  "site_generator_sha": "dc51a18b08258dd3075ab583fa4465fba77a25b0",
+  "run_attempt": 1,
+  "live_browser_interactions": true,
+  "status": "Выбранный расчёт #48292695459 · попытка 1: успешно завершён; результат этой попытки найден в опубликованном архиве.",
+  "restored_capture_sha256": "a3330935a766a7b4566d1a890edefeeef72679d9d791c3ae9848e52d914f67b5",
+  "clipboard_capture_sha256": "a3330935a766a7b4566d1a890edefeeef72679d9d791c3ae9848e52d914f67b5",
+  "capture_bytes": 1241,
+  "clipboard_sentinel_written": true,
+  "copy_button_clicked": true,
+  "clipboard_equals_textarea": true,
+  "public_pdf_opened": true,
+  "pdf_content_export_succeeded": true,
+  "export_visible_to_executor": false,
+  "browser_download_files_verified": false,
+  "download_limitation": "CUA waitForEvent('download') timed out after link click and keyboard activation; downloadMedia also timed out. Exported PDF files were browser-local and inaccessible to the verifier. These observations do not prove saved browser-download bytes. Opening chrome://downloads was denied by the browser URL policy and was not bypassed.",
+  "native_download_attempted": false,
+  "native_download_attempt_scope": "Attempts were made for harmonic; the same CUA file-delivery limitation prevented collecting native downloads for this review. Other modes were not claimed as attempted native downloads."
+}

@@ -1,0 +1,186 @@
+{
+  "schema": "ipb-manual-raw-replay-v1",
+  "mode": "fault",
+  "kind": "femm_harmonic_fault",
+  "scope": {
+    "full_raw_replay": true,
+    "all_coupled_iterations_replayed": false,
+    "input_raw_verified_zip_integrity": true,
+    "exact_submitted_bytes": true,
+    "local_verified_pdf": true,
+    "unchanged_input_trees": true,
+    "public_archive": false,
+    "public_pdf": false,
+    "live_browser_interactions": false
+  },
+  "source_run": {
+    "id": 48292305025,
+    "run_attempt": 1,
+    "head_sha": "a0d154557bb481fa8faaa6f0466759e4724e265d",
+    "name": "IPB unified user calculation",
+    "event": "workflow_dispatch",
+    "head_branch": "main",
+    "status": "completed",
+    "conclusion": "success",
+    "created_at": "2026-12-09T11:31:50Z"
+  },
+  "source_run_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48292305025/attempts/1",
+  "source_version": {
+    "repository_commit_sha": "a0d154557bb481fa8faaa6f0466759e4724e265d",
+    "working_tree_dirty": false
+  },
+  "artifact_zips": [
+    {
+      "id": 16277012621,
+      "name": "ipb-input-1",
+      "digest": "sha256:cd020703d957268ee30fad3897850a1d11044d8b3bf376056e274bea7bb714dc",
+      "size_in_bytes": 1002,
+      "created_at": "2026-12-09T11:32:26Z"
+    },
+    {
+      "id": 16278491370,
+      "name": "ipb-raw-1",
+      "digest": "sha256:0a3453c6a418dbe6479c2867fadfa990c324d45996be2652ed01155fdfca7d11",
+      "size_in_bytes": 301946,
+      "created_at": "2026-12-09T11:33:50Z"
+    },
+    {
+      "id": 16278882176,
+      "name": "ipb-verified-1",
+      "digest": "sha256:a1992028656b801b983a8a01fed6f13dc1bd60dd85388255af011e9fc78b9956",
+      "size_in_bytes": 264866,
+      "created_at": "2026-12-09T11:34:37Z"
+    }
+  ],
+  "request": {
+    "bytes": 1055,
+    "sha256": "84a4bf60c05917680b3e5a2fcd84c442c6f9757b7583309dd330697d28b5e4b8",
+    "exact_bytes_locations": [
+      "input/input.json",
+      "raw/input.json",
+      "raw/calculation/request.json"
+    ]
+  },
+  "prepared_clipboard_capture": {
+    "bytes": 1102,
+    "sha256": "2e21b97c9c551d99867c20d7ea2cf728ab1739600eb4d987c2630f9475e684d3",
+    "exact_json_preserved": true,
+    "exact_bytes_preserved": false
+  },
+  "result": {
+    "bytes": 229841,
+    "sha256": "7e56a065fb75f33d5b251e441c74cd8e8144dbea2c9e601c531bc2631b5553e5",
+    "path": "payload/ipb_result.json"
+  },
+  "verified_artifact_pdf": {
+    "bytes": 336618,
+    "sha256": "16da64d8256d54002f073a4634b034f0a97aaf27af100893d30adc354c3344ed",
+    "pages": 7
+  },
+  "thermal_iteration_replays": [],
+  "numerical_summary": {
+    "electrical_mode": "bonded",
+    "frequency_hz": 50,
+    "phase_current_rms_A": 28000,
+    "total_loss_W_per_m": 3722.2012288440656,
+    "conductor_loss_W_per_m": 1909.1945469269654,
+    "shell_loss_W_per_m": 1813.0066819171,
+    "region_losses_W_per_m": [
+      {
+        "phase": "A",
+        "region": "main",
+        "P_W_per_m": 954.5972298
+      },
+      {
+        "phase": "A",
+        "region": "shell",
+        "P_W_per_m": 905.9899749
+      },
+      {
+        "phase": "B",
+        "region": "main",
+        "P_W_per_m": 954.5968891
+      },
+      {
+        "phase": "B",
+        "region": "shell",
+        "P_W_per_m": 906.5824605
+      },
+      {
+        "phase": "C",
+        "region": "main",
+        "P_W_per_m": 0.0004280269653
+      },
+      {
+        "phase": "C",
+        "region": "shell",
+        "P_W_per_m": 0.4342465171
+      }
+    ],
+    "field_grid_max_T": 0.011650546440747388,
+    "fault_case": {
+      "type": "harmonic_section",
+      "scenario": "test",
+      "section": "AB-direct-28kA",
+      "source": "IPB Studio manual acceptance 2026-12-09",
+      "note": "Single-frequency complex RMS AB currents at -30 degrees; no DC offset or fault thermal transient."
+    },
+    "fault_phasors_rms_A": [
+      {
+        "re": 24248.711305964283,
+        "im": -13999.999999999998
+      },
+      {
+        "re": -24248.711305964283,
+        "im": 13999.999999999998
+      },
+      {
+        "re": 0,
+        "im": 0
+      }
+    ],
+    "interpretation": "Harmonic section response; not short-circuit transient, peak force or thermal withstand"
+  },
+  "unchanged_evidence": {
+    "input": {
+      "files": 2,
+      "bytes": 1395,
+      "sha256": "2bfcf450f0562cf195dd6a304afc2449587394026a842682ed4fe372436f0880"
+    },
+    "raw": {
+      "files": 19,
+      "bytes": 887688,
+      "sha256": "020a31afcc0e9d074dfe6e43a498741118e40dee447cf44b94d3619b3e43abcb"
+    },
+    "verified": {
+      "files": 2,
+      "bytes": 337159,
+      "sha256": "eb1934e03a43c3b41b8f9b6c2a6aef7b638672de2aeb38a996d436d41dd85d90"
+    }
+  },
+  "control_files": {
+    "run.json": {
+      "bytes": 12672,
+      "sha256": "3ed02776638e0a8267bef6c3a6343ce018cd633761edf4c1cf2005f3ca1e431f"
+    },
+    "artifacts.json": {
+      "bytes": 2089,
+      "sha256": "501a3ef313ad7d8298907c6092cee310615889252799580b555dbfe11a0d563a"
+    },
+    "request.json": {
+      "bytes": 1055,
+      "sha256": "84a4bf60c05917680b3e5a2fcd84c442c6f9757b7583309dd330697d28b5e4b8"
+    },
+    "prepared-clipboard.json": {
+      "bytes": 1102,
+      "sha256": "2e21b97c9c551d99867c20d7ea2cf728ab1739600eb4d987c2630f9475e684d3"
+    }
+  },
+  "verifier_version": {
+    "repository_commit_sha": "d3bfda5168423633af404772d6e0f6301253708e",
+    "working_tree_dirty": false
+  },
+  "verifier_script_sha256": "eddeb46503183b4e9eed7127dcb88413f807c86711dd901baf2891203c4f239d",
+  "replay_driver_sha256": "903083db68372ea3650715fd812a7fc27ef7c8d488ec189fac32e009adc3e3dd",
+  "runtime_python": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python"
+}

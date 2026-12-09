@@ -1,0 +1,39 @@
+{
+  "run_id": 48292593488,
+  "url": "https://trashchenkov.github.io/ipb-studio/distributed-thermal.html?id=run-48292593488%2Fattempt-1%2Fuser",
+  "restored_kind": "distributed",
+  "selected": "run-48292593488/attempt-1/user",
+  "visible_losses_W_m": "365,0411",
+  "thermal_iterations": 5,
+  "regions": 6,
+  "map_images": [
+    {
+      "path": "studies/distributed-thermal/run-48292593488/attempt-1/user/temperature.png",
+      "natural_width": 2092
+    },
+    {
+      "path": "studies/distributed-thermal/run-48292593488/attempt-1/user/metal-detail.png",
+      "natural_width": 2092
+    }
+  ],
+  "pdf_export": "/tmp/browser-use/exports/af05741f-a41c-41af-9fd2-a3ba91bfb198.pdf",
+  "schema": "ipb-manual-browser-observations-v1",
+  "observed_date": "2026-12-09",
+  "site_generator_sha": "dc51a18b08258dd3075ab583fa4465fba77a25b0",
+  "run_attempt": 1,
+  "live_browser_interactions": true,
+  "status": "Выбранный расчёт #48292593488 · попытка 1: успешно завершён; результат этой попытки найден в опубликованном архиве.",
+  "restored_capture_sha256": "1bed759e6c9a7d1a19268bb99216661bdd92e1efd06f294f83553aad122f2ed2",
+  "clipboard_capture_sha256": "1bed759e6c9a7d1a19268bb99216661bdd92e1efd06f294f83553aad122f2ed2",
+  "capture_bytes": 1428,
+  "clipboard_sentinel_written": true,
+  "copy_button_clicked": true,
+  "clipboard_equals_textarea": true,
+  "public_pdf_opened": true,
+  "pdf_content_export_succeeded": true,
+  "export_visible_to_executor": false,
+  "browser_download_files_verified": false,
+  "download_limitation": "CUA waitForEvent('download') timed out after link click and keyboard activation; downloadMedia also timed out. Exported PDF files were browser-local and inaccessible to the verifier. These observations do not prove saved browser-download bytes. Opening chrome://downloads was denied by the browser URL policy and was not bypassed.",
+  "native_download_attempted": false,
+  "native_download_attempt_scope": "Attempts were made for harmonic; the same CUA file-delivery limitation prevented collecting native downloads for this review. Other modes were not claimed as attempted native downloads."
+}

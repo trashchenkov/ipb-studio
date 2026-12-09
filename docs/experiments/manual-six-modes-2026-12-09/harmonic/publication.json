@@ -1,0 +1,24 @@
+{
+  "mode": "harmonic",
+  "run": 48292113899,
+  "job": 148261994372,
+  "source_run_id": 48291693415,
+  "source_attempt": 1,
+  "route": "femm",
+  "publisher": {
+    "id": 48292113899,
+    "run_attempt": 1,
+    "status": "completed",
+    "conclusion": "success",
+    "head_sha": "d3bfda5168423633af404772d6e0f6301253708e",
+    "created_at": "2026-12-09T11:30:44Z",
+    "html_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48292113899"
+  },
+  "log_evidence": [
+    "2026-12-09T11:31:20.4286298Z Published unified calculation 48291693415 femm",
+    "2026-12-09T11:31:20.4704717Z [main a0d1545] Publish verified unified calculation 48291693415 attempt 1",
+    "2026-12-09T11:31:22.1699947Z    d3bfda5..a0d1545  HEAD -> main"
+  ],
+  "schema": "ipb-manual-calculation-publication-evidence-v1",
+  "publication_commit_sha": "a0d154557bb481fa8faaa6f0466759e4724e265d"
+}

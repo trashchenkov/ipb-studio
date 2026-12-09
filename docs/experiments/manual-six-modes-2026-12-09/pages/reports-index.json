@@ -1,0 +1,612 @@
+{
+  "schema": "ipb-report-index-v1",
+  "generator_sha": "dc51a18b08258dd3075ab583fa4465fba77a25b0",
+  "entries": [
+    {
+      "kind": "femm",
+      "run_id": 48293868171,
+      "path": "femm/run-48293868171.pdf",
+      "source": "results/run-48293868171.json",
+      "source_sha256": "b42fb2efa286587b51111ff6f6c1494585efc3631934ab6b8d4e10bc267755e9",
+      "pdf_sha256": "93e7d41276b0f63b6e978706ae74bc47cb57481691b486bf71f8cf8a9c407001",
+      "total_loss_W_per_m": 3202.0571154
+    },
+    {
+      "kind": "femm",
+      "run_id": 48293868115,
+      "path": "femm/run-48293868115.pdf",
+      "source": "results/run-48293868115.json",
+      "source_sha256": "09c50a4eedea4c4968cf5fdf3771dd097ed4e313f5044ae50b6f211cd7a07b39",
+      "pdf_sha256": "f0bd04d89450334e5d4b6ad37d36f707fb60212a45f7f36cb63bee56439ee430",
+      "total_loss_W_per_m": 3161.0255947
+    },
+    {
+      "kind": "femm",
+      "run_id": 48292434151,
+      "path": "femm/run-48292434151.pdf",
+      "source": "results/run-48292434151.json",
+      "source_sha256": "20f5a120f73d5f9b09096e7afe116271bafc52fe95f4690e508054e7469891ba",
+      "pdf_sha256": "b5f6c7b1278287dd3e91af0cc76f909eae5e3b9e6f082913b51320c923c5ec76",
+      "total_loss_W_per_m": 321.10964477
+    },
+    {
+      "kind": "femm",
+      "run_id": 48292305025,
+      "path": "femm/run-48292305025.pdf",
+      "source": "results/run-48292305025.json",
+      "source_sha256": "63cdd16c6e39340a93a77026c0d142db0b776ab83f17843c44b3d9b13ef8cdd5",
+      "pdf_sha256": "d1eed418814ff514fb143ab244d357d28b56496caea20b42f1ee621f3ad8cdc1",
+      "total_loss_W_per_m": 3722.2012288440656
+    },
+    {
+      "kind": "femm",
+      "run_id": 48291693415,
+      "path": "femm/run-48291693415.pdf",
+      "source": "results/run-48291693415.json",
+      "source_sha256": "d6055177ba6396a182ff26346c7342eea85fcb3497cf0ce6dd46e53ee907b843",
+      "pdf_sha256": "b7242ff77ce6a966cd287570a192b2ebe80eb0f31ce98a0ab27adb2bf665c1d8",
+      "total_loss_W_per_m": 359.44209606
+    },
+    {
+      "kind": "femm",
+      "run_id": 48277874069,
+      "path": "femm/run-48277874069.pdf",
+      "source": "results/run-48277874069.json",
+      "source_sha256": "80f992edb283874a6aa5693ad54d9662c5e1107caddac2b1e5237ed2e3794d92",
+      "pdf_sha256": "de8e80336e45c2f12f0fd913d0e3389e896a1834d5b8d46c60af0d7739bce043",
+      "total_loss_W_per_m": 2847.8796823000002
+    },
+    {
+      "kind": "femm",
+      "run_id": 48226157436,
+      "path": "femm/run-48226157436.pdf",
+      "source": "results/run-48226157436.json",
+      "source_sha256": "5ab892ed1fc69f31b8799c8526cb103b42567a5e46bef6d6a95bf5fdb348b0dc",
+      "pdf_sha256": "5197ec934058157f81e5ccabdf35f4369e3e984d454cdb832061aef1c07b21ba",
+      "total_loss_W_per_m": 3161.0255947
+    },
+    {
+      "kind": "femm",
+      "run_id": 48226157393,
+      "path": "femm/run-48226157393.pdf",
+      "source": "results/run-48226157393.json",
+      "source_sha256": "d1a4ff34ab6d8277ac103a1911200d1761a2ad7e8c78b770a555548d155c9aa1",
+      "pdf_sha256": "1762a2c5ce9ad0ea1737faac677b3ea1ba35485b66de1ee121a6bdf7a878c4bf",
+      "total_loss_W_per_m": 3202.0571154
+    },
+    {
+      "kind": "femm",
+      "run_id": 47110565550,
+      "path": "femm/run-47110565550.pdf",
+      "source": "results/run-47110565550.json",
+      "source_sha256": "e357a1c856aaa258929cfb16bbf0917290ff8616044d0eb0431183c753a38e05",
+      "pdf_sha256": "843209d21113778e8d2fd4a2193a2694f2dc428749f3088def3b1f7da5b91ba1",
+      "total_loss_W_per_m": 3161.0255947
+    },
+    {
+      "kind": "femm",
+      "run_id": 47110565527,
+      "path": "femm/run-47110565527.pdf",
+      "source": "results/run-47110565527.json",
+      "source_sha256": "8f0b68fcce3f84b9c8b844f35271c67572b8be658c651a01d7d2d7c528c0acba",
+      "pdf_sha256": "2a98e2b864b13c4f67fba3057b9c9da8eaa381f486dcbec54c24454dd069128d",
+      "total_loss_W_per_m": 3202.0571154
+    },
+    {
+      "kind": "femm",
+      "run_id": 46935699434,
+      "path": "femm/run-46935699434.pdf",
+      "source": "results/run-46935699434.json",
+      "source_sha256": "0f3a91e9dc14ddaae6987ab00fe86e12b5a0997b30dace5a67bd1724ab02ce50",
+      "pdf_sha256": "ac4bae963b729abe08754e649f5acfd4c51078360ca0480b67ab0f2091a291ae",
+      "total_loss_W_per_m": 2847.8796823000002
+    },
+    {
+      "kind": "femm",
+      "run_id": 46932875190,
+      "path": "femm/run-46932875190.pdf",
+      "source": "results/run-46932875190.json",
+      "source_sha256": "4d31ff303a16d6dcaaa4eb603eb1d66f2799fba236d762d5bea7d0d3072df7be",
+      "pdf_sha256": "476961b3101530f14c3adef57b7d422a801d5fd9e59a48f96b922c40f511eab7",
+      "total_loss_W_per_m": 2700.5124848
+    },
+    {
+      "kind": "femm",
+      "run_id": 46922558045,
+      "path": "femm/run-46922558045.pdf",
+      "source": "results/run-46922558045.json",
+      "source_sha256": "b0cc9c428ca2841765d98c6bd493ee700e1e5ea2b62f892307d22a65c65c4cc3",
+      "pdf_sha256": "69f50f1179ad5288e67dd75f62d3ea570e36503be0c0a1192b76b39066e5581a",
+      "total_loss_W_per_m": 2981.8389334
+    },
+    {
+      "kind": "femm",
+      "run_id": 46917854598,
+      "path": "femm/run-46917854598.pdf",
+      "source": "results/run-46917854598.json",
+      "source_sha256": "17f80de5d1b8a05e340b1bf9c5d23f02cc3165c64b013f303927ae8702a7b221",
+      "pdf_sha256": "3a37df36ba12c5494da078d0a993dee33f24f3c544803945018b2d8fbe7155ac",
+      "total_loss_W_per_m": 2982.0711542999998
+    },
+    {
+      "kind": "femm",
+      "run_id": 46893678134,
+      "path": "femm/run-46893678134.pdf",
+      "source": "results/run-46893678134.json",
+      "source_sha256": "53fdda7c755556268df42d963ad75f6a2c604bca806e74712f196167b21606f2",
+      "pdf_sha256": "53fa3bca65c15f859625f43c1cbf86c22c993767b6fcf6e001161c40000e35f5",
+      "total_loss_W_per_m": 2414.3226591000002
+    },
+    {
+      "kind": "femm",
+      "run_id": 46892526398,
+      "path": "femm/run-46892526398.pdf",
+      "source": "results/run-46892526398.json",
+      "source_sha256": "04f162ac102fd65e25082ba72b4c43c2abf96d7a226fbe24ace9a4b9711d4337",
+      "pdf_sha256": "f56076635310326147dfb9d913716747790cea0c02e5cec03d6e9fa915bd5e95",
+      "total_loss_W_per_m": 2847.8796823000002
+    },
+    {
+      "kind": "femm",
+      "run_id": 45660685776,
+      "path": "femm/run-45660685776.pdf",
+      "source": "results/run-45660685776.json",
+      "source_sha256": "d431a311dec6ad9db1c14d531ec086c61ddec62ec2754a45f6770b30d9c1c1e5",
+      "pdf_sha256": "1767003cb339b805f1095b4572949b794594171ad5c9e46dac04617d600080ce",
+      "total_loss_W_per_m": 2847.8796823000002
+    },
+    {
+      "kind": "femm",
+      "run_id": 45641343638,
+      "path": "femm/run-45641343638.pdf",
+      "source": "results/run-45641343638.json",
+      "source_sha256": "c3b493fb3e5161f266bd63da6d4990a34305fb4c4c1a5a4e33a0cebf2147be54",
+      "pdf_sha256": "893f2590a2a187309740153874efefe441aab2668b6275023541174397d3a0c6",
+      "total_loss_W_per_m": 1899.0822596266048
+    },
+    {
+      "kind": "femm",
+      "run_id": 45631607104,
+      "path": "femm/run-45631607104.pdf",
+      "source": "results/run-45631607104.json",
+      "source_sha256": "ea52158038e4b10debbc8a87854d6d113d62fb2856bcaea4595457f320ec636a",
+      "pdf_sha256": "ff371c7476219f59292e8b1e9a15596092f98699d188806b2168f31880468282",
+      "total_loss_W_per_m": 2845.2282695
+    },
+    {
+      "kind": "femm",
+      "run_id": 45609880997,
+      "path": "femm/run-45609880997.pdf",
+      "source": "results/run-45609880997.json",
+      "source_sha256": "61599ddcc6215a159f42e0bdf524c7aaaed4cf7cb38bccc840da74fd944ae382",
+      "pdf_sha256": "6f053ff8dcc316dafe01b4227af5407a7b4e3e6de5de52acc456a149f714b73d",
+      "total_loss_W_per_m": 2846.036716
+    },
+    {
+      "kind": "femm",
+      "run_id": 45607323529,
+      "path": "femm/run-45607323529.pdf",
+      "source": "results/run-45607323529.json",
+      "source_sha256": "0bd030041209688e162d3966aac9d70b22d28b5888832a0d7dbdab4fd8fac041",
+      "pdf_sha256": "25e48f723c1422422b2f8b1fbaac0117e7afc1431b8dec62e06450041b9a71b8",
+      "total_loss_W_per_m": 2847.4777346
+    },
+    {
+      "kind": "femm",
+      "run_id": 45605460943,
+      "path": "femm/run-45605460943.pdf",
+      "source": "results/run-45605460943.json",
+      "source_sha256": "b1561aff0c611a98964aa0a89f036db0587b0dbb0b9182feff314c3fd60ae369",
+      "pdf_sha256": "e36fdbb00959a34abbe6668016730a7b7a5ab813c3c65168e28c0745dcfb2bcd",
+      "total_loss_W_per_m": 2847.4777346
+    },
+    {
+      "kind": "femm",
+      "run_id": 45602907854,
+      "path": "femm/run-45602907854.pdf",
+      "source": "results/run-45602907854.json",
+      "source_sha256": "e2a53fb7b9c10f3036c1334a24e9dbb37c413b08027327b4c6832b615fab5449",
+      "pdf_sha256": "2a80ecd39b653b589b23b43b565f462d7e0c39c10ccb95ba120ed993b8fac4ee",
+      "total_loss_W_per_m": 2847.8796823000002
+    },
+    {
+      "kind": "femm",
+      "run_id": 45601266752,
+      "path": "femm/run-45601266752.pdf",
+      "source": "results/run-45601266752.json",
+      "source_sha256": "fd12421b8f9afca505aea4e48df93557624795b32a8e5430b88aa2abd45f1a03",
+      "pdf_sha256": "90ad0c42d7a10239bcbede3c7b44bbbffb5491a048f4ad2dfd39671678fe8741",
+      "total_loss_W_per_m": 2847.8796823000002
+    },
+    {
+      "kind": "distributed",
+      "run_id": 48292593488,
+      "case": "user",
+      "path": "thermal/run-48292593488/attempt-1/user.pdf",
+      "source": "studies/distributed-thermal/run-48292593488/attempt-1/user/result.json",
+      "source_sha256": "95a0846a84e06ca546dfd3254e63cafddf446f380112bf8e7e5b55bb6f86bfd1",
+      "pdf_sha256": "33d48f364d4c7af172273b3efb6aec78f775da09ec3fe844e63e1af587f4498e",
+      "total_loss_W_per_m": 365.0410742019312
+    },
+    {
+      "kind": "distributed",
+      "run_id": 48269732434,
+      "case": "circular-custom",
+      "path": "thermal/run-48269732434/attempt-1/circular-custom.pdf",
+      "source": "studies/distributed-thermal/run-48269732434/attempt-1/circular-custom/result.json",
+      "source_sha256": "16271da27a544046a77d36051eff33d6e075585ce6fd2eaf8c41d23a16363804",
+      "pdf_sha256": "1ae710e4a6ff7b5640915389825d18c9d55b2f46801fa0357f5a34b5889d2d73",
+      "total_loss_W_per_m": 398.2213380437654
+    },
+    {
+      "kind": "distributed",
+      "run_id": 48269732434,
+      "case": "circular-indoor",
+      "path": "thermal/run-48269732434/attempt-1/circular-indoor.pdf",
+      "source": "studies/distributed-thermal/run-48269732434/attempt-1/circular-indoor/result.json",
+      "source_sha256": "9c0e7f748f12cb8ab5c7a0cc035bdaa05430bfdd883971bb016e69d7dd5b731b",
+      "pdf_sha256": "a80920d4777fefbe5bba0e2866718813c9313c8eb752740eafb539fe6c70c6f9",
+      "total_loss_W_per_m": 441.83942383833016
+    },
+    {
+      "kind": "distributed",
+      "run_id": 48269732434,
+      "case": "circular-mixed",
+      "path": "thermal/run-48269732434/attempt-1/circular-mixed.pdf",
+      "source": "studies/distributed-thermal/run-48269732434/attempt-1/circular-mixed/result.json",
+      "source_sha256": "46e83b070714df46815c52c3ddec769a46b6f624b4696c311da7afb13fc1d61f",
+      "pdf_sha256": "df343a703a25f83c977323fe5f753651790bc0550b1decd48d36afb882eff674",
+      "total_loss_W_per_m": 358.4167143640366
+    },
+    {
+      "kind": "distributed",
+      "run_id": 48269732434,
+      "case": "four-angles-mixed",
+      "path": "thermal/run-48269732434/attempt-1/four-angles-mixed.pdf",
+      "source": "studies/distributed-thermal/run-48269732434/attempt-1/four-angles-mixed/result.json",
+      "source_sha256": "cc31e09319669bce75e58987bb0f756594acfc39cf7ea0ba96bfe5a8bf14543b",
+      "pdf_sha256": "fb137028a65a6b54aa5890e97eb2f8fe1ab5d1657804ecffd005ebe9f0ce1064",
+      "total_loss_W_per_m": 581.9243917006714
+    },
+    {
+      "kind": "distributed",
+      "run_id": 48269732434,
+      "case": "four-angles-triangle",
+      "path": "thermal/run-48269732434/attempt-1/four-angles-triangle.pdf",
+      "source": "studies/distributed-thermal/run-48269732434/attempt-1/four-angles-triangle/result.json",
+      "source_sha256": "38648f4e1b9ed80577b855e566f72d57c7f899027a7b3f1e9229afbcf9c6bded",
+      "pdf_sha256": "cc527bbe1dae15e8475ecca0c6d2be5a59ba8e1e36689b6d34bb560e514a3dae",
+      "total_loss_W_per_m": 719.1754596028792
+    },
+    {
+      "kind": "distributed",
+      "run_id": 48095778289,
+      "case": "circular-custom",
+      "path": "thermal/run-48095778289/circular-custom.pdf",
+      "source": "studies/distributed-thermal/run-48095778289/circular-custom/result.json",
+      "source_sha256": "1d99d5aa183f09cf6e03e7ef4e3aae042e03a777113e30c9b79ddc61095e6029",
+      "pdf_sha256": "043610fbdac8fdd949f1d7e13fe1ca58ba95374e9eb9b469f769fa6582763109",
+      "total_loss_W_per_m": 398.2213380437654
+    },
+    {
+      "kind": "distributed",
+      "run_id": 48095778289,
+      "case": "circular-indoor",
+      "path": "thermal/run-48095778289/circular-indoor.pdf",
+      "source": "studies/distributed-thermal/run-48095778289/circular-indoor/result.json",
+      "source_sha256": "138e5a843a6288727f81caedd1fb2fabc11077d29787eeb3a4070a5ffc69feb8",
+      "pdf_sha256": "a7e16fc956303205f6d99eb2d89d33b12bb9ba4de97aaeaba3f6c030600e635f",
+      "total_loss_W_per_m": 441.83942383833016
+    },
+    {
+      "kind": "distributed",
+      "run_id": 48095778289,
+      "case": "circular-mixed",
+      "path": "thermal/run-48095778289/circular-mixed.pdf",
+      "source": "studies/distributed-thermal/run-48095778289/circular-mixed/result.json",
+      "source_sha256": "1db9805aaff103c292c0e265fd1c25fa046b7635b3fddf1beb9fa45f7c070c8e",
+      "pdf_sha256": "1221a1230a865ecb139c67d7c7cba7bd0afde199cb725225f7764df93cc96eeb",
+      "total_loss_W_per_m": 358.4167143640366
+    },
+    {
+      "kind": "distributed",
+      "run_id": 48095778289,
+      "case": "four-angles-mixed",
+      "path": "thermal/run-48095778289/four-angles-mixed.pdf",
+      "source": "studies/distributed-thermal/run-48095778289/four-angles-mixed/result.json",
+      "source_sha256": "8905fa695f78ad5e8fdb2f8f863b1bafafae712c96aab323bd4176580e8953ca",
+      "pdf_sha256": "b6d0380749b5575eab058cd97aa50076e353405baa770f68569f6942e91deef1",
+      "total_loss_W_per_m": 581.9243917006714
+    },
+    {
+      "kind": "distributed",
+      "run_id": 48095778289,
+      "case": "four-angles-triangle",
+      "path": "thermal/run-48095778289/four-angles-triangle.pdf",
+      "source": "studies/distributed-thermal/run-48095778289/four-angles-triangle/result.json",
+      "source_sha256": "5b3af4fd4bdb5c59458f81abfd74a1dc57c9dfbc20cbc74e66d3693356275dd8",
+      "pdf_sha256": "ad9c20a4840598da9d7446ce2ae55bfb8d772311eae958ff59fbe839d013e069",
+      "total_loss_W_per_m": 719.1754596028793
+    },
+    {
+      "kind": "distributed",
+      "run_id": 48094517140,
+      "case": "circular-custom",
+      "path": "thermal/run-48094517140/circular-custom.pdf",
+      "source": "studies/distributed-thermal/run-48094517140/circular-custom/result.json",
+      "source_sha256": "a64693a2c75e247b256f1097ea23af86969b15cb97bbef8e8c7d3a03b67af83e",
+      "pdf_sha256": "381c0046ff972890b65c5a20be64682443c789f723693eabdc9f58ee9204e579",
+      "total_loss_W_per_m": 398.22133804376534
+    },
+    {
+      "kind": "distributed",
+      "run_id": 48094517140,
+      "case": "circular-indoor",
+      "path": "thermal/run-48094517140/circular-indoor.pdf",
+      "source": "studies/distributed-thermal/run-48094517140/circular-indoor/result.json",
+      "source_sha256": "9a185e89a3a2d277e2a68b479ab4ba01a0919760c17b1076e402ade2e3808737",
+      "pdf_sha256": "13cc437852750919128600521b9600c1daa44409b642b0071ef9998d24a03d30",
+      "total_loss_W_per_m": 441.83942383833016
+    },
+    {
+      "kind": "distributed",
+      "run_id": 48094517140,
+      "case": "four-angles-triangle",
+      "path": "thermal/run-48094517140/four-angles-triangle.pdf",
+      "source": "studies/distributed-thermal/run-48094517140/four-angles-triangle/result.json",
+      "source_sha256": "afba59c0acfd34bd48645a98ae53a0e38b83ee752523dfb4c0811db6cd0e1d68",
+      "pdf_sha256": "898b6cc4e9304eb7d65dda68169830c05e1b6c8e7c917830ae8200b0fb5de2fb",
+      "total_loss_W_per_m": 719.1754596028792
+    },
+    {
+      "kind": "distributed",
+      "run_id": 47518746235,
+      "case": "circular-custom",
+      "path": "thermal/run-47518746235/circular-custom.pdf",
+      "source": "studies/distributed-thermal/run-47518746235/circular-custom/result.json",
+      "source_sha256": "24435be1bb4c55e8f9e3c5e8b7c899b8bd4f7e08658566601c6360e4a205e906",
+      "pdf_sha256": "9cfac6ec6671679ab2bdd24600a0375e36f7f029182d04571a946602301de58b",
+      "total_loss_W_per_m": 398.22133804376534
+    },
+    {
+      "kind": "distributed",
+      "run_id": 47518746235,
+      "case": "circular-indoor",
+      "path": "thermal/run-47518746235/circular-indoor.pdf",
+      "source": "studies/distributed-thermal/run-47518746235/circular-indoor/result.json",
+      "source_sha256": "7e2536ba45c1aad48981a6b57b38ac2979503284e5b96699581f3ba2fef9a297",
+      "pdf_sha256": "c22c211d7f77eb8256324765c99fec2a58286a13a17000c65b4e82994e8cc2ac",
+      "total_loss_W_per_m": 441.83942383833016
+    },
+    {
+      "kind": "distributed",
+      "run_id": 47518746235,
+      "case": "four-angles-triangle",
+      "path": "thermal/run-47518746235/four-angles-triangle.pdf",
+      "source": "studies/distributed-thermal/run-47518746235/four-angles-triangle/result.json",
+      "source_sha256": "93bd6fe7fde8ab63768d7336bda229bb4aa1057e2a439b1c55d0a7a89feccc74",
+      "pdf_sha256": "3915e1d12235900dd1503f7387558b9440fefbc3d03f869901480abddf32abb7",
+      "total_loss_W_per_m": 719.1754596028793
+    },
+    {
+      "kind": "network",
+      "run_id": 48292778863,
+      "case": "user",
+      "path": "network/run-48292778863/attempt-1/user.pdf",
+      "source": "studies/networks/run-48292778863/attempt-1/user/result.json",
+      "source_sha256": "79540ec5e904ff5f965ee544a38b3a2b94a151bf13b400cb636660643a70a68f",
+      "pdf_sha256": "0887f3a5169fb9335afdc5ee7dba89ad0127ab7209d31ee543aa4265d7fe2bb7",
+      "total_losses_W": 14418.038855736451
+    },
+    {
+      "kind": "network",
+      "run_id": 48292695459,
+      "case": "user",
+      "path": "network/run-48292695459/attempt-1/user.pdf",
+      "source": "studies/networks/run-48292695459/attempt-1/user/result.json",
+      "source_sha256": "944d947eb2e7b3e53b8df132230f26aeeab9adbf348f43b1df0bce1c8d330972",
+      "pdf_sha256": "3138cc12ba85d6769450c8fadcfa672976757f134f8720f88db136c89f8e9ab8",
+      "total_losses_W": 15988.179049133352
+    },
+    {
+      "kind": "network",
+      "run_id": 48225410736,
+      "case": "angles-triangle-mixed",
+      "path": "network/run-48225410736/attempt-1/angles-triangle-mixed.pdf",
+      "source": "studies/networks/run-48225410736/attempt-1/angles-triangle-mixed/result.json",
+      "source_sha256": "4367f0d72aacb73d934d3ee85f2f10c828a5f639bdbd807d2ac99da634515a91",
+      "pdf_sha256": "39a20520386282e337c887f4e5050e563ad8b857162b10487284ab781bf597c4",
+      "total_losses_W": 72299.55151907491
+    },
+    {
+      "kind": "network",
+      "run_id": 48225410736,
+      "case": "circular-custom",
+      "path": "network/run-48225410736/attempt-1/circular-custom.pdf",
+      "source": "studies/networks/run-48225410736/attempt-1/circular-custom/result.json",
+      "source_sha256": "93c62c82130f3fc36f5264b22d9b9065c8f004202cab5bc739e68fc20799a3f9",
+      "pdf_sha256": "36227ea8bd8f2004b47b4089bd546b31a75ed2bb642b9ac0e286a0aaaf3bf9fa",
+      "total_losses_W": 90536.86239090346
+    },
+    {
+      "kind": "network",
+      "run_id": 48225410715,
+      "case": "angles-all-stations",
+      "path": "network/run-48225410715/attempt-1/angles-all-stations.pdf",
+      "source": "studies/networks/run-48225410715/attempt-1/angles-all-stations/result.json",
+      "source_sha256": "7bf5d7cb91dd0ccb6b8e2f6aa6c9964076c87f179dc654d42696e872f5c42ee0",
+      "pdf_sha256": "5f64fe0c9c75cb028b87135cc2f5bbc602f130f8eb2d7462ecb629925019ac18",
+      "total_losses_W": 72295.57948310851
+    },
+    {
+      "kind": "network",
+      "run_id": 48225410715,
+      "case": "angles-one-attachment",
+      "path": "network/run-48225410715/attempt-1/angles-one-attachment.pdf",
+      "source": "studies/networks/run-48225410715/attempt-1/angles-one-attachment/result.json",
+      "source_sha256": "2b6bff337455863f5aa6f2562aa2ecfc72ebe037617b28be1d754808bf7ee29b",
+      "pdf_sha256": "7c9516042bdeafec42fcdc5a18f2eafba1fd94d0b78e220c1d283cba96a4f039",
+      "total_losses_W": 72302.40703032495
+    },
+    {
+      "kind": "network",
+      "run_id": 48225410715,
+      "case": "circular-open-middle",
+      "path": "network/run-48225410715/attempt-1/circular-open-middle.pdf",
+      "source": "studies/networks/run-48225410715/attempt-1/circular-open-middle/result.json",
+      "source_sha256": "cf4e77dfc52f4a9f6f79e6f0d3a1f81fe57c32fc8958237eb53fac2ff47351f6",
+      "pdf_sha256": "fbfebef9b2ac928ee8b4cfcfeb6a7be63cc4e8b342f43ef43d455bf2dc2cdc7c",
+      "total_losses_W": 90539.76039067813
+    },
+    {
+      "kind": "network",
+      "run_id": 48201023268,
+      "case": "angles-triangle-mixed",
+      "path": "network/run-48201023268/attempt-1/angles-triangle-mixed.pdf",
+      "source": "studies/networks/run-48201023268/attempt-1/angles-triangle-mixed/result.json",
+      "source_sha256": "4367f0d72aacb73d934d3ee85f2f10c828a5f639bdbd807d2ac99da634515a91",
+      "pdf_sha256": "0577d3eb71c4959c099898361c21362b3ee16f94971f849eb7b59dc7c1f21033",
+      "total_losses_W": 72299.55151907491
+    },
+    {
+      "kind": "network",
+      "run_id": 48201023268,
+      "case": "circular-custom",
+      "path": "network/run-48201023268/attempt-1/circular-custom.pdf",
+      "source": "studies/networks/run-48201023268/attempt-1/circular-custom/result.json",
+      "source_sha256": "93c62c82130f3fc36f5264b22d9b9065c8f004202cab5bc739e68fc20799a3f9",
+      "pdf_sha256": "76e90c855dcf9f31306639de0c1fd77ce0e4b07d97875e76c3bee018529b6f2c",
+      "total_losses_W": 90536.86239090346
+    },
+    {
+      "kind": "network",
+      "run_id": 48201023268,
+      "case": "angles-triangle-mixed",
+      "path": "network/run-48201023268/angles-triangle-mixed.pdf",
+      "source": "studies/networks/run-48201023268/angles-triangle-mixed/result.json",
+      "source_sha256": "4367f0d72aacb73d934d3ee85f2f10c828a5f639bdbd807d2ac99da634515a91",
+      "pdf_sha256": "0d2166947917f37cfaca9360ead156498ca0d93eb12f9890f502ca24107483a4",
+      "total_losses_W": 72299.55151907491
+    },
+    {
+      "kind": "network",
+      "run_id": 48201023268,
+      "case": "circular-custom",
+      "path": "network/run-48201023268/circular-custom.pdf",
+      "source": "studies/networks/run-48201023268/circular-custom/result.json",
+      "source_sha256": "93c62c82130f3fc36f5264b22d9b9065c8f004202cab5bc739e68fc20799a3f9",
+      "pdf_sha256": "9706fbd34fe68219321c32dc6961127ba2747b50cb98b032d7b4b371d7da112c",
+      "total_losses_W": 90536.86239090346
+    },
+    {
+      "kind": "network",
+      "run_id": 48116831967,
+      "case": "angles-all-stations",
+      "path": "network/run-48116831967/angles-all-stations.pdf",
+      "source": "studies/networks/run-48116831967/angles-all-stations/result.json",
+      "source_sha256": "7bf5d7cb91dd0ccb6b8e2f6aa6c9964076c87f179dc654d42696e872f5c42ee0",
+      "pdf_sha256": "2c0215147d5a0a7a73594bcafbd5af19d4aef25c4e36a1794a06f6178d3d8cf0",
+      "total_losses_W": 72295.57948310851
+    },
+    {
+      "kind": "network",
+      "run_id": 48116831967,
+      "case": "angles-one-attachment",
+      "path": "network/run-48116831967/angles-one-attachment.pdf",
+      "source": "studies/networks/run-48116831967/angles-one-attachment/result.json",
+      "source_sha256": "2b6bff337455863f5aa6f2562aa2ecfc72ebe037617b28be1d754808bf7ee29b",
+      "pdf_sha256": "abfc1d279890b3d15cd35adcd81c20738411a678bd0b2c5a7b2e9fa5f4e29368",
+      "total_losses_W": 72302.40703032495
+    },
+    {
+      "kind": "network",
+      "run_id": 48116831967,
+      "case": "circular-open-middle",
+      "path": "network/run-48116831967/circular-open-middle.pdf",
+      "source": "studies/networks/run-48116831967/circular-open-middle/result.json",
+      "source_sha256": "cf4e77dfc52f4a9f6f79e6f0d3a1f81fe57c32fc8958237eb53fac2ff47351f6",
+      "pdf_sha256": "1b301fdf6fcdb59382877f631cfc60428b1825c4ceb60e08213551afd9935771",
+      "total_losses_W": 90539.76039067813
+    },
+    {
+      "kind": "network",
+      "run_id": 48116569311,
+      "case": "angles-all-stations",
+      "path": "network/run-48116569311/angles-all-stations.pdf",
+      "source": "studies/networks/run-48116569311/angles-all-stations/result.json",
+      "source_sha256": "7bf5d7cb91dd0ccb6b8e2f6aa6c9964076c87f179dc654d42696e872f5c42ee0",
+      "pdf_sha256": "bf01d5a64fc7e19dc3a6b1029181545c8132a1dcefd336b2fa809a0c842c1bc1",
+      "total_losses_W": 72295.57948310851
+    },
+    {
+      "kind": "network",
+      "run_id": 48116569311,
+      "case": "angles-one-attachment",
+      "path": "network/run-48116569311/angles-one-attachment.pdf",
+      "source": "studies/networks/run-48116569311/angles-one-attachment/result.json",
+      "source_sha256": "2b6bff337455863f5aa6f2562aa2ecfc72ebe037617b28be1d754808bf7ee29b",
+      "pdf_sha256": "c528a85e0271bb8530293daf93fe33805be090d79680044ae0d272ff9406a350",
+      "total_losses_W": 72302.40703032495
+    },
+    {
+      "kind": "network",
+      "run_id": 48116569311,
+      "case": "circular-open-middle",
+      "path": "network/run-48116569311/circular-open-middle.pdf",
+      "source": "studies/networks/run-48116569311/circular-open-middle/result.json",
+      "source_sha256": "cf4e77dfc52f4a9f6f79e6f0d3a1f81fe57c32fc8958237eb53fac2ff47351f6",
+      "pdf_sha256": "a7538d74f7d122f425153be6d7505cf5447618f1b10b27f2febb22f0ecc7b560",
+      "total_losses_W": 90539.76039067813
+    },
+    {
+      "kind": "network",
+      "run_id": 48099657187,
+      "case": "angles-all-stations",
+      "path": "network/run-48099657187/angles-all-stations.pdf",
+      "source": "studies/networks/run-48099657187/angles-all-stations/result.json",
+      "source_sha256": "7bf5d7cb91dd0ccb6b8e2f6aa6c9964076c87f179dc654d42696e872f5c42ee0",
+      "pdf_sha256": "0ae0b98911921efc948f072ebf8322aaa20788f38cbc0a1f3861ae1233569de1",
+      "total_losses_W": 72295.57948310851
+    },
+    {
+      "kind": "network",
+      "run_id": 48099657187,
+      "case": "angles-one-attachment",
+      "path": "network/run-48099657187/angles-one-attachment.pdf",
+      "source": "studies/networks/run-48099657187/angles-one-attachment/result.json",
+      "source_sha256": "2b6bff337455863f5aa6f2562aa2ecfc72ebe037617b28be1d754808bf7ee29b",
+      "pdf_sha256": "eae22cdcbaf2532488578dce46f10f18cfb8d46096e8c920398f84d9bdf8058e",
+      "total_losses_W": 72302.40703032495
+    },
+    {
+      "kind": "network",
+      "run_id": 48099657187,
+      "case": "circular-open-middle",
+      "path": "network/run-48099657187/circular-open-middle.pdf",
+      "source": "studies/networks/run-48099657187/circular-open-middle/result.json",
+      "source_sha256": "cf4e77dfc52f4a9f6f79e6f0d3a1f81fe57c32fc8958237eb53fac2ff47351f6",
+      "pdf_sha256": "cd32309ed61f86daa7042533ddc505c8113143b97310aba7d7d690b72d7ff3c3",
+      "total_losses_W": 90539.76039067813
+    },
+    {
+      "kind": "network",
+      "run_id": 48095778320,
+      "case": "angles-triangle-mixed",
+      "path": "network/run-48095778320/angles-triangle-mixed.pdf",
+      "source": "studies/networks/run-48095778320/angles-triangle-mixed/result.json",
+      "source_sha256": "4367f0d72aacb73d934d3ee85f2f10c828a5f639bdbd807d2ac99da634515a91",
+      "pdf_sha256": "a3e40996e9aee7bac0e1c66c9f3fc3a4b59fea4499fb11969629e8530ec63b61",
+      "total_losses_W": 72299.55151907491
+    },
+    {
+      "kind": "network",
+      "run_id": 48095778320,
+      "case": "circular-custom",
+      "path": "network/run-48095778320/circular-custom.pdf",
+      "source": "studies/networks/run-48095778320/circular-custom/result.json",
+      "source_sha256": "93c62c82130f3fc36f5264b22d9b9065c8f004202cab5bc739e68fc20799a3f9",
+      "pdf_sha256": "244f17f8b51e7f386ed3b51587ba30faf580f9ce4c70f1d2ea73139c50d1052a",
+      "total_losses_W": 90536.86239090346
+    }
+  ]
+}

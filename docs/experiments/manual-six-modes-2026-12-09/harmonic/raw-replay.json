@@ -1,0 +1,164 @@
+{
+  "schema": "ipb-manual-raw-replay-v1",
+  "mode": "harmonic",
+  "kind": "femm_harmonic",
+  "scope": {
+    "full_raw_replay": true,
+    "all_coupled_iterations_replayed": false,
+    "input_raw_verified_zip_integrity": true,
+    "exact_submitted_bytes": true,
+    "local_verified_pdf": true,
+    "unchanged_input_trees": true,
+    "public_archive": false,
+    "public_pdf": false,
+    "live_browser_interactions": false
+  },
+  "source_run": {
+    "id": 48291693415,
+    "run_attempt": 1,
+    "head_sha": "d3bfda5168423633af404772d6e0f6301253708e",
+    "name": "IPB unified user calculation",
+    "event": "workflow_dispatch",
+    "head_branch": "main",
+    "status": "completed",
+    "conclusion": "success",
+    "created_at": "2026-12-09T11:28:18Z"
+  },
+  "source_run_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48291693415/attempts/1",
+  "source_version": {
+    "repository_commit_sha": "d3bfda5168423633af404772d6e0f6301253708e",
+    "working_tree_dirty": false
+  },
+  "artifact_zips": [
+    {
+      "id": 16277521499,
+      "name": "ipb-input-1",
+      "digest": "sha256:395740dd86e67ea6a27d37799f803bec7dbc4dd8c2bfbc352ed001c9e2fbc8be",
+      "size_in_bytes": 915,
+      "created_at": "2026-12-09T11:28:30Z"
+    },
+    {
+      "id": 16278895981,
+      "name": "ipb-raw-1",
+      "digest": "sha256:d793e5c25d928e7e15858cdd5d530f5b8fd3525c76bb958477e6e19d79db98a4",
+      "size_in_bytes": 299904,
+      "created_at": "2026-12-09T11:29:49Z"
+    },
+    {
+      "id": 16279615721,
+      "name": "ipb-verified-1",
+      "digest": "sha256:bd222274c854b9b61dd6873de07c4c915fb205906c9f7bd56e926289062c6f16",
+      "size_in_bytes": 228407,
+      "created_at": "2026-12-09T11:30:34Z"
+    }
+  ],
+  "request": {
+    "bytes": 960,
+    "sha256": "30eec6ca0190a640e72650b9ec276dda6585b46d05d789b729bcee3a4182610b",
+    "exact_bytes_locations": [
+      "input/input.json",
+      "raw/input.json",
+      "raw/calculation/request.json"
+    ]
+  },
+  "prepared_clipboard_capture": {
+    "bytes": 1006,
+    "sha256": "c271a459edff831181f24a582d0dcfe7323e11421be0877351aaca00f22fb565",
+    "exact_json_preserved": true,
+    "exact_bytes_preserved": false
+  },
+  "result": {
+    "bytes": 226143,
+    "sha256": "68da26e8f64ebbda0f3a75993996501dd2f222f826c63659d1ca0f94bcc82c67",
+    "path": "payload/ipb_result.json"
+  },
+  "verified_artifact_pdf": {
+    "bytes": 301395,
+    "sha256": "071c9954abe7e914e0835bef770cb012d61d1f1d8998f0dba66a6fd00f4629a3",
+    "pages": 8
+  },
+  "thermal_iteration_replays": [],
+  "numerical_summary": {
+    "electrical_mode": "isolated",
+    "frequency_hz": 60,
+    "phase_current_rms_A": 6200,
+    "total_loss_W_per_m": 359.44209606,
+    "conductor_loss_W_per_m": 194.85206713999997,
+    "shell_loss_W_per_m": 164.59002892,
+    "region_losses_W_per_m": [
+      {
+        "phase": "A",
+        "region": "main",
+        "P_W_per_m": 64.77865743
+      },
+      {
+        "phase": "A",
+        "region": "shell",
+        "P_W_per_m": 56.10258471
+      },
+      {
+        "phase": "B",
+        "region": "main",
+        "P_W_per_m": 65.09099966
+      },
+      {
+        "phase": "B",
+        "region": "shell",
+        "P_W_per_m": 55.93949156
+      },
+      {
+        "phase": "C",
+        "region": "main",
+        "P_W_per_m": 64.98241005
+      },
+      {
+        "phase": "C",
+        "region": "shell",
+        "P_W_per_m": 52.54795265
+      }
+    ],
+    "field_grid_max_T": 0.005281458533559566
+  },
+  "unchanged_evidence": {
+    "input": {
+      "files": 2,
+      "bytes": 1294,
+      "sha256": "5bd304c1edf4f512f5de9d4ec32d7b9d090f1e7d3ea273c16e9c780e2897cf49"
+    },
+    "raw": {
+      "files": 19,
+      "bytes": 905377,
+      "sha256": "5e791023e4e55b1b0d64fbefeb945adf5e380b2ea7774f23f67c227096f548fb"
+    },
+    "verified": {
+      "files": 2,
+      "bytes": 301930,
+      "sha256": "aaca0e0ae464168b0743dbba3cd879c240eea40ef365584d43d0f6e964e12ded"
+    }
+  },
+  "control_files": {
+    "run.json": {
+      "bytes": 12627,
+      "sha256": "74d2875d3b13d8e7e426fb7ef0b99958a17606727e32f0c97895e8d24c5d5ba6"
+    },
+    "artifacts.json": {
+      "bytes": 2088,
+      "sha256": "acaffa4c42d6cf43339a40d491fa10d6b321efd1e02c04159a0671920b163bb9"
+    },
+    "request.json": {
+      "bytes": 960,
+      "sha256": "30eec6ca0190a640e72650b9ec276dda6585b46d05d789b729bcee3a4182610b"
+    },
+    "prepared-clipboard.json": {
+      "bytes": 1006,
+      "sha256": "c271a459edff831181f24a582d0dcfe7323e11421be0877351aaca00f22fb565"
+    }
+  },
+  "verifier_version": {
+    "repository_commit_sha": "d3bfda5168423633af404772d6e0f6301253708e",
+    "working_tree_dirty": false
+  },
+  "verifier_script_sha256": "eddeb46503183b4e9eed7127dcb88413f807c86711dd901baf2891203c4f239d",
+  "replay_driver_sha256": "903083db68372ea3650715fd812a7fc27ef7c8d488ec189fac32e009adc3e3dd",
+  "runtime_python": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python"
+}

@@ -1,0 +1,165 @@
+{
+  "schema": "ipb-manual-calculation-raw-replay-v1",
+  "status": "verified",
+  "mode": "network",
+  "kind": "femm_shell_network",
+  "scope": {
+    "full_raw_replay": true,
+    "all_thermal_iterations_replayed": false,
+    "input_artifact": true,
+    "artifact_zip_integrity": true,
+    "submitted_request_exact_bytes_preserved": true,
+    "source_files_unchanged": true,
+    "new_femm_solves": false,
+    "public_archive_checked": false,
+    "live_browser_checked": false
+  },
+  "source_run": {
+    "id": 48292695459,
+    "run_attempt": 1,
+    "event": "workflow_dispatch",
+    "head_branch": "main",
+    "head_sha": "a0d154557bb481fa8faaa6f0466759e4724e265d",
+    "status": "completed",
+    "conclusion": "success",
+    "created_at": "2026-12-09T11:34:08Z"
+  },
+  "source_run_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48292695459/attempts/1",
+  "request": {
+    "bytes": 1173,
+    "sha256": "3f62e58e6a8fa77eddd9ed971e1161acb64c391ccfeab9bcf04a41c9af9c609c",
+    "locations": [
+      "request.json",
+      "input/input.json",
+      "raw/input.json",
+      "raw/calculation/request.json"
+    ]
+  },
+  "result": {
+    "bytes": 49631,
+    "sha256": "944d947eb2e7b3e53b8df132230f26aeeab9adbf348f43b1df0bce1c8d330972",
+    "path": "raw/calculation/payload/result.json",
+    "thermal_iteration_replays": []
+  },
+  "verified_artifact_pdf": {
+    "bytes": 391308,
+    "sha256": "5a85ed6042add2cc59baf61a44f8ef337de68427083f0d35ed33575fc8a347f0",
+    "pages": 8
+  },
+  "artifact_zips": [
+    {
+      "id": 16277852168,
+      "name": "ipb-input-1",
+      "digest": "sha256:0feb9cd90d3b404e309119af4ecd7c8f360354dbc917d8fd1b38ca5dd6d40686",
+      "size_in_bytes": 949,
+      "created_at": "2026-12-09T11:34:20Z"
+    },
+    {
+      "id": 16279461447,
+      "name": "ipb-raw-1",
+      "digest": "sha256:74aed5b904afb30abd1a3fa55b91c3e0cccd996d7e64c05507f7ff1bdfc91402",
+      "size_in_bytes": 1781040,
+      "created_at": "2026-12-09T11:35:55Z"
+    },
+    {
+      "id": 16278646852,
+      "name": "ipb-verified-1",
+      "digest": "sha256:c1e87221f94eb87345e86db5f6a4f2c4bd018e2caad0353cead42f4133a0bfe8",
+      "size_in_bytes": 304537,
+      "created_at": "2026-12-09T11:36:39Z"
+    }
+  ],
+  "unchanged_evidence": {
+    "input": {
+      "files": 2,
+      "bytes": 1512,
+      "sha256": "b62f4a39ae2933c56708a6142378afdf57c61a3c1d4f9be12fe652ff336d57ec"
+    },
+    "raw": {
+      "files": 103,
+      "bytes": 5341845,
+      "sha256": "f0f905c43cdcfc7080e859f46ed7c86cb29000977270003309f0c2dd09ee22e9"
+    },
+    "verified": {
+      "files": 2,
+      "bytes": 391848,
+      "sha256": "e5b1d4bbd87cf459e05fb3e524744b425caa005248fc2e96c190c60e869bfc0e"
+    },
+    "zips": {
+      "files": 3,
+      "bytes": 2086526,
+      "sha256": "3c770c60e9c28aca0e55bdb4a0e9d0201e83a569b3296600fa045531668a1141"
+    },
+    "metadata": {
+      "files": 3,
+      "bytes": 17584,
+      "sha256": "56983eb22b8de7874b95d828accbc38c231433d50cfa7be63e4a964601a41042"
+    }
+  },
+  "numerical_summary": {
+    "basis_solves": 4,
+    "direct_sections": 2,
+    "model_checks": {
+      "basis_A_rms": 10000.0,
+      "reciprocity_relative": 2.3447232394369934e-10,
+      "ideal_bonded_current_relative_error": 4.584191703532692e-09
+    },
+    "network_checks": {
+      "link_losses_W": 7633.939616433352,
+      "max_kcl_residual_A": 2.5591111433542565e-05,
+      "section_loop_residual_relative": [
+        4.860934223679316e-10,
+        2.0646693119744843e-10
+      ],
+      "shell_power_balance_residual_W": -6.406438023986993e-05,
+      "metal_losses_W": 8354.2394327,
+      "total_losses_W": 15988.179049133352,
+      "main_source_power_W": 15988.17909531677,
+      "complete_power_residual_W": 4.6183416998246685e-05
+    },
+    "sections": [
+      {
+        "index": 1,
+        "length_m": 11,
+        "losses_W_per_m": {
+          "main": 177.22910432,
+          "shell": 101.17595485999999,
+          "total": 278.40505918
+        },
+        "section_metal_loss_W": 3062.4556509800004,
+        "loop_voltage_relative_error": 3.2986368234693943e-10,
+        "field_grid_peak_T": 0.0031326696407810383,
+        "source_sha256": "0b7bf8a8f94b9bea298177e0b1c0172aea60363184d0bc806af9f855cfbe651d",
+        "branch_current_magnitudes_rms_A": [
+          5582.147710182849,
+          5667.050527159063,
+          5835.620101774809
+        ]
+      },
+      {
+        "index": 2,
+        "length_m": 19,
+        "losses_W_per_m": {
+          "main": 177.22907249,
+          "shell": 101.28586339,
+          "total": 278.51493588
+        },
+        "section_metal_loss_W": 5291.78378172,
+        "loop_voltage_relative_error": 2.664863932687089e-10,
+        "field_grid_peak_T": 0.003132350427525793,
+        "source_sha256": "820df9241f4068e20687a409f2bbb6d8f950bc65b4f9fe23a01040d0f463d356",
+        "branch_current_magnitudes_rms_A": [
+          5691.807058481891,
+          5669.908696227344,
+          5737.617917490631
+        ]
+      }
+    ]
+  },
+  "verifier_version": {
+    "repository_commit_sha": "d3bfda5168423633af404772d6e0f6301253708e",
+    "working_tree_dirty": false
+  },
+  "verifier_script_sha256": "eddeb46503183b4e9eed7127dcb88413f807c86711dd901baf2891203c4f239d",
+  "driver_sha256": "667af1b5bc179c34704e7b9df4fe80f3163e549da928d7a82be91ab8a93e9b9c"
+}

@@ -1,0 +1,48 @@
+{
+  "schema": "ipb-femm-job-v1",
+  "geometry": {
+    "conductor_outer_diameter_mm": 951.5,
+    "conductor_wall_mm": 10.9,
+    "shell_outer_diameter_mm": 1498.6,
+    "shell_wall_mm": 6.86,
+    "phase_pitch_mm": 1727.2,
+    "display_length_m": 9
+  },
+  "electrical": {
+    "frequency_hz": 50,
+    "phase_current_rms_A": 28000,
+    "mode": "bonded",
+    "fault_phasors_rms_A": [
+      {
+        "re": 24248.711305964283,
+        "im": -13999.999999999998
+      },
+      {
+        "re": -24248.711305964283,
+        "im": 13999.999999999998
+      },
+      {
+        "re": 0,
+        "im": 0
+      }
+    ]
+  },
+  "materials": {
+    "rho20_ohm_m": 2.826e-8,
+    "alpha_per_K": 0.00403,
+    "conductor_C": 105,
+    "shell_C": 95
+  },
+  "solver": {
+    "mesh_mm": 4,
+    "outer_radius_mm": 12000,
+    "software": "FEMM 4.2"
+  },
+  "fault_case": {
+    "type": "harmonic_section",
+    "scenario": "test",
+    "section": "AB-direct-28kA",
+    "source": "IPB Studio manual acceptance 2026-12-09",
+    "note": "Single-frequency complex RMS AB currents at -30 degrees; no DC offset or fault thermal transient."
+  }
+}
