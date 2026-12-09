@@ -13,7 +13,12 @@ on:
     branches: [main]
     paths:
       - 'femm/report_local.py'
+      - 'femm/report_pdf.py'
+      - 'femm/report_network_pdf.py'
+      - 'femm/report_shell_network_thermal.py'
+      - 'femm/report_determinism.py'
       - 'tests/test_report_local.py'
+      - '.github/workflows/local-reports.yml'
 permissions:
   contents: read
   actions: read

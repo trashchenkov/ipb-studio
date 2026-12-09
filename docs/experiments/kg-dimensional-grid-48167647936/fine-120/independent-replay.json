@@ -1,0 +1,123 @@
+{
+  "90": {
+    "end_freefall": 90,
+    "complete": false,
+    "state": "running",
+    "checkpoint_sha256": "87bf5f423aaa1995e83da508a3f48f98e828265c2dc9aac141310dbb4c6d9dbb",
+    "checkpoint_files_checked": 99,
+    "positive_time_directories": 9,
+    "final": {
+      "time_s": 10.551124793115386,
+      "time_freefall": 89.99999999999963,
+      "hot_W_per_m": 45.17886350433667,
+      "cold_W_per_m": 45.294136119939495,
+      "keq_hot": 3.444143209880463,
+      "keq_cold": 3.4529308456357435,
+      "keq_mean": 3.448537027758103,
+      "wall_balance_relative": 0.0025449787870461434,
+      "temperature_min_K": 293.664423515,
+      "temperature_max_K": 362.655673103,
+      "mass_kg_per_m": 0.006379599976504449,
+      "mass_relative_error": 1.0369483049998962e-13,
+      "mean_pressure_Pa": 100394.29597334866,
+      "max_Mach": 0.0003427363217406472,
+      "max_velocity_m_s": 0.126117579667911,
+      "Ra_based_on_mean_pressure": 95574.96075751173
+    },
+    "checks": {
+      "wall_or_mean_drift": 0.004768179360224778,
+      "temperature_change_relative": 0.005546248217121142,
+      "velocity_change_relative": 0.00830992088532552,
+      "max_wall_balance_relative": 0.009353892698738878,
+      "max_mass_relative_error": 1.219024881038422e-13,
+      "bounded_temperature": true,
+      "low_Mach": true,
+      "velocity_screen": true,
+      "accepted": false
+    },
+    "actual_steps": {
+      "end_time": 10.551124793115386,
+      "window": 2.3446943984700956,
+      "samples": 5454,
+      "median_dt": 0.000429746040775,
+      "max_dt": 0.00043037709223,
+      "min_dt": 0.000429698792943,
+      "window_freefall": 20.0,
+      "median_dt_freefall": 0.003665689149557467
+    },
+    "native_gradient_max_relative_difference": 1.0658807170216278e-11,
+    "experimental_error_diagnostic_only": 0.04736546194527547,
+    "cells": 27648
+  },
+  "120": {
+    "end_freefall": 120,
+    "complete": false,
+    "state": "running",
+    "checkpoint_sha256": "d6ef35a38a0e96d25200eef88003e8cf1d718120196229d6c9ccb6250a42272c",
+    "checkpoint_files_checked": 124,
+    "positive_time_directories": 12,
+    "final": {
+      "time_s": 14.06816639082053,
+      "time_freefall": 119.99999999999963,
+      "hot_W_per_m": 45.20872603853765,
+      "cold_W_per_m": 45.22436799685952,
+      "keq_hot": 3.4464197355922765,
+      "keq_cold": 3.447612176932425,
+      "keq_mean": 3.447015956262351,
+      "wall_balance_relative": 0.0003458745586662108,
+      "temperature_min_K": 293.664258101,
+      "temperature_max_K": 362.655129383,
+      "mass_kg_per_m": 0.006379599976504506,
+      "mass_relative_error": 9.481304630298837e-14,
+      "mean_pressure_Pa": 100381.96419257046,
+      "max_Mach": 0.0003429476885231798,
+      "max_velocity_m_s": 0.12618984462989744,
+      "Ra_based_on_mean_pressure": 95551.48258943117
+    },
+    "checks": {
+      "wall_or_mean_drift": 0.0006804246542131409,
+      "temperature_change_relative": 0.0018977214955969719,
+      "velocity_change_relative": 0.003817850323418625,
+      "max_wall_balance_relative": 0.0013155501187194552,
+      "max_mass_relative_error": 1.1179945857975326e-13,
+      "bounded_temperature": true,
+      "low_Mach": true,
+      "velocity_screen": true,
+      "accepted": false
+    },
+    "actual_steps": {
+      "end_time": 14.06816639082053,
+      "window": 2.3446943984700956,
+      "samples": 5462,
+      "median_dt": 0.000429431208511,
+      "max_dt": 0.000429588566961,
+      "min_dt": 0.000429217570469,
+      "window_freefall": 20.0,
+      "median_dt_freefall": 0.0036630036630036075
+    },
+    "native_gradient_max_relative_difference": 1.0645040404710926e-11,
+    "experimental_error_diagnostic_only": 0.04778564744133951,
+    "cells": 27648
+  },
+  "continuation_90_to_120": {
+    "prior_checkpoint_digest_matched": true,
+    "prior_stage_history_unchanged": true,
+    "retained_positive_time_files_unchanged": 75,
+    "pressure_anchor": {
+      "time_s": 10.551124793115386,
+      "cell": 0,
+      "previous_reference_Pa": 100482.453059,
+      "saved_cell_pressure_Pa": 100394.287072,
+      "new_reference_Pa": 100394.287072
+    },
+    "relative_flux_change": {
+      "keq_hot": 0.0006605480140168263,
+      "keq_cold": 0.00154271084749813,
+      "keq_mean": 0.0004412719624897754
+    },
+    "max_temperature_change_over_deltaT": 0.004060456489100213,
+    "relative_velocity_L2": 0.005989383773457655,
+    "report_matches_checkpoint_and_fields": true
+  },
+  "scope": "Independent reprocessing of retained fields and logs; no solver or external command invoked. Fine-grid stages90 and120 remain transient."
+}

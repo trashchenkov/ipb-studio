@@ -1,6 +1,5 @@
 """PDF of an exact verified longitudinal network and all direct field sections."""
 import math
-from datetime import datetime,timezone
 from pathlib import Path
 import numpy as np
 import matplotlib.pyplot as plt
@@ -12,6 +11,7 @@ from reportlab.graphics.shapes import Drawing,Line,Circle,String
 from xml.sax.saxutils import escape
 import report_pdf as p
 import archive_attempts as aa
+from report_determinism import DeterministicCanvas
 
 def scheme(L,R,G):
     ret=G is not None;n=len(L);N=4 if ret else 3
@@ -61,7 +61,8 @@ def render(e,r,raws,source,relative,out,sha):
     def mag(z):return math.hypot(z["re"],z["im"])
     n=p.num
     text("IPB Studio","sub");text("Расчётный отчёт","title");heading("Продольная сеть оболочек"+(" с металлической шиной G" if isret else ""))
-    text("Расчёт "+ident+" · "+datetime.now(timezone.utc).date().isoformat()+" (UTC)")
+    text("Расчёт "+ident)
+    if e.get("created_at"):text("Время исходного запуска: "+e["created_at"],"small")
     pair([("Число участков",str(len(L))),("Полная физическая длина, м",n(sum(L))),
           ("Фазный ток, А RMS",n(j["electrical"]["phase_current_rms_A"])),("Частота, Гц",n(j["electrical"]["frequency_hz"])),
           ("Потери металла, кВт",n(c["metal_losses_W"]/1000)),("Потери связей, кВт",n(c["link_losses_W"]/1000)),
@@ -134,4 +135,4 @@ def render(e,r,raws,source,relative,out,sha):
     def footer(canvas,doc):
         canvas.saveState();canvas.setStrokeColor(colors.HexColor("#B4C7D3"));canvas.line(16*mm,282*mm,194*mm,282*mm);canvas.setFont("IPB",8);canvas.setFillColor(p.NAVY)
         canvas.drawString(16*mm,285*mm,"IPB STUDIO | ПРОДОЛЬНАЯ СЕТЬ");canvas.line(16*mm,14*mm,194*mm,14*mm);canvas.drawString(16*mm,10*mm,"Расчёт "+ident);canvas.drawRightString(194*mm,10*mm,str(doc.page));canvas.restoreState()
-    doc.build(story,onFirstPage=footer,onLaterPages=footer)
+    doc.build(story,onFirstPage=footer,onLaterPages=footer,canvasmaker=DeterministicCanvas)

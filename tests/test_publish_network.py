@@ -64,9 +64,15 @@ class PublicationTests(unittest.TestCase):
         for e in marked:
             self.assertEqual(p.digest(base/e["path"]),e["result_sha256"])
         for case in ("circular-open-middle","angles-one-attachment","angles-all-stations"):
-            group=[e for e in marked if e["case"]==case]
-            self.assertEqual(len(group),3)
             canonical=f"run-48099657187/{case}"
+            original=next(e for e in marked if e["id"]==canonical)
+            group=[e for e in marked if (e["kind"],e["result_sha256"])==
+                   (original["kind"],original["result_sha256"])]
+            # New publications may add attempts or different results for the
+            # same case. Keep the three historical sources and group by exact
+            # content, without freezing the live archive's repeat count.
+            historical={f"run-{run}/{case}" for run in (48099657187,48116569311,48116831967)}
+            self.assertTrue(historical.issubset({e["id"] for e in group}))
             self.assertTrue(all(e.get("duplicate_of",e["id"])==canonical for e in group))
         self.assertEqual(marked,p.classify_duplicates(reversed(marked)))
         p.check_index({"schema":p.INDEX,"entries":marked})

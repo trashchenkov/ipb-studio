@@ -12,6 +12,7 @@ from reportlab.lib.units import mm
 from reportlab.platypus import SimpleDocTemplate,Spacer,PageBreak,KeepTogether,Paragraph
 import report_pdf as p
 from report_network_pdf import scheme
+from report_determinism import DeterministicCanvas
 import thermal_field_study as tf
 import geometry_study as gs
 
@@ -94,6 +95,7 @@ def render(meta,result,source,relative,out,sha,payload,images):
     def mag(z):return math.hypot(z["re"],z["im"])
     text("IPB Studio","sub");text("Расчётный отчёт","title");heading("Продольная сеть ABC + G с распределённым нагревом" if isret else "Продольная сеть оболочек с распределённым нагревом")
     text(("Локальный проверенный результат " if local else "Проверенный результат GitHub Actions ")+ident)
+    if meta.get("created_at"):text("Время исходного запуска: "+meta["created_at"],"small")
     if not local:
         text("Исходный запуск GitHub Actions № "+str(meta["run_id"])+" · попытка "+str(meta["run_attempt"]),"small")
         link("Исходный запуск GitHub Actions",run_url)
@@ -195,4 +197,4 @@ def render(meta,result,source,relative,out,sha,payload,images):
     def footer(canvas,doc):
         canvas.saveState();canvas.setStrokeColor(colors.HexColor("#B4C7D3"));canvas.line(16*mm,282*mm,194*mm,282*mm);canvas.setFont("IPB",8);canvas.setFillColor(p.NAVY)
         canvas.drawString(16*mm,285*mm,"IPB STUDIO | ЭЛЕКТРОТЕПЛОВАЯ СЕТЬ");canvas.line(16*mm,14*mm,194*mm,14*mm);canvas.drawString(16*mm,10*mm,"Расчёт "+ident);canvas.drawRightString(194*mm,10*mm,str(doc.page));canvas.restoreState()
-    doc.build(story,onFirstPage=footer,onLaterPages=footer)
+    doc.build(story,onFirstPage=footer,onLaterPages=footer,canvasmaker=DeterministicCanvas)

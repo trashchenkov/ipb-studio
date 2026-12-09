@@ -1,0 +1,78 @@
+{
+  "schema": "ipb-study-stage-provenance-v1",
+  "producing_run_id": 48167647936,
+  "producing_run_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48167647936",
+  "producing_commit_sha": "719b950519d249666c1b2236625a4d3b55531ecb",
+  "workflow_path": ".github/workflows/openfoam-kg-dimensional-grid.yml",
+  "run_attempt": 1,
+  "captured_at_utc": "2026-12-09T05:03:46Z",
+  "run_status_at_capture": "in_progress",
+  "job_id": 147999312519,
+  "job_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48167647936/job/147999312519",
+  "job_status": "completed",
+  "job_conclusion": "success",
+  "job_completed_at_utc": "2026-12-09T04:13:51Z",
+  "level": "fine",
+  "end_freefall": 120,
+  "report_artifact": {
+    "id": 16247852214,
+    "name": "kg-dimensional-report-fine-120-a1",
+    "sha256": "b68832779c7f0e9fe12cf0bf25be3c321012c949f49989db873271a7c76a11be",
+    "expires_at_utc": "2027-01-08T04:13:48Z"
+  },
+  "checkpoint_artifact": {
+    "id": 16248815157,
+    "name": "kg-dimensional-checkpoint-fine-120-a1",
+    "sha256": "59dffeedd5dad51b3f910cd9340cfa7fda032c27d858211c172e38d520b1e4c2",
+    "expires_at_utc": "2027-01-08T04:13:45Z"
+  },
+  "previous_checkpoint_artifact": {
+    "id": 16241408801,
+    "name": "kg-dimensional-checkpoint-fine-90-a1",
+    "sha256": "e75cd8eeda255aa6f7f4f3f34351772628fca2eeac78a0619396dfd3454b61be"
+  },
+  "files": [
+    {
+      "name": "REPORT.md",
+      "sha256": "99df135f0ddcd4283524c5efe087c0bf549e2794c5b524efa55f8762ac9f00a4",
+      "retained_in_repository": true
+    },
+    {
+      "name": "field.npz",
+      "sha256": "c7ccd5a987729cff52da77d895ff0a2cb6f16c581abe1394abe9372eecfdf1c2",
+      "retained_in_repository": false
+    },
+    {
+      "name": "result.json",
+      "sha256": "e0044528aea2f9fd4c0acca1aab6ecce8ee2729c08103d366eb2c3d689ed10b9",
+      "retained_in_repository": true
+    }
+  ],
+  "independent_replay": {
+    "file": "independent-replay.json",
+    "sha256": "804458ca3a2e5b756e2090e726e58e256a390c551087a8711191dc826036abcc",
+    "baseline_run_success_checked": true,
+    "archive_hashes_checked": true,
+    "all_checkpoint_file_hashes_checked": true,
+    "numerical_implementation_hashes_checked": true,
+    "checkpoint_file_counts": {
+      "90": 99,
+      "120": 124
+    },
+    "final_snapshots_and_actual_steps_recomputed": true,
+    "saved_native_gradient_flux_recomputed": true,
+    "prior_checkpoint_digest_matched": true,
+    "prior_stage_history_unchanged": true,
+    "retained_positive_time_files_unchanged": 75,
+    "pressure_anchor_matches_previous_saved_cell": true,
+    "report_matches_checkpoint_and_fields": true,
+    "solver_invoked": false,
+    "confirmed": false
+  },
+  "scope": "Exact intermediate fine-grid report retained. Both t*=90 and t*=120 are transient; t*=150 is still computing at the recorded capture time. Numerical reprocessing did not run a solver or change acceptance criteria. This is not a completed three-grid convergence or fine-grid time-step result. Raw checkpoints and NPZ fields remain in the recorded Actions artifacts with 30-day retention.",
+  "fine_150_at_capture": {
+    "job_id": 148040694532,
+    "status": "in_progress",
+    "job_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48167647936/job/148040694532"
+  }
+}

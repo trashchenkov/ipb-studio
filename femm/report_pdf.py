@@ -10,7 +10,6 @@ import io
 import json
 import math
 from pathlib import Path
-from datetime import datetime, timezone
 import re
 from xml.sax.saxutils import escape
 
@@ -37,6 +36,8 @@ from reportlab.graphics.shapes import Drawing, Line, String, Rect
 
 from geometry import phase_centers, four_angles
 from material_properties import mass_per_m, validate_materials
+from report_determinism import DeterministicCanvas
+import archive_attempts as aa
 
 SITE="https://trashchenkov.github.io/ipb-studio/"
 REPO="https://github.com/trashchenkov/ipb-studio"
@@ -398,6 +399,7 @@ def render_report(data,source,source_path,out,run,case,generator_sha,*,image_dir
     masses=mass_per_m(j["materials"],d["main_area"],d["shell_area"])
     ident=str(run)+(" / "+case if case else "")
     local=data["provenance"].get("local",False)
+    attempt=None if local else aa.source_attempt(data["provenance"])
     image_dir=source.parent if image_dir is None else image_dir
     story=[]
     def p(s,kind="p"):story.append(para(s,S[kind]))
@@ -425,7 +427,6 @@ def render_report(data,source,source_path,out,run,case,generator_sha,*,image_dir
            "Гармонический расчёт аварийного сечения" if fault else "Номинальный гармонический расчёт")
     p("IPB Studio","sub");p("Расчётный отчёт","title");p(scope,"h")
     p("Расчёт "+ident+" • исследовательская модель трёхфазного токопровода")
-    p("Дата формирования отчёта (UTC): "+datetime.now(timezone.utc).date().isoformat()+".","small")
     if data["provenance"].get("created_at"):p("Время исходного запуска: "+data["provenance"]["created_at"],"small")
     p("Сформирован из сохранённого проверенного результата. Изменения текущей конструкции в редакторе не влияют на этот документ.")
     summary=[("Тип проводника",form),("Электрическая схема",mode),
@@ -585,6 +586,7 @@ def render_report(data,source,source_path,out,run,case,generator_sha,*,image_dir
     if fault:p("Нет апериодической составляющей, изменения токов во времени, защиты или расчёта термомеханической стойкости при КЗ.")
     sub("Идентификация исходного результата")
     pair([("Идентификатор запуска",ident),("Схема отчёта",FORMAT_VERSION),
+          *([("Попытка исходного запуска",str(attempt))] if attempt is not None else []),
           ("Коммит расчётного кода",data["provenance"].get("source_commit_sha","не записан в архиве")),
           ("Коммит генератора отчёта",generator_sha or "локальная сборка"),
           ("SHA256 исходного JSON",digest(source))])
@@ -593,7 +595,7 @@ def render_report(data,source,source_path,out,run,case,generator_sha,*,image_dir
         p("Локальная рабочая папка: request.json, manifest.json, "+source_path+". Публичный запуск GitHub Actions не назначен. Сырые файлы находятся в payload.","small")
     else:
         link("Исходный JSON: "+source_path,SITE+source_path)
-        link("Журнал и расчётные артефакты GitHub Actions",REPO+"/actions/runs/"+str(run))
+        link("Журнал и расчётные артефакты GitHub Actions",REPO+"/actions/runs/"+str(run)+(f"/attempts/{attempt}" if attempt is not None else ""))
     sub("Источники методик")
     docref=generator_sha or "main"
     link("Описание расчётного комплекса",REPO+"/blob/"+docref+"/docs/current-capabilities.md")
@@ -613,7 +615,7 @@ def render_report(data,source,source_path,out,run,case,generator_sha,*,image_dir
         canvas.setStrokeColor(colors.HexColor("#B4C7D3"));canvas.line(16*mm,14*mm,194*mm,14*mm)
         canvas.setFont("IPB",8);canvas.setFillColor(GRAY);canvas.drawString(16*mm,10*mm,"Расчёт "+ident)
         canvas.drawRightString(194*mm,10*mm,str(doc.page));canvas.restoreState()
-    doc.build(story,onFirstPage=footer,onLaterPages=footer)
+    doc.build(story,onFirstPage=footer,onLaterPages=footer,canvasmaker=DeterministicCanvas)
 
 def build(root,out,generator_sha=None,only=None):
     root=root.resolve();out=out.resolve()
