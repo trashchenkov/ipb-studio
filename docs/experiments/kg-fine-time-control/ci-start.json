@@ -1,0 +1,73 @@
+{
+  "schema": "ipb-kg-fine-time-ci-start-v1",
+  "run_id": 48284985526,
+  "run_attempt": 1,
+  "commit_sha": "9dfad7cbceb5bd644aaebb6d9b75100d4f361a1e",
+  "source_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48284985526/attempts/1",
+  "source_created_at": "2026-12-09T10:48:55Z",
+  "prepare": {
+    "job_id": 148237133056,
+    "conclusion": "success",
+    "tests_executed": 74,
+    "skipped": 0,
+    "suites": [
+      {
+        "tests": 10,
+        "seconds": 0.006
+      },
+      {
+        "tests": 21,
+        "seconds": 8.822
+      },
+      {
+        "tests": 21,
+        "seconds": 0.193
+      },
+      {
+        "tests": 2,
+        "seconds": 0.175
+      },
+      {
+        "tests": 1,
+        "seconds": 0.124
+      },
+      {
+        "tests": 19,
+        "seconds": 20.784
+      }
+    ]
+  },
+  "regression": {
+    "run_id": 48284985402,
+    "job_id": 148237130033,
+    "conclusion": "success",
+    "python": {
+      "discovered": 375,
+      "executed": 260,
+      "skipped": 115
+    },
+    "node": {
+      "discovered": 126,
+      "executed": 126,
+      "skipped": 0
+    }
+  },
+  "solver_jobs_at_capture": [
+    {
+      "id": 148237880802,
+      "name": "normal_210 / normal fine grid to t*=210",
+      "status": "in_progress",
+      "conclusion": null,
+      "active_step": "Advance one interval with preserved gas mass and pressure anchor"
+    },
+    {
+      "id": 148237880883,
+      "name": "refined_210 / refined fine grid to t*=210",
+      "status": "in_progress",
+      "conclusion": null,
+      "active_step": "Advance one interval with preserved gas mass and pressure anchor"
+    }
+  ],
+  "scientific_result_available": false,
+  "scope": "Preparation and start only. Solver jobs are in progress; no fine-grid temporal criterion is claimed."
+}

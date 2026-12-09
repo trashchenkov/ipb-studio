@@ -1,0 +1,68 @@
+{
+  "schema": "ipb-kg-fine-time-prepared-audit-v1",
+  "run_id": 48284985526,
+  "run_attempt": 1,
+  "commit_sha": "9dfad7cbceb5bd644aaebb6d9b75100d4f361a1e",
+  "created_at": "2026-12-09T10:48:55Z",
+  "run_status_at_audit": "in_progress",
+  "prepare_job_id": 148237133056,
+  "prepare_job_conclusion": "success",
+  "artifacts": {
+    "kg-fine-time-source-1": {
+      "id": 16272659010,
+      "sha256": "ae6dabd5bb0a96b260f75ab7a7801eeff3801bb5774345ae7522a7e139f3251e",
+      "zip_bytes": 1891682,
+      "files": 8,
+      "created_at": "2026-12-09T10:50:07Z"
+    },
+    "kg-fine-time-checkpoint-refined-180-1": {
+      "id": 16272599078,
+      "sha256": "e9826e93fa2ec5af10ee1f16d033c336ba2f7ea70e39a2de0549df47879a4178",
+      "zip_bytes": 6406932,
+      "files": 27,
+      "created_at": "2026-12-09T10:50:05Z"
+    },
+    "kg-fine-time-checkpoint-normal-180-1": {
+      "id": 16272404302,
+      "sha256": "e42fb2d052f3be5154dd527ad42614b20efbeb573c78f8eea3754ff1724b88a7",
+      "zip_bytes": 6406926,
+      "files": 27,
+      "created_at": "2026-12-09T10:50:03Z"
+    }
+  },
+  "branches": {
+    "normal": {
+      "checkpoint_sha256": "126e2b24dca28ea7aed92a2c97c4388fc8f303e41b5aa9894255b1b50a251807",
+      "source_checkpoint_sha256": "c26c377fb9a027f573032e488b799c4543a76f7933535378e5bea70946d22aea",
+      "source_field_sha256": "4892a9535663a77d26447cb64a4bc7243ad7b44d3f34f3e665c53c50abc21b94",
+      "source_input_count": 23,
+      "checked_checkpoint_files": 26
+    },
+    "refined": {
+      "checkpoint_sha256": "68a5c4435e7aae860ea1a81c2d1ab3dc26417ebbd7b850fc68ec24e3257b47d4",
+      "source_checkpoint_sha256": "c26c377fb9a027f573032e488b799c4543a76f7933535378e5bea70946d22aea",
+      "source_field_sha256": "4892a9535663a77d26447cb64a4bc7243ad7b44d3f34f3e665c53c50abc21b94",
+      "source_input_count": 23,
+      "checked_checkpoint_files": 26
+    }
+  },
+  "source_identity": {
+    "run_id": 48167647936,
+    "run_attempt": 1,
+    "commit_sha": "719b950519d249666c1b2236625a4d3b55531ecb",
+    "workflow": "IPB KG dimensional three-grid convergence",
+    "workflow_path": ".github/workflows/openfoam-kg-dimensional-grid.yml",
+    "created_at": "2026-12-08T21:39:21Z",
+    "run_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48167647936/attempts/1",
+    "checkpoint_artifact_id": 16261551171,
+    "checkpoint_artifact_sha256": "ef679856638321e786cdc8c76e4c2ed40c0b6b9a27a88e927009d48c9d4f6684",
+    "checkpoint_sha256": "c26c377fb9a027f573032e488b799c4543a76f7933535378e5bea70946d22aea",
+    "result_sha256": "7f16df41464f686a93486c178ac9c7b80d8d4619d5064982bf22e3646db03676"
+  },
+  "same_exact_initial_inputs": true,
+  "both_branches_replayed_without_solver": true,
+  "reports_equal_checkpoints": true,
+  "source_api_created_at_and_attempt_verified": true,
+  "numerical_results_created": false,
+  "scope": "Prepared t*=180 restart copies only; no new CFD advance or temporal-validation result is inferred. Initial source, all copied fields and both replay contracts checked independently from real Actions ZIPs."
+}
