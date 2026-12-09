@@ -1,13 +1,14 @@
 // Real archived matrix and complex field response; direct cases once published.
 const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),u=require('../shell_unequal_ui.js'),base=require('../studies/shell-connections/run-47163476667.json'),study=require('../studies/shell-length/run-47174125044.json');
 const root=path.resolve(__dirname,'..'),out=path.resolve(process.argv[2]||'unequal-browser'),archive=fs.existsSync(path.join(root,'studies/shell-unequal/index.json'));
+const selection=require('./browser-study-source.cjs')(root,'shell-unequal',out);
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json'};
 const server=http.createServer((req,res)=>{const v=new URL(req.url,'http://localhost'),p=path.resolve(root,'.'+v.pathname);if(!p.startsWith(root+path.sep)||!fs.existsSync(p)||!fs.statSync(p).isFile()){res.writeHead(404);return res.end();}res.setHeader('Content-Type',types[path.extname(p)]||'application/octet-stream');fs.createReadStream(p).pipe(res);});
 (async()=>{let browser;try{
  fs.mkdirSync(out,{recursive:true});await new Promise(r=>server.listen(0,'127.0.0.1',r));browser=await chromium.launch({headless:true});
- const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));selection.watch(page);
  await page.goto('http://127.0.0.1:'+server.address().port+'/shell-connections.html');await page.locator('#shellLengthContent').waitFor({state:'visible'});
- await page.locator('#shellUnequalLink').click();await page.locator('#unequalResults').waitFor({state:'visible'});
+ await selection.link(page,'#shellUnequalLink');await page.locator('#shellUnequalLink').click();await page.locator('#unequalResults').waitFor({state:'visible'});
  if(archive)await page.locator('#unequalChecks tbody tr').last().waitFor({state:'visible'});
  for(const [name,values] of Object.entries(u.CASES)){
   await page.locator('#unequalPreset').selectOption(name);
@@ -25,5 +26,5 @@ const server=http.createServer((req,res)=>{const v=new URL(req.url,'http://local
  await page.locator('#link1').fill('-1');assert(!(await page.locator('#unequalResults').isVisible()));
  await page.locator('#unequalLength').fill('100');await page.locator('#unequalPreset').selectOption('b_start200');
  await page.screenshot({path:path.join(out,'unequal-links.png'),fullPage:true});
- assert.deepEqual(errors,[]);console.log('Actual FEMM response, all 8 presets, six local losses and end-swap invariance checked; direct archive '+archive);
+ if(archive)await selection.check(page,'#unequalRun');assert.deepEqual(errors,[]);console.log('Actual FEMM response, all 8 presets, six local losses and end-swap invariance checked; direct archive '+archive);
  }finally{await browser?.close();server.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

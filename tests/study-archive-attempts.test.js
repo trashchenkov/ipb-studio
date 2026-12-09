@@ -5,7 +5,7 @@ function source(run,attempt){return {run_id:run,run_attempt:attempt,workflow_run
 function summary(run,attempt){const id=`run-${run}/attempt-${attempt}`;return {...source(run,attempt),id,path:id+'/result.json',assets_path:id+'/',report_path:id+'/REPORT.md'};}
 
 test('study index preserves legacy links and binds new data, dates and URLs to one attempt',()=>{
- const legacy=read('studies/shell-connections/index.json');assert.equal(archive.summary(legacy),legacy);assert.equal(archive.attempt(legacy),null);
+ const index=read('studies/shell-connections/index.json'),legacy=(index.runs||[index]).find(r=>!Object.hasOwn(r,'run_attempt')&&!Object.hasOwn(r,'workflow_run_attempt'));assert(legacy,'Historical unknown attempt must remain available');assert.equal(archive.summary(legacy),legacy);assert.equal(archive.attempt(legacy),null);
  const a=summary(123,1),b=summary(123,2),p={...source(123,2),workflow_run_id:123};
  assert.equal(archive.summary(b),b);assert.equal(archive.matches(b,p),p);
  for(const mutation of [{path:a.path},{run_attempt:1},{run_url:a.run_url},{report_path:a.report_path},{created_at:null}])assert.throws(()=>archive.summary({...b,...mutation}));
@@ -14,13 +14,26 @@ test('study index preserves legacy links and binds new data, dates and URLs to o
 });
 
 test('force catalogue keeps all source attempts selectable without old entries replacing current',()=>{
- const old=read('studies/forces/index.json').runs.find(r=>r.kind==='nominal');
+ const old=read('studies/forces/index.json').runs.find(r=>r.kind==='nominal'&&archive.attempt(r)===null);
  const a={...old,...source(old.run_id,1),id:`run-${old.run_id}/attempt-1`,assets_path:`run-${old.run_id}/attempt-1/`};
  const b={...a,...source(old.run_id,2),id:`run-${old.run_id}/attempt-2`,assets_path:`run-${old.run_id}/attempt-2/`};
  const runs=force.normalizeIndex({schema:'ipb-force-index-v2',runs:[old,a,b]});
  assert.deepEqual(runs.map(r=>archive.attempt(r)),[2,1,null]);assert.equal(runs[0].selection,'nominal');
  assert.equal(new Set(runs.map(r=>r.selection)).size,3);
  assert.throws(()=>force.normalizeIndex({schema:'ipb-force-index-v2',runs:[a,{...b,assets_path:a.assets_path}]}));
+});
+
+test('explicit study source selects an older published attempt and never falls back to latest',()=>{
+ const old=summary(123,1),current=summary(124,2),legacy={run_id:122,source_commit_sha:'b'.repeat(40),path:'run-122.json'};
+ const index={schema:'test-study-index',...current,runs:[current,old,legacy]};
+ const query=id=>'?'+new URLSearchParams({study:'shell-length',source:id});
+ assert.equal(archive.select(index,'shell-length',''),index);
+ assert.equal(archive.select(index,'shell-connections',query(old.id)),index,'another panel keeps its own latest');
+ assert.deepEqual(archive.select(index,'shell-length',query(old.id)),{...old,schema:index.schema});
+ const unknown=archive.select(index,'shell-length',query('run-122'));assert.equal(archive.attempt(unknown),null);assert.equal(unknown.run_url,undefined,'latest metadata must not leak into legacy');
+ for(const id of ['run-123/attempt-2','run-124/attempt-1','run-122/attempt-1','missing'])assert.throws(()=>archive.select(index,'shell-length',query(id)));
+ assert.throws(()=>archive.select(index,'shell-length','?study=shell-length'));
+ assert.throws(()=>archive.select({...index,runs:[old,old]},'shell-length',query(old.id)));
 });
 
 test('actual distributed result validates at exact attempt paths and restore uses the same entry',async()=>{

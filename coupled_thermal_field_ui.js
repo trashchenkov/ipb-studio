@@ -47,7 +47,7 @@ function plot(doc,svg,h,key,unit){svg.replaceChildren();const a=h.map(x=>x[key])
 }
 async function mount(doc,fetcher=fetch){
  const $=id=>doc.getElementById(id),prefix='./studies/coupled-thermal-field/',get=async url=>{const r=await fetcher(url,{cache:'no-store'});ok(r.ok,'нет опубликованного архива');return r.json();};
- const ix=await get(prefix+'index.json');ok(ix.schema==='ipb-coupled-thermal-field-index-v1'&&Number.isSafeInteger(ix.run_id)&&Archive.summary(ix)&&/^[0-9a-f]{40}$/.test(ix.source_commit_sha),'Неверный каталог');
+ const ix=Archive.select(await get(prefix+'index.json'),'coupled-thermal-field');ok(ix.schema==='ipb-coupled-thermal-field-index-v1'&&Number.isSafeInteger(ix.run_id)&&Archive.summary(ix)&&/^[0-9a-f]{40}$/.test(ix.source_commit_sha),'Неверный каталог');
  const s=validate(await get(prefix+ix.path));ok(Archive.matches(ix,s.provenance),'Неверное происхождение');
  const folder=prefix+Archive.assets(ix);for(const c of s.cases){const o=doc.createElement('option');o.value=c.case;o.textContent=label(c);$('ctCase').append(o);}$('ctCase').value='four_angles-bonded-surface';
  function render(){const c=s.cases.find(v=>v.case===$('ctCase').value),h=c.history.at(-1),v=finalStats(c),kind=$('ctMap').value;

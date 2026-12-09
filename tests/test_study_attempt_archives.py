@@ -36,6 +36,14 @@ def snapshot(root):
     return {p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob('*') if p.is_file()}
 
 
+def historical_index(directory):
+    index = read(directory / 'index.json')
+    record = next(r for r in index.get('runs', [index])
+                  if 'run_attempt' not in r and 'workflow_run_attempt' not in r
+                  and r['path'] == f"run-{r['run_id']}.json")
+    return {**record, 'schema': index['schema']}
+
+
 def metadata(run_id, sha, name, attempt=1):
     return dict(id=run_id, head_sha=sha, name=name, run_attempt=attempt,
                 status='completed', conclusion='success', head_branch='main',
@@ -66,7 +74,7 @@ class StudyAttemptArchiveTests(unittest.TestCase):
         for folder, module, workflow in PUBLISHERS:
             with self.subTest(publisher=module), tempfile.TemporaryDirectory() as temporary:
                 original = ROOT / 'studies' / folder
-                legacy = read(original / 'index.json')
+                legacy = historical_index(original)
                 source_file = original / legacy['path']
                 data = read(source_file)
                 run = metadata(legacy['run_id'], legacy['source_commit_sha'], workflow)
@@ -121,7 +129,7 @@ class StudyAttemptArchiveTests(unittest.TestCase):
     def test_real_force_assets_and_kind_history_survive_republication(self):
         original = ROOT / 'studies/forces'
         ix = read(original / 'index.json')
-        legacy = next(r for r in ix['runs'] if r['kind'] == 'nominal')
+        legacy = next(r for r in ix['runs'] if r['kind'] == 'nominal' and 'run_attempt' not in r and 'workflow_run_attempt' not in r)
         run = metadata(legacy['run_id'], legacy['source_commit_sha'], 'IPB element-wise Lorentz force pilot')
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary); source = root / 'source'; out = root / 'out'; source.mkdir()
@@ -147,7 +155,7 @@ class StudyAttemptArchiveTests(unittest.TestCase):
         p = {**archive.provenance(upstream, REPO), 'repository': REPO}
         base['provenance'] = p
         directory = ROOT / 'studies/segmented-return'
-        ix = read(directory / 'index.json')
+        ix = historical_index(directory)
         data = read(directory / ix['path'])
         data.update(source_run_id=upstream['id'], source_run_attempt=3, source_commit_sha=upstream['head_sha'],
                     source_provenance=p, source_study=base)

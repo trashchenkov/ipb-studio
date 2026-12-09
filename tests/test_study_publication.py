@@ -56,6 +56,16 @@ class StudyPublicationTests(unittest.TestCase):
         for workspace in (Path("/tmp/inputs"), PureWindowsPath("D:/a/_temp/upstream-source")):
             self.assertEqual(studies.source_record("thermal-raw", workspace), expected)
 
+    def test_browser_receives_selected_attempt_even_when_another_archive_is_latest(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root=Path(temporary);run=run_meta("coupled-thermal-field",123,2)
+            record=studies.source_record("coupled-thermal-field",root)
+            studies.dump(root/record["metadata"],run)
+            manifest=dict(route="coupled-thermal-field",sources=[record])
+            with patch.object(studies,"check_current",return_value=manifest), patch.object(studies.subprocess,"run") as command:
+                studies.build("owner/repo",root,browser=True)
+            self.assertEqual(command.call_args_list[-1].args[0][-3:],[str(root/"browser"),"123","2"])
+
     def test_all_catalog_routes_download_ids_and_record_exact_metadata_and_digest(self):
         for key in studies.SOURCES:
             if studies.SOURCES[key]["inputs"]:

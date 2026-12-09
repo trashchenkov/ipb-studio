@@ -87,7 +87,7 @@ function formTable(doc,host,head,rows){host.replaceChildren();const t=doc.create
 const Bmax=(a,k)=>1000*Math.max(...a.external_samples_mT.slice(24*k,24*(k+1)));
 async function mount(doc,fetcher=fetch){
  const $=id=>doc.getElementById(id),get=async url=>{const r=await fetcher(url,{cache:'no-store'});ok(r.ok,'Нет опубликованного архива');return r.json();};
- const prefix='./studies/segmented-return/',ix=await get(prefix+'index.json');ok(ix.schema==='ipb-segmented-return-index-v1'&&Number.isSafeInteger(ix.run_id)&&Archive.summary(ix)&&/^[0-9a-f]{40}$/.test(ix.source_commit_sha),'Неверный каталог');
+ const prefix='./studies/segmented-return/',ix=Archive.select(await get(prefix+'index.json'),'segmented-return');ok(ix.schema==='ipb-segmented-return-index-v1'&&Number.isSafeInteger(ix.run_id)&&Archive.summary(ix)&&/^[0-9a-f]{40}$/.test(ix.source_commit_sha),'Неверный каталог');
  const data=await get(prefix+ix.path),source=mr.validate(data.source_study||await get('./studies/metallic-return/run-'+RUN+'.json'));
  if(!data.source_provenance)ok(source.provenance?.workflow_run_id===RUN&&source.provenance?.source_commit_sha===SHA,'Неверный архив FEMM');
  const study=validate(data,source);ok(Archive.matches(ix,study.provenance),'Неверное происхождение архива');

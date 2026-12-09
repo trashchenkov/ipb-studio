@@ -31,7 +31,7 @@ function stats(r){const a=r.regions.filter(v=>v.region==='main'),b=r.regions.fil
 function table(doc,host,head,rows){host.replaceChildren();const t=doc.createElement('table'),h=doc.createElement('thead'),tr=doc.createElement('tr');for(const x of head){const th=doc.createElement('th');th.textContent=x;tr.append(th);}h.append(tr);t.append(h);const b=doc.createElement('tbody');for(const row of rows){const tr=doc.createElement('tr');for(const x of row){const td=doc.createElement('td');td.textContent=x;tr.append(td);}b.append(tr);}t.append(b);host.append(t);}
 async function mount(doc,fetcher=fetch){
  const $=id=>doc.getElementById(id),prefix='./studies/thermal-field/',get=async url=>{const r=await fetcher(url,{cache:'no-store'});ok(r.ok,'нет опубликованного архива');return r.json();};
- const ix=await get(prefix+'index.json');ok(ix.schema==='ipb-thermal-field-index-v1'&&Number.isSafeInteger(ix.run_id)&&Archive.summary(ix)&&/^[0-9a-f]{40}$/.test(ix.source_commit_sha),'Неверный каталог');
+ const ix=Archive.select(await get(prefix+'index.json'),'thermal-field');ok(ix.schema==='ipb-thermal-field-index-v1'&&Number.isSafeInteger(ix.run_id)&&Archive.summary(ix)&&/^[0-9a-f]{40}$/.test(ix.source_commit_sha),'Неверный каталог');
  const s=validate(await get(prefix+ix.path));ok(Archive.matches(ix,s.provenance),'Несовпадение происхождения');
  const folder=prefix+Archive.assets(ix);
  for(const r of s.cases){const o=doc.createElement('option');o.value=r.case;o.textContent=label(r);$('heatCase').append(o);}$('heatCase').value='four_angles-bonded-h1';

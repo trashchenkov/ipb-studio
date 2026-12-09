@@ -80,7 +80,7 @@ async function mount(doc,fetcher=fetch){
  $('unequalContent').hidden=false;render();
  try{
   const prefix='./studies/shell-unequal/',r=await fetcher(prefix+'index.json',{cache:'no-store'});if(!r.ok)return;
-  const ix=await r.json();ok(ix.schema==='ipb-unequal-end-index-v1'&&Number.isSafeInteger(ix.run_id)&&Archive.summary(ix)&&/^[0-9a-f]{40}$/.test(ix.source_commit_sha),'Неверный каталог');
+  const ix=Archive.select(await r.json(),'shell-unequal');ok(ix.schema==='ipb-unequal-end-index-v1'&&Number.isSafeInteger(ix.run_id)&&Archive.summary(ix)&&/^[0-9a-f]{40}$/.test(ix.source_commit_sha),'Неверный каталог');
   const verified=validate(await get(prefix+ix.path),base,response);
   ok(Archive.matches(ix,verified.provenance),'Несовпадение происхождения');
   const check=verified.cases.map(a=>{const e=length.compare(predict(base,response,a.length_m,a.contact_resistances_microohm),a.actual);return [a.case,fmt(100*e.field_error_over_peak,9),fmt(100*e.section_loss_relative_error,9),fmt(100*a.loop_residual_relative,9)];});

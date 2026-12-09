@@ -96,7 +96,11 @@ function prepare(stage){
  return active;
 }
 function validate(stage,active){
- for(const [name,value] of Object.entries(active)){if(name==='field')continue;archive.summary(value.entry);archive.matches(value.entry,value.data.provenance);assert(fs.existsSync(path.join(stage,'studies',name,value.entry.report_path)));}
+ for(const [name,value] of Object.entries(active)){if(name==='field')continue;archive.summary(value.entry);archive.matches(value.entry,value.data.provenance);assert(fs.existsSync(path.join(stage,'studies',name,value.entry.report_path)));
+  const index=read(path.join(stage,'studies',name,'index.json')),older=archive.select(index,name,'?'+new URLSearchParams({study:name,source:`run-${value.entry.run_id}/attempt-1`}));
+  assert.equal(older.run_attempt,1);assert.notEqual(older.id,index.id);
+  assert.throws(()=>archive.select(index,name,'?'+new URLSearchParams({study:name,source:`run-${value.entry.run_id}/attempt-999`})));
+ }
  require(path.join(stage,'shell_length_ui.js')).validateStudy(active['shell-length'].data,read(path.join(stage,'studies/shell-connections/run-47163476667.json')));
  const comp=require(path.join(stage,'thermal_comparison_ui.js')),dir=path.join(stage,'studies/thermal-comparison'),ix=read(path.join(dir,'index.json')),data=read(path.join(dir,ix.path));comp.validate(data,data.row_source);comp.validateExterior(read(path.join(dir,ix.exterior_path)));
  require(path.join(stage,'segmented_return_ui.js')).validate(active['segmented-return'].data,active['metallic-return'].data);
@@ -111,7 +115,15 @@ try{
  if(!process.argv.includes('--prepare-only')){
   const scripts=['shell-connection','shell-length','shell-unequal','shell-intermediate','metallic-return','segmented-return','thermal-field','coupled-thermal-field','thermal-comparison','force-study','distributed-thermal'];
   const env={...process.env,NODE_PATH:[path.join(ROOT,'node_modules'),process.env.NODE_PATH].filter(Boolean).join(path.delimiter)};
-  for(const script of scripts)cp.execFileSync(process.execPath,[...process.execArgv,path.join(stage,'tests/browser-'+script+'.cjs'),path.join(out,script)],{cwd:stage,env,stdio:'inherit'});
+  const folders={'shell-connection':'shell-connections','shell-length':'shell-length','shell-unequal':'shell-unequal','shell-intermediate':'shell-intermediate','metallic-return':'metallic-return','segmented-return':'segmented-return','thermal-field':'thermal-field','coupled-thermal-field':'coupled-thermal-field'};
+  for(const script of scripts){const args=[...process.execArgv,path.join(stage,'tests/browser-'+script+'.cjs'),path.join(out,script)],folder=folders[script];
+   // Explicitly inspect attempt one while latest points to attempt two.
+   if(folder)args.push(String(active[folder].entry.run_id),'1');
+   cp.execFileSync(process.execPath,args,{cwd:stage,env,stdio:'inherit'});
+   // These latest fixtures carry the new upstream metadata as well. Check it
+   // in the browser in addition to selecting the older, immutable attempt.
+   if(script==='shell-length'||script==='segmented-return')cp.execFileSync(process.execPath,[...process.execArgv,path.join(stage,'tests/browser-'+script+'.cjs'),path.join(out,script+'-latest'),String(active[folder].entry.run_id),'2'],{cwd:stage,env,stdio:'inherit'});
+  }
   for(const e of active.field)cp.execFileSync(process.execPath,[...process.execArgv,path.join(stage,'tests/browser-external-field.cjs'),String(e.run_id),path.join(out,'field-'+e.run_id),'2'],{cwd:stage,env,stdio:'inherit'});
  }
  console.log('Study attempt fixtures verified: all study viewers, two attempts, preserved legacy sources, exact upstream metadata.');

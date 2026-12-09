@@ -32,6 +32,14 @@ function summary(record){
  if(modern)ok(record.id===base&&record.report_path===base+'/REPORT.md'&&record.assets_path===base+'/'&&record.source_provenance_version===2,'Несовпадение адресов попытки');
  return record;
 }
+function select(index,study,search=globalThis.location?.search||''){
+ const params=new URLSearchParams(search);
+ if(params.get('study')!==study)return index;
+ const id=params.get('source');ok(id,'Не указана исходная попытка серии');
+ const candidates=(index.runs||[index]).filter(r=>(r.id||'run-'+r.run_id)===id);
+ ok(candidates.length===1,'Запрошенная попытка отсутствует или неоднозначна в архиве');
+ return {...candidates[0],schema:index.schema};
+}
 function matches(record,provenance){
  source(provenance);ok(runId(provenance)===runId(record)&&provenance.source_commit_sha===record.source_commit_sha,'Несовпадение происхождения серии');
  if(attempt(record)!==null)ok(attempt(provenance)===attempt(record),'Несовпадение попытки серии');
@@ -53,5 +61,5 @@ function upstream(data,workflow){
  ok(p.source_provenance_version===2&&p.source_workflow===workflow&&p.repository==='trashchenkov/ipb-studio'&&data.source_run_id===runId(p)&&data.source_run_attempt===attempt(p)&&data.source_commit_sha===p.source_commit_sha,'Не совпадает исходная попытка зависимой серии');
  return p;
 }
-return {attempt,runId,sourceURL,source,summary,matches,caseEntry,assets,report,label,upstream,same};
+return {attempt,runId,sourceURL,source,summary,select,matches,caseEntry,assets,report,label,upstream,same};
 });

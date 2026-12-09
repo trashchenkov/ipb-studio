@@ -376,6 +376,9 @@ def build(repo, workspace, *, browser=False):
             args += [str(run["id"]), destination, str(run["run_attempt"])]
         elif name == "distributed-thermal":
             args += [destination, str(run["id"])]
+        elif name in ("shell-connection", "shell-length", "shell-unequal", "shell-intermediate", "metallic-return",
+                       "segmented-return", "thermal-field", "coupled-thermal-field"):
+            args += [destination, str(run["id"]), str(run["run_attempt"])]
         else:
             args += [destination]
         subprocess.run(args, cwd=ROOT, check=True)

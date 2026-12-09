@@ -71,13 +71,18 @@ class ReportTests(unittest.TestCase):
 
     def test_report_builder_preserves_legacy_and_attempt_qualified_distributed_paths(self):
         import report_pdf as p
-        legacy=p.read(ROOT/"studies/distributed-thermal/index.json")["entries"][0]
+        # The live archive gains newer attempt-qualified entries at the front.
+        # Use a retained historical record as this test's legacy fixture.
+        legacy=next(e for e in p.read(ROOT/"studies/distributed-thermal/index.json")["entries"]
+                    if e["id"]==f"run-{e['run_id']}/{e['case']}"
+                    and "source_provenance_version" not in e)
         original=p.read(ROOT/"studies/distributed-thermal"/legacy["path"])
         ident=f"run-{legacy['run_id']}/attempt-3/{legacy['case']}"
         entry={**legacy,"id":ident,"path":ident+"/result.json","run_attempt":3,
-               "workflow_run_attempt":3,"source_provenance_version":2}
+               "workflow_run_attempt":3,"source_provenance_version":2,
+               "run_url":p.REPO+f"/actions/runs/{legacy['run_id']}/attempts/3"}
         current=copy.deepcopy(original)
-        current["provenance"].update(entry,run_url=p.REPO+f"/actions/runs/{legacy['run_id']}/attempts/3")
+        current["provenance"].update(entry)
         p.prepare_distributed(current,entry)
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory)/"site";out=Path(directory)/"reports"

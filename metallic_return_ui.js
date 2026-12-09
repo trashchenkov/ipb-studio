@@ -100,7 +100,7 @@ function field(doc,svg,series){
 }
 async function mount(doc,fetcher=fetch){
  const $=id=>doc.getElementById(id),prefix='./studies/metallic-return/',get=async url=>{const r=await fetcher(url,{cache:'no-store'});ok(r.ok,'нет опубликованного архива');return r.json();};
- const ix=await get(prefix+'index.json');ok(ix.schema==='ipb-metallic-return-index-v1'&&Number.isSafeInteger(ix.run_id)&&Archive.summary(ix)&&/^[0-9a-f]{40}$/.test(ix.source_commit_sha),'Неверный каталог');
+ const ix=Archive.select(await get(prefix+'index.json'),'metallic-return');ok(ix.schema==='ipb-metallic-return-index-v1'&&Number.isSafeInteger(ix.run_id)&&Archive.summary(ix)&&/^[0-9a-f]{40}$/.test(ix.source_commit_sha),'Неверный каталог');
  const s=validate(await get(prefix+ix.path));ok(Archive.matches(ix,s.provenance),'Несовпадение происхождения');
  const model=s.model,maxB=(p,k=0)=>Math.max(...p.external_samples_mT.slice(24*k,24*(k+1)))*1000;cross(doc,$('returnSection'),model.basis_records.zero.job);
  const read=()=>({L:Number($('returnLength').value||NaN),links:[0,1].map(k=>[0,1,2].map(i=>Number($('returnR'+k+'_'+i).value||NaN))),ground:[0,1].map(k=>$('returnClosed'+k).checked?Number($('returnR'+k+'_3').value||NaN):null)});

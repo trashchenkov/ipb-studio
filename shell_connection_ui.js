@@ -55,7 +55,7 @@ function plot(doc,svg,labels,series,unit,{separateLast=false,xLabel='R, мОм (
 }
 async function mount(doc,fetcher=fetch){
  const $=id=>doc.getElementById(id),prefix='./studies/shell-connections/';
- const resp=await fetcher(prefix+'index.json',{cache:'no-store'});ok(resp.ok,'Публикация результатов ещё не завершена (HTTP '+resp.status+')');const ix=await resp.json();ok(ix.schema==='ipb-shell-connection-index-v1'&&Number.isSafeInteger(ix.run_id)&&Archive.summary(ix)&&/^[0-9a-f]{40}$/.test(ix.source_commit_sha),'Неверный каталог исследования');
+ const resp=await fetcher(prefix+'index.json',{cache:'no-store'});ok(resp.ok,'Публикация результатов ещё не завершена (HTTP '+resp.status+')');const ix=Archive.select(await resp.json(),'shell-connections');ok(ix.schema==='ipb-shell-connection-index-v1'&&Number.isSafeInteger(ix.run_id)&&Archive.summary(ix)&&/^[0-9a-f]{40}$/.test(ix.source_commit_sha),'Неверный каталог исследования');
  const r=await fetcher(prefix+ix.path,{cache:'no-store'});ok(r.ok,'Расчётная серия недоступна');const s=validate(await r.json());ok(Archive.matches(ix,s.provenance),'Несовпадение происхождения расчёта');
  const L=s.model.length_m,all=rows(s),labels=all.map(r=>r.label),ideal=s.model.basis_records.bonded;
  $('shellRun').href=Archive.sourceURL(ix);$('shellReport').href=prefix+Archive.report(ix);

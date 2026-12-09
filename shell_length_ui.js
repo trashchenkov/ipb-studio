@@ -83,7 +83,7 @@ async function mount(doc,base,fetcher=fetch){
  $('physicalLength').addEventListener('input',render);$('physicalResistance').addEventListener('input',render);render();
  try{
   const x=await fetcher(prefix+'index.json',{cache:'no-store'});if(!x.ok)return {study,render};
-  const ix=await x.json();ok(ix.schema==='ipb-shell-length-index-v1'&&Number.isSafeInteger(ix.run_id)&&Archive.summary(ix)&&/^[0-9a-f]{40}$/.test(ix.source_commit_sha),'Неверный каталог');
+  const ix=Archive.select(await x.json(),'shell-length');ok(ix.schema==='ipb-shell-length-index-v1'&&Number.isSafeInteger(ix.run_id)&&Archive.summary(ix)&&/^[0-9a-f]{40}$/.test(ix.source_commit_sha),'Неверный каталог');
   const y=await fetcher(prefix+ix.path,{cache:'no-store'});ok(y.ok,'Полевой отклик отсутствует');const data=await y.json();
   ok(Number.isSafeInteger(data.base_run_id)&&data.base_run_id>0&&/^[0-9a-f]{40}$/.test(data.base_commit_sha),'Неверный численный эталон');
   const baseline=await fetcher('./studies/shell-connections/run-'+data.base_run_id+'.json',{cache:'no-store'});ok(baseline.ok,'Исходный численный эталон отсутствует');
