@@ -1,6 +1,1 @@
-{
-  "schema": "ipb-metallic-return-index-v1",
-  "run_id": 47341099866,
-  "source_commit_sha": "e7a9c803af8c0a93e25c9a93cc239ef492527205",
-  "path": "run-47341099866.json"
-}
+{"schema":"ipb-metallic-return-index-v1","id":"run-47341099866/attempt-1","run_id":47341099866,"run_attempt":1,"workflow_run_attempt":1,"source_commit_sha":"e7a9c803af8c0a93e25c9a93cc239ef492527205","created_at":"2026-12-04T13:10:05Z","run_url":"https://github.com/trashchenkov/ipb-studio/actions/runs/47341099866/attempts/1","source_provenance_version":2,"path":"run-47341099866/attempt-1/result.json","report_path":"run-47341099866/attempt-1/REPORT.md","assets_path":"run-47341099866/attempt-1/","runs":[{"id":"run-47341099866/attempt-1","run_id":47341099866,"run_attempt":1,"workflow_run_attempt":1,"source_commit_sha":"e7a9c803af8c0a93e25c9a93cc239ef492527205","created_at":"2026-12-04T13:10:05Z","run_url":"https://github.com/trashchenkov/ipb-studio/actions/runs/47341099866/attempts/1","source_provenance_version":2,"path":"run-47341099866/attempt-1/result.json","report_path":"run-47341099866/attempt-1/REPORT.md","assets_path":"run-47341099866/attempt-1/"},{"run_id":47341099866,"source_commit_sha":"e7a9c803af8c0a93e25c9a93cc239ef492527205","path":"run-47341099866.json"}]}
