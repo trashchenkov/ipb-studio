@@ -1,0 +1,36 @@
+{
+  "schema": "ipb-shell-network-thermal-index-v1",
+  "entries": [
+    {
+      "id": "run-48217775495/user",
+      "path": "run-48217775495/user/result.json",
+      "run_id": 48217775495,
+      "run_attempt": 1,
+      "case": "user",
+      "kind": "femm_return_network_thermal",
+      "status": "validated",
+      "source_commit_sha": "cf73f66f05089465dddb5e3ebf6563a1db045a31",
+      "created_at": "2026-12-09T03:02:20Z",
+      "section_count": 1,
+      "length_m": 24,
+      "iterations": 5,
+      "total_losses_W": 10271.244453173469,
+      "contact_losses_W": 8341.448576237468,
+      "max_conductor_C": 32.54799497197123,
+      "max_shell_C": 30.502427262703083,
+      "max_return_C": 43.85785688049472,
+      "return_losses_W": 272.84642319169467,
+      "files_sha256": {
+        "001/metal-detail.png": "0e2dd9445cbccbc32ce80f32fc812dee7e5b59440b852789f62ed87b4b13793a",
+        "001/return-field.npz": "f277dbfcb78c3998b3f2923edd7440f1bf32458d91f72b32027fb35039b856bd",
+        "001/return-temperature.png": "4f97e5cd2646c26811e3211aa946cba529b572fb5232601bad60d93910a82fda",
+        "001/section.json": "269df330b3c4e8e9955747040b5765a8be15a6a22b00b74e07362e21e3712840",
+        "001/temperature.png": "7387c497bf07ae586db1667e438f48a29f60500f4069508c3a055d3b2dd87eb9",
+        "001/thermal-field.npz": "66b18a075bdf7fee0da7c5998180cc5db70a05bc89303dfa767ab86767403d93",
+        "report.pdf": "d4c6f070f58e095014218fa8e22a43a97f51afba3337a71be403d2d1cacf16a5",
+        "request.json": "23edb7918db9b16ff8b61ea45778693aacf6ff5152df969a102abcf699114a68",
+        "result.json": "10e7f86e23fe3b9cfdc295a05a394ffd48223523d0a0f341e10cd9feade44001"
+      }
+    }
+  ]
+}
