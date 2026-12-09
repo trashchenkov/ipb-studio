@@ -1,0 +1,188 @@
+{
+  "schema": "ipb-kg-fine-time-final-provenance-v1",
+  "run": {
+    "id": 48284985526,
+    "run_attempt": 1,
+    "head_sha": "9dfad7cbceb5bd644aaebb6d9b75100d4f361a1e",
+    "path": ".github/workflows/openfoam-kg-fine-time.yml",
+    "status": "completed",
+    "conclusion": "success",
+    "created_at": "2026-12-09T10:48:55Z",
+    "updated_at": "2026-12-09T14:07:23Z",
+    "html_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48284985526"
+  },
+  "source_run": {
+    "id": 48167647936,
+    "run_attempt": 1,
+    "head_sha": "719b950519d249666c1b2236625a4d3b55531ecb",
+    "path": ".github/workflows/openfoam-kg-dimensional-grid.yml",
+    "status": "completed",
+    "conclusion": "success",
+    "created_at": "2026-12-08T21:39:21Z",
+    "updated_at": "2026-12-09T08:06:06Z",
+    "html_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48167647936"
+  },
+  "source_artifact": {
+    "id": 16261551171,
+    "name": "kg-dimensional-checkpoint-fine-180-a1",
+    "sha256": "ef679856638321e786cdc8c76e4c2ed40c0b6b9a27a88e927009d48c9d4f6684",
+    "zip_bytes": 34561002,
+    "created_at": "2026-12-09T08:05:38Z",
+    "expires_at": "2027-01-08T08:05:33Z",
+    "workflow_run": {
+      "id": 48167647936,
+      "repository_id": 1471646788,
+      "head_repository_id": 1471646788,
+      "head_branch": "main",
+      "head_sha": "719b950519d249666c1b2236625a4d3b55531ecb"
+    },
+    "actual_zip_bytes_sha256_verified": true
+  },
+  "artifacts": {
+    "kg-fine-time-report-refined-240-1": {
+      "id": 16294455743,
+      "name": "kg-fine-time-report-refined-240-1",
+      "sha256": "a1dff08fc08c6c076f03d5f91fbc55913acccf66b08cc348bb2093fd42ea4841",
+      "zip_bytes": 947029,
+      "created_at": "2026-12-09T14:06:22Z",
+      "expires_at": "2027-03-09T10:48:55Z",
+      "workflow_run": {
+        "id": 48284985526,
+        "repository_id": 1471646788,
+        "head_repository_id": 1471646788,
+        "head_branch": "main",
+        "head_sha": "9dfad7cbceb5bd644aaebb6d9b75100d4f361a1e"
+      },
+      "actual_zip_bytes_sha256_verified": true
+    },
+    "kg-fine-time-checkpoint-refined-240-1": {
+      "id": 16294211196,
+      "name": "kg-fine-time-checkpoint-refined-240-1",
+      "sha256": "fdd422f6ecbbcede767e30ec225dd8df76dea93f1a9d8671cf8418e12b1b654f",
+      "zip_bytes": 31610807,
+      "created_at": "2026-12-09T14:06:19Z",
+      "expires_at": "2027-03-09T10:48:55Z",
+      "workflow_run": {
+        "id": 48284985526,
+        "repository_id": 1471646788,
+        "head_repository_id": 1471646788,
+        "head_branch": "main",
+        "head_sha": "9dfad7cbceb5bd644aaebb6d9b75100d4f361a1e"
+      },
+      "actual_zip_bytes_sha256_verified": true
+    },
+    "kg-fine-time-comparison-1": {
+      "id": 16293592704,
+      "name": "kg-fine-time-comparison-1",
+      "sha256": "e12ee883cc90f7678f85ceb27bdb116347de9eab47200ccb86fb3e79338fcc05",
+      "zip_bytes": 14330,
+      "created_at": "2026-12-09T14:07:16Z",
+      "expires_at": "2027-03-09T10:48:55Z",
+      "workflow_run": {
+        "id": 48284985526,
+        "repository_id": 1471646788,
+        "head_repository_id": 1471646788,
+        "head_branch": "main",
+        "head_sha": "9dfad7cbceb5bd644aaebb6d9b75100d4f361a1e"
+      },
+      "actual_zip_bytes_sha256_verified": true
+    },
+    "kg-fine-time-checkpoint-normal-240-1": {
+      "id": 16284902968,
+      "name": "kg-fine-time-checkpoint-normal-240-1",
+      "sha256": "da1e589f649116667338560afca8bc6a457a0a67ff76e5fd8e21b3548bd06413",
+      "zip_bytes": 24626365,
+      "created_at": "2026-12-09T12:42:36Z",
+      "expires_at": "2027-03-09T10:48:55Z",
+      "workflow_run": {
+        "id": 48284985526,
+        "repository_id": 1471646788,
+        "head_repository_id": 1471646788,
+        "head_branch": "main",
+        "head_sha": "9dfad7cbceb5bd644aaebb6d9b75100d4f361a1e"
+      },
+      "actual_zip_bytes_sha256_verified": true
+    },
+    "kg-fine-time-report-normal-240-1": {
+      "id": 16284208082,
+      "name": "kg-fine-time-report-normal-240-1",
+      "sha256": "8cb3bb55efa5390b95a83b569e52e99a8ef87fa98dd69834312d85de304c5825",
+      "zip_bytes": 946864,
+      "created_at": "2026-12-09T12:42:38Z",
+      "expires_at": "2027-03-09T10:48:55Z",
+      "workflow_run": {
+        "id": 48284985526,
+        "repository_id": 1471646788,
+        "head_repository_id": 1471646788,
+        "head_branch": "main",
+        "head_sha": "9dfad7cbceb5bd644aaebb6d9b75100d4f361a1e"
+      },
+      "actual_zip_bytes_sha256_verified": true
+    }
+  },
+  "independent_run": {
+    "id": 48325954728,
+    "run_attempt": 1,
+    "head_sha": "3818cc8facb63483a32a91faddbb059d2b35893f",
+    "path": ".github/workflows/kg-fine-time-independent-48284985526.yml",
+    "status": "completed",
+    "conclusion": "success",
+    "created_at": "2026-12-09T14:36:43Z",
+    "updated_at": "2026-12-09T14:37:44Z",
+    "html_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48325954728"
+  },
+  "independent_artifact": {
+    "id": 16295292793,
+    "name": "kg-fine-time-independent-48284985526",
+    "sha256": "14dcc4c66c6ec4e7b79ee2d6cbbe43a92271bd6d059cf26bca8cc3cd61f9349f",
+    "zip_bytes": 114940656,
+    "created_at": "2026-12-09T14:37:41Z",
+    "expires_at": "2027-03-09T14:36:43Z",
+    "workflow_run": {
+      "id": 48325954728,
+      "repository_id": 1471646788,
+      "head_repository_id": 1471646788,
+      "head_branch": "audit/kg-fine-time-48284985526",
+      "head_sha": "3818cc8facb63483a32a91faddbb059d2b35893f"
+    },
+    "actual_zip_bytes_sha256_verified": false
+  },
+  "independent_workflow_commit": "3818cc8facb63483a32a91faddbb059d2b35893f",
+  "original_comparison_files_sha256": {
+    "summary/result.json": "5d4e6cb4e9202677a71a682744bc5a7a2df4cea3c8a28e431404efbe2e149d4f",
+    "summary/REPORT.md": "931211f2b3370106bc27a306b8343d33002d40622ad8c5ba08c2d66e5bbc465d",
+    "normal-input-artifact.json": "4b7bc33857fb85b3d705e9eca9a64310f829ec5e740dbe0398f3e4b6581d85fc",
+    "refined-input-artifact.json": "790eb2bd4eb593b506b3878b145fcad7cf9db45258b7a96a6351c07a0fda4e7a"
+  },
+  "checkpoint_sha256": {
+    "source": "c26c377fb9a027f573032e488b799c4543a76f7933535378e5bea70946d22aea",
+    "normal": "fc6de337523f54e7e73f3d526deed69d8ac59d8c3303ac4822ed7bf8fa1a891a",
+    "refined": "3b97444dcbbf16ed6bd049c2ef15b403bc54210fde6dccb8e2d17f39f8752420"
+  },
+  "retained_history_checkpoint_sha256": {
+    "normal180": "126e2b24dca28ea7aed92a2c97c4388fc8f303e41b5aa9894255b1b50a251807",
+    "normal210": "cfeb70f046e85776a6798ee502776edf5d372f5002f551e886b7d30e0b0c81c9",
+    "refined180": "68a5c4435e7aae860ea1a81c2d1ab3dc26417ebbd7b850fc68ec24e3257b47d4",
+    "refined210": "6fb889be2b5758576eaa9a755f36f9dea343fa44ea3eaa5ca463910f2022c08c"
+  },
+  "source_field_sha256": "4892a9535663a77d26447cb64a4bc7243ad7b44d3f34f3e665c53c50abc21b94",
+  "local_safe_zip_extraction": true,
+  "manifest_exact_paths_and_hashes": {
+    "source": 174,
+    "normal": 84,
+    "refined": 84
+  },
+  "source_checkpoint_bytes_equal_both_branches": true,
+  "stage_report_json_equal_checkpoint": true,
+  "stage_report_npz_bytes_equal_checkpoint": true,
+  "history_parent_sha256_match": true,
+  "source_inputs": {
+    "initial_count": 23,
+    "unchanged_at_endpoint_count": 21,
+    "controlled_restart_changes": [
+      "system/controlDict",
+      "system/fvSolution"
+    ]
+  },
+  "scope": "Original six ZIPs locally downloaded and hashed; the separate replay also downloaded and verified the five final ZIPs. Independent output artifact digest is API/upload-log metadata, not a locally rehashed ZIP. No new CFD solve."
+}

@@ -1,0 +1,84 @@
+{
+  "run_id": 48284985526,
+  "run_attempt": 1,
+  "code_commit": "9dfad7cbceb5bd644aaebb6d9b75100d4f361a1e",
+  "independent_replay_run_id": 48325954728,
+  "independent_replay_run_attempt": 1,
+  "python": "3.12.16",
+  "numpy": "2.2.6",
+  "scipy": "1.15.3",
+  "solver_invoked": false,
+  "external_postprocessor_invoked": false,
+  "both_checkpoints_replayed": true,
+  "comparison_matches_saved": true,
+  "comparison_leaf_counts": {
+    "numbers": 800,
+    "booleans": 74,
+    "other": 129
+  },
+  "report_json_matches_checkpoint": true,
+  "implementation_sha256": {
+    "openfoam_kg_dimensional_grid.py": "b0f89a6ab6b1fed215df0ef5f23b7f45b68fb2a93ffaf63f2163e93309b69b89",
+    "geometry_study.py": "7b3dfa3ab54f37703c9c802ecf64d81efc63efa8c5989f1aeebaa5670796d11e",
+    "openfoam_gap_study.py": "1fb66e853d2278fd728c9e881f75f8e5bd14c7df0bf3d7c4bb4f290dda415644",
+    "openfoam_kg_grid_study.py": "089b92b0f501ac1046b9284cf91af428981cc38b8e615abafec86e52f8b82477",
+    "openfoam_kg_properties.py": "1b26cdcceaa5e9d531382dc62bc7b210edb4c85c7f8bdb571a0a7bae8e3e9990",
+    "openfoam_kg_restart_validation.py": "e9884156e727343a7c4fbe823e53e9b0be7e174493056def4d8ab4ef0a1d0fdd",
+    "openfoam_kg_stationary_time.py": "8ce01b789379aae4da2a092d5878ec017751e6db64fa868757adbee7892e22cf",
+    "openfoam_topology_study.py": "2b9c46ce37b443bac4a33bffeae13b0bf057a6d8be9ddcac4d7b4ea46f70ad52",
+    "openfoam_gap_diagnostics.py": "a372b428b0040b3d42c2e3b39a55026b1c50878cce83f5c3d56b6830e027368d",
+    "openfoam_kg_validation.py": "5945b13586e3381572352bad11e640c7bda63845ce3c915b202a8952e53d2441",
+    "openfoam_kg_time_check.py": "0d4d707aef7afb74384ed5379b2c2c544c6ad3c961bc2bbb14b7838db2473500",
+    "openfoam_kg_pressure_sensitivity.py": "e293477b775d7c0769d826ecc1b80ce67fbea78d6d82966ba26d42f85deb5dc7",
+    "openfoam_kg_fine_time.py": "bb3c7a7d17407295cc30060eef6ee356886daf1d2c82de0fbc1ccc17bd55cb9d"
+  },
+  "fine_temporal_check_passed": true,
+  "full_validation_passed": false,
+  "comparison": {
+    "normal_to_source_relative_flux": {
+      "keq_hot": 0.0000018913877140036561,
+      "keq_cold": 0.000003524848463443142,
+      "keq_mean": 8.167377522072528e-7
+    },
+    "normal_to_source_relative_pressure": 2.7004474167924286e-7,
+    "normal_to_source_relative_mass": 2.3314683517128287e-15,
+    "source_reproduced": true,
+    "refined_to_normal_relative_flux": {
+      "keq_hot": 3.910141768148634e-7,
+      "keq_cold": 3.9830836029430827e-7,
+      "keq_mean": 3.9466126877663044e-7
+    },
+    "median_step_ratio": 0.49999999999650574,
+    "actual_step_reduced": true,
+    "temporal_screen_passed": true,
+    "reference_errors": {
+      "source": 0.047849750755667886,
+      "normal": 0.04785052841272219,
+      "refined": 0.047850152636203735
+    },
+    "reference_screen_passed": true,
+    "Ra_relative_errors": {
+      "source": 0.0005445378034563131,
+      "normal": 0.0005450775987677625,
+      "refined": 0.0005451023731352089
+    },
+    "Ra_matched": true,
+    "source_threshold_margin_keq": 0.007783902264482264,
+    "source_threshold_margin_relative_to_keq": 0.002258308755407719,
+    "maximum_mean_shift_from_source_keq": 0.0000028151185365032916,
+    "maximum_stationary_mean_excursion_keq": 0.00011487522303532671,
+    "observed_threshold_guard_passed": true,
+    "stationary_time_check_passed": true,
+    "source_confirmation_mean_excursion_keq": 0.00011487522303532671,
+    "branch_stationary_mean_excursion_keq": 9.096241360140311e-8
+  },
+  "independent_workflow_commit": "3818cc8facb63483a32a91faddbb059d2b35893f",
+  "independent_artifact_id": 16295292793,
+  "replay_tolerances": {
+    "relative": 1e-9,
+    "absolute_snapshots": 1e-10,
+    "absolute_other_numerical": 1e-12,
+    "booleans_and_other_values": "exact"
+  },
+  "scope": "Separate Actions checkout of original implementation, monkeypatched solver and external postprocessor to fail on invocation. No changed model, source field, mass or tolerances."
+}

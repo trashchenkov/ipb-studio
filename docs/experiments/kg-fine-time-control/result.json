@@ -1,0 +1,272 @@
+{
+  "schema": "ipb-kg-fine-time-compact-result-v1",
+  "run_id": 48284985526,
+  "run_attempt": 1,
+  "code_commit": "9dfad7cbceb5bd644aaebb6d9b75100d4f361a1e",
+  "original_full_result": {
+    "artifact_id": 16293592704,
+    "path": "summary/result.json",
+    "sha256": "5d4e6cb4e9202677a71a682744bc5a7a2df4cea3c8a28e431404efbe2e149d4f"
+  },
+  "cells": 27648,
+  "initial_mass_kg_per_m": 0.006379599976505102,
+  "actual_steps": {
+    "window_freefall": 20,
+    "window_s": 2.3446943984700956,
+    "source_and_normal": {
+      "median_dt_s": 0.000429273965301,
+      "min_dt_s": 0.0004292739653,
+      "max_dt_s": 0.000429273965302,
+      "median_dt_freefall": 0.0036616623947334005,
+      "samples_per_window": 5462
+    },
+    "refined": {
+      "median_dt_s": 0.000214636982649,
+      "min_dt_s": 0.000214636982649,
+      "max_dt_s": 0.00021463698265,
+      "median_dt_freefall": 0.0018308311973539053,
+      "samples_per_window": 10924
+    }
+  },
+  "normal_to_source_fields": {
+    "relative_velocity_L2": 0.0003787154105380043,
+    "temperature_RMS_over_deltaT": 0.000019152990397425565,
+    "relative_pressure_L2": 2.7004474161575637e-7,
+    "passed": true
+  },
+  "refined_to_normal_fields": {
+    "relative_velocity_L2": 0.000006071814081468741,
+    "temperature_RMS_over_deltaT": 1.6234630475784888e-7,
+    "relative_pressure_L2": 1.2393940419140657e-8,
+    "passed": true
+  },
+  "stage_columns": [
+    "branch",
+    "end_freefall",
+    "keq_mean_three_snapshots",
+    "hot_W_per_m",
+    "cold_W_per_m",
+    "keq_hot",
+    "keq_cold",
+    "wall_or_mean_drift",
+    "temperature_change_relative",
+    "velocity_change_relative",
+    "max_wall_balance_relative",
+    "max_mass_relative_error",
+    "native_gradient_max_relative_difference",
+    "pRef_previous_Pa",
+    "pRef_saved_and_new_Pa",
+    "mass_kg_per_m",
+    "Ra_based_on_mean_pressure",
+    "max_Mach"
+  ],
+  "stage_rows": [
+    [
+      "source",
+      150,
+      [
+        3.4468987774875175,
+        3.446839765339527,
+        3.4468099461820767
+      ],
+      45.21283106894766,
+      45.21485825431644,
+      3.4467326764570156,
+      3.446887215907137,
+      0.00009135322930209355,
+      0.00042306639237755356,
+      0.001870090602670414,
+      0.00017598196393322257,
+      1.4477308241112041e-13,
+      1.0729639399187363e-11,
+      100394.287072,
+      100381.955292,
+      0.0063795999765043805,
+      95548.34353993015,
+      0.00034295329317037806
+    ],
+    [
+      "source",
+      180,
+      [
+        3.446794723621652,
+        3.4467872237489425,
+        3.446783902264482
+      ],
+      45.213379861674646,
+      45.21362619464821,
+      3.4467745128512424,
+      3.4467932916777215,
+      0.000011486314799746822,
+      0.00025774228381671615,
+      0.0011226558844958266,
+      0.000022141490560793898,
+      1.1790568521519162e-13,
+      1.0724754417879012e-11,
+      100381.955292,
+      100380.306418,
+      0.006379599976504359,
+      95547.94218598958,
+      0.00034294794783286056
+    ],
+    [
+      "normal",
+      210,
+      [
+        3.4467824042857704,
+        3.446781636035756,
+        3.446781342039711
+      ],
+      45.213456358144256,
+      45.21348253021348,
+      3.4467803444453984,
+      3.446782339634023,
+      0.0000013252838073629647,
+      0.00031774889562639235,
+      0.0007083517445701289,
+      0.0000026130498899674516,
+      1.3067324999838092e-13,
+      1.0644596315501076e-11,
+      100380.306418,
+      100380.095592,
+      0.006379599976504386,
+      95547.89564355272,
+      0.0003429525230417262
+    ],
+    [
+      "normal",
+      240,
+      [
+        3.4467811697043467,
+        3.446781124275268,
+        3.4467810871459457
+      ],
+      45.213465377705816,
+      45.21346682346739,
+      3.4467810320382086,
+      3.4467811422536836,
+      1.3524572217704645e-7,
+      0.0002434985852465378,
+      0.0004268308346383856,
+      2.545631210678667e-7,
+      1.2068124277675452e-13,
+      1.060551646503427e-11,
+      100380.095592,
+      100380.071143,
+      0.006379599976504344,
+      95547.8905815578,
+      0.0003429525253473795
+    ],
+    [
+      "refined",
+      210,
+      [
+        3.4467840141292583,
+        3.4467830249281364,
+        3.4467826942018203
+      ],
+      45.213473497384236,
+      45.213500865193744,
+      3.4467816510297706,
+      3.44678373737387,
+      0.0000014441032001322185,
+      0.00031827527068007576,
+      0.0007090591861563997,
+      0.0000027276148471295746,
+      1.326716514427062e-13,
+      1.059885512688652e-11,
+      100380.306418,
+      100380.095592,
+      0.006379599976504264,
+      95547.89340095474,
+      0.00034295290050485394
+    ],
+    [
+      "refined",
+      240,
+      [
+        3.446782538419356,
+        3.4467824782302796,
+        3.4467824474569424
+      ],
+      45.21348305681176,
+      45.213484832369225,
+      3.4467823797784565,
+      3.4467825151354288,
+      1.4181028973325738e-7,
+      0.00024408524613831077,
+      0.0004279854409554217,
+      2.701100122628006e-7,
+      1.3844481117075702e-13,
+      1.056754683759209e-11,
+      100380.095592,
+      100380.069965,
+      0.006379599976504338,
+      95547.88821312827,
+      0.0003429529028648271
+    ]
+  ],
+  "all_six_reported_windows": {
+    "accepted": true,
+    "bounded_temperature": true,
+    "low_Mach": true,
+    "velocity_screen": true,
+    "native_gradient_passed": true
+  },
+  "source_confirmation": {
+    "t150_eligible": true,
+    "t150_confirmed": false,
+    "t180_eligible": true,
+    "t180_confirmed": true,
+    "relative_flux_change": {
+      "keq_hot": 0.000012137839034975784,
+      "keq_cold": 0.00002724974243228928,
+      "keq_mean": 0.000007556005346742722
+    },
+    "temperature_change_relative": 0.00018598306626248787,
+    "velocity_change_relative": 0.0013318784497776519
+  },
+  "comparison": {
+    "normal_to_source_relative_flux": {
+      "keq_hot": 0.0000018913877140036561,
+      "keq_cold": 0.000003524848463443142,
+      "keq_mean": 8.167377522072528e-7
+    },
+    "normal_to_source_relative_pressure": 2.7004474167924286e-7,
+    "normal_to_source_relative_mass": 2.3314683517128287e-15,
+    "source_reproduced": true,
+    "refined_to_normal_relative_flux": {
+      "keq_hot": 3.910141768148634e-7,
+      "keq_cold": 3.9830836029430827e-7,
+      "keq_mean": 3.9466126877663044e-7
+    },
+    "median_step_ratio": 0.49999999999650574,
+    "actual_step_reduced": true,
+    "temporal_screen_passed": true,
+    "reference_errors": {
+      "source": 0.047849750755667886,
+      "normal": 0.04785052841272219,
+      "refined": 0.047850152636203735
+    },
+    "reference_screen_passed": true,
+    "Ra_relative_errors": {
+      "source": 0.0005445378034563131,
+      "normal": 0.0005450775987677625,
+      "refined": 0.0005451023731352089
+    },
+    "Ra_matched": true,
+    "source_threshold_margin_keq": 0.007783902264482264,
+    "source_threshold_margin_relative_to_keq": 0.002258308755407719,
+    "maximum_mean_shift_from_source_keq": 0.0000028151185365032916,
+    "maximum_stationary_mean_excursion_keq": 0.00011487522303532671,
+    "observed_threshold_guard_passed": true,
+    "stationary_time_check_passed": true,
+    "source_confirmation_mean_excursion_keq": 0.00011487522303532671,
+    "branch_stationary_mean_excursion_keq": 9.096241360140311e-8
+  },
+  "fine_temporal_check_passed": true,
+  "spatial_check_included": false,
+  "full_validation_passed": false,
+  "transient_accuracy_checked": false,
+  "scope": "Compact exact values extracted from immutable reports and independently replayed comparison. Complete original JSON and RAW archives remain available by pinned artifact IDs."
+}
