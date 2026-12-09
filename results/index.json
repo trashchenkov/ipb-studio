@@ -9,6 +9,13 @@
       "mesh_mm": 4
     },
     {
+      "run_id": 48293868115,
+      "run_attempt": 1,
+      "path": "results/run-48293868115.json",
+      "mode": "bonded",
+      "mesh_mm": 4
+    },
+    {
       "run_id": 48292434151,
       "run_attempt": 1,
       "path": "results/run-48292434151.json",
