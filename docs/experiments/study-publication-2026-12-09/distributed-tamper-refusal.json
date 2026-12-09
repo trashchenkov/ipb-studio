@@ -1,0 +1,50 @@
+[
+  {
+    "tamper": "REPORT.md appended one byte",
+    "refused": "Thermal archive hash mismatch: REPORT.md",
+    "independent_replay_max_K": 0.0,
+    "archive_unchanged_after_refusal": true
+  },
+  {
+    "tamper": "metal-detail.png appended one byte",
+    "refused": "Thermal archive hash mismatch: metal-detail.png",
+    "independent_replay_max_K": 0.0,
+    "archive_unchanged_after_refusal": true
+  },
+  {
+    "tamper": "result.json appended one byte",
+    "refused": "Thermal archive hash mismatch: result.json",
+    "independent_replay_max_K": 0.0,
+    "archive_unchanged_after_refusal": true
+  },
+  {
+    "tamper": "temperature.png appended one byte",
+    "refused": "Thermal archive hash mismatch: temperature.png",
+    "independent_replay_max_K": 0.0,
+    "archive_unchanged_after_refusal": true
+  },
+  {
+    "tamper": "source NPZ +1 ULP, still within independently verified thermal tolerance",
+    "refused": "This source attempt already has different published evidence",
+    "independent_replay_max_K": 7.105427357601002e-15,
+    "archive_unchanged_after_refusal": true
+  },
+  {
+    "tamper": "missing files_sha256",
+    "refused": "Incomplete thermal integrity manifest",
+    "independent_replay_max_K": 0.0,
+    "archive_unchanged_after_refusal": true
+  },
+  {
+    "tamper": "missing source_sha256",
+    "refused": "This source attempt already has different published evidence",
+    "independent_replay_max_K": 0.0,
+    "archive_unchanged_after_refusal": true
+  },
+  {
+    "tamper": "incomplete files_sha256",
+    "refused": "Incomplete thermal integrity manifest",
+    "independent_replay_max_K": 0.0,
+    "archive_unchanged_after_refusal": true
+  }
+]

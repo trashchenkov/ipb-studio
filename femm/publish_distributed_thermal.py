@@ -4,6 +4,8 @@ The website archives compact JSON, regenerated PNGs and a report. Raw arrays
 and all iteration CSVs remain in Actions artifacts, not in the Pages tree.
 """
 import argparse
+import hashlib
+import json
 import math
 from pathlib import Path
 import re
@@ -14,13 +16,59 @@ import coupled_thermal_field_study as ct
 import thermal_field_study as tf
 import geometry_study as gs
 import archive_attempts as aa
-from study_archive import provenance as source_provenance, encoded_json, check_immutable, write_immutable, atomic_json
+from study_archive import provenance as source_provenance, encoded_json, check_immutable, write_immutable, atomic_json, existing_payload
 
 LEGACY={"circular-indoor","four-angles-triangle","circular-custom"}
 KNOWN=LEGACY|{"circular-mixed","four-angles-mixed"}
 NAME="IPB user-defined distributed thermal field"
 INDEX_SCHEMA="ipb-distributed-thermal-index-v1"
 PUBLICATION_SCHEMA="ipb-distributed-thermal-publication-v1"
+PAYLOAD_FILES={"result.json","REPORT.md","temperature.png","metal-detail.png"}
+SOURCE_FILES={"request.json","result.json","thermal-field.npz"}
+INTEGRITY_FIELDS={"files_sha256","source_sha256"}
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+def json_digest(value):
+    return digest(json.dumps(value,sort_keys=True,ensure_ascii=False,allow_nan=False,separators=(",",":")).encode("utf-8"))
+
+def source_hashes(request,result,final):
+    return {"request.json":json_digest(request),"result.json":json_digest(result),
+            "thermal-field.npz":digest((final/"thermal-field.npz").read_bytes())}
+
+def hash_manifest(value,expected):
+    assert isinstance(value,dict) and set(value)==expected,"Incomplete thermal integrity manifest"
+    assert all(isinstance(v,str) and re.fullmatch(r"[0-9a-f]{64}",v) for v in value.values()),"Invalid thermal integrity digest"
+    return value
+
+def read_publication(base,e):
+    """Read the original immutable package, including every image byte.
+
+    The source field itself remains in the workflow artifact. A republisher
+    independently replays it, then compares its exact digest before reusing
+    this package. The recorded replay diagnostic describes its first build.
+    """
+    aa.validate_entry_identity(e)
+    files=hash_manifest(e.get("files_sha256"),PAYLOAD_FILES)
+    sources=hash_manifest(e.get("source_sha256"),SOURCE_FILES)
+    folder=base/e["id"]
+    payload=existing_payload(folder)
+    check_immutable(folder,payload,archive_root=base)
+    assert set(payload)==PAYLOAD_FILES,"Unexpected thermal archive files"
+    for name,data in payload.items():
+        assert digest(data)==files[name],f"Thermal archive hash mismatch: {name}"
+    obj=json.loads(payload["result.json"])
+    assert obj["schema"]==PUBLICATION_SCHEMA
+    provenance=obj["provenance"];result=obj["result"]
+    assert all(provenance.get(k)==v for k,v in e.items() if k not in INTEGRITY_FIELDS),"Thermal archive identity mismatch"
+    replay=provenance["final_field_replay_max_K"]
+    assert type(replay) in (int,float) and math.isfinite(replay) and 0<=replay<=1e-5
+    dt.verify(result)
+    assert sources["request.json"]==json_digest(result["requested_job"])
+    assert sources["result.json"]==json_digest(result)
+    assert payload["REPORT.md"]==report(result,provenance).encode("utf-8"),"Thermal archive report mismatch"
+    return obj
 
 def check_run(run,repo):
     assert run["name"]==NAME and run["status"]=="completed" and run["conclusion"]=="success"
@@ -80,7 +128,9 @@ def verify_fields(request,final,raw):
     for k in ("mesh","regions","phase_heat_balance","gap_k_W_mK_by_phase","radiation"):
         compare(data[k],h[k])
     max_replay=float(np.max(np.abs(stored-T)))
-    return r,fields,max_replay
+    # Render the verified source array, not the platform-dependent replay's
+    # last floating-point bits. The independently measured error is retained.
+    return r,(xy,tri,grp,stored,q),max_replay
 
 def item(run,name,r):
     rid=run["id"];j=r["requested_job"]["electromagnetic_job"];g=j["geometry"];e=j["electrical"]
@@ -138,7 +188,17 @@ def publish_cases(run,cases,out,repo):
             "verification":"raw electromagnetic outputs, complete iteration history and final thermal field replay"}
         e["run_url"]=source_meta["run_url"]
         previous=existing.get(e["id"])
-        assert previous is None or previous==e,"Published thermal identity cannot change"
+        hashes=source_hashes(request,r,final)
+        if previous is not None:
+            assert {k:v for k,v in previous.items() if k not in INTEGRITY_FIELDS}==e,"Published thermal identity cannot change"
+            assert previous.get("source_sha256")==hashes,"This source attempt already has different published evidence"
+            archived=read_publication(out,previous)
+            assert archived["result"]==r,"This source attempt already has different published evidence"
+            recorded=archived["provenance"]["final_field_replay_max_K"]
+            assert archived["provenance"]=={**provenance,"final_field_replay_max_K":recorded},"Published thermal provenance cannot change"
+            pending.append((previous,None))
+            del fields
+            continue
         xy,tri,grp,T,q=fields
         # Regenerate images from the replayed field; never trust the uploaded PNG.
         with tempfile.TemporaryDirectory(prefix="ipb-publish-thermal-") as temporary:
@@ -147,10 +207,14 @@ def publish_cases(run,cases,out,repo):
             payload={p.name:p.read_bytes() for p in target.iterdir() if p.is_file()}
         payload["REPORT.md"]=report(r,provenance).encode("utf-8")
         payload["result.json"]=encoded_json({"schema":PUBLICATION_SCHEMA,"provenance":provenance,"result":r})
+        assert set(payload)==PAYLOAD_FILES,"Incomplete regenerated thermal images"
+        e["source_sha256"]=hashes
+        e["files_sha256"]={name:digest(payload[name]) for name in sorted(payload)}
         check_immutable(out/e["id"],payload,archive_root=out)
         pending.append((e,payload))
         del fields,xy,tri,grp,T,q
-    for e,payload in pending:write_immutable(out/e["id"],payload,archive_root=out)
+    for e,payload in pending:
+        if payload is not None:write_immutable(out/e["id"],payload,archive_root=out)
     existing.update({e["id"]:e for e,payload in pending})
     entries=sorted(existing.values(),key=aa.newest_first)
     atomic_json(index,{"schema":INDEX_SCHEMA,"entries":entries})

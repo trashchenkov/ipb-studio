@@ -705,11 +705,15 @@ async function restoreFromArchive(){
   if(!attempts.every(a=>Number.isSafeInteger(a)&&a>0&&a===attempts[0])||!Number.isSafeInteger(entry.run_id)||entry.run_id<=0||typeof entry.case!=='string'||!/^[a-z0-9-]{1,80}$/.test(entry.case)||!(id==='run-'+entry.run_id+'/'+entry.case||attempts.length&&id==='run-'+entry.run_id+'/attempt-'+attempts[0]+'/'+entry.case))throw Error('Неверное происхождение записи архива');
   const r=await fetch(root+entry.path,{cache:'no-cache'});if(!r.ok)throw Error('Исходные данные недоступны');
   const bytes=await r.arrayBuffer();
-  if(isnet||iscoupled){
-   const expectedHash=iscoupled?entry.files_sha256?.['result.json']:entry.result_sha256;
-   if(entry.status!=='validated'||!/^[a-f0-9]{64}$/.test(expectedHash)||!crypto.subtle)throw Error('Нет проверяемого происхождения сети');
+  const thermalIntegrity=!isnet&&!iscoupled&&(entry.source_provenance_version===2||Object.hasOwn(entry,'files_sha256')||Object.hasOwn(entry,'source_sha256'));
+  if(thermalIntegrity)for(const [key,names]of Object.entries({files_sha256:['result.json','REPORT.md','temperature.png','metal-detail.png'],source_sha256:['request.json','result.json','thermal-field.npz']})){
+   const hashes=entry[key];if(!hashes||typeof hashes!=='object'||Object.keys(hashes).length!==names.length||!names.every(n=>/^[a-f0-9]{64}$/.test(hashes[n])))throw Error('Неполный манифест целостности теплового архива');
+  }
+  if(isnet||iscoupled||thermalIntegrity){
+   const expectedHash=isnet?entry.result_sha256:entry.files_sha256?.['result.json'];
+   if((isnet||iscoupled)&&entry.status!=='validated'||!/^[a-f0-9]{64}$/.test(expectedHash)||!crypto.subtle)throw Error('Нет проверяемого происхождения архива');
    const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).map(v=>v.toString(16).padStart(2,'0')).join('');
-   if(hash!==expectedHash)throw Error('Хэш результата сети не совпадает');
+   if(hash!==expectedHash)throw Error('Хэш результата архива не совпадает');
   }
   const obj=JSON.parse(new TextDecoder().decode(bytes));let request;
   if(iscoupled){
@@ -720,7 +724,8 @@ async function restoreFromArchive(){
    if(obj.schema!==(entry.kind==='return'?'ipb-return-network-result-v1':'ipb-shell-network-result-v1'))throw Error('Тип результата не совпадает');
    request=obj.requested_job;
   }else{
-   if(obj.schema!=='ipb-distributed-thermal-publication-v1'||obj.result?.schema!=='ipb-distributed-thermal-result-v1'||obj.result.converged!==true||!Object.keys(entry).every(k=>same(canonical(entry[k]),canonical(obj.provenance?.[k])))||!(obj.provenance.final_field_replay_max_K>=0&&obj.provenance.final_field_replay_max_K<=1e-5))throw Error('Не подтверждено происхождение теплового поля');
+   if(obj.provenance?.source_provenance_version===2&&!thermalIntegrity)throw Error('Неполный манифест целостности теплового архива');
+   if(obj.schema!=='ipb-distributed-thermal-publication-v1'||obj.result?.schema!=='ipb-distributed-thermal-result-v1'||obj.result.converged!==true||!Object.keys(entry).filter(k=>!['files_sha256','source_sha256'].includes(k)).every(k=>same(canonical(entry[k]),canonical(obj.provenance?.[k])))||!(obj.provenance.final_field_replay_max_K>=0&&obj.provenance.final_field_replay_max_K<=1e-5))throw Error('Не подтверждено происхождение теплового поля');
    request=obj.result.requested_job;
   }
   if(JSON.stringify(canonical(job()))!==start||inputs()!==originalInputs)throw Error('Параметры изменены во время загрузки. Откройте ссылку повторно или импортируйте исходное задание.');

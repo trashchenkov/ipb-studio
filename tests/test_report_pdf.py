@@ -33,7 +33,7 @@ class ReportTests(unittest.TestCase):
         import report_pdf as p
         base=ROOT/"studies/distributed-thermal"
         for e in p.read(base/"index.json")["entries"]:
-            d=p.prepare_distributed(p.read(base/e["path"]),e)
+            d=p.read_distributed(base,e)
             self.assertEqual(len(d["rows"]),6)
             self.assertTrue(d["thermal"]["converged"])
             p.geometry_data(d["job"]["geometry"])
@@ -89,9 +89,10 @@ class ReportTests(unittest.TestCase):
             (root/"results").mkdir(parents=True)
             (root/"results/index.json").write_text(json.dumps(dict(schema="ipb-results-index-v1",runs=[])))
             base=root/"studies/distributed-thermal";base.mkdir(parents=True)
-            (base/"index.json").write_text(json.dumps(dict(schema="ipb-distributed-thermal-index-v1",entries=[entry,legacy])))
             for item,record in ((entry,current),(legacy,original)):
                 path=base/item["path"];path.parent.mkdir(parents=True);path.write_text(json.dumps(record))
+            self.add_distributed_manifest(base,entry,current,legacy)
+            (base/"index.json").write_text(json.dumps(dict(schema="ipb-distributed-thermal-index-v1",entries=[entry,legacy])))
             def rendered(data,source,relative,target,*args):
                 target.parent.mkdir(parents=True,exist_ok=True)
                 target.write_bytes(b"report path test; renderer is tested separately")
@@ -102,3 +103,54 @@ class ReportTests(unittest.TestCase):
                              {"thermal/"+item["id"]+".pdf" for item in (entry,legacy)})
             self.assertEqual(p.publication_url(render.call_args_list[0].args[0]["provenance"]),
                              current["provenance"]["run_url"])
+
+    def add_distributed_manifest(self,base,entry,record,legacy):
+        """Install a compact report fixture; raw-field replay has its own tests."""
+        import publish_distributed_thermal as pub
+        folder=base/entry["id"];folder.mkdir(parents=True,exist_ok=True)
+        original=ROOT/"studies/distributed-thermal"/legacy["id"]
+        payload={"result.json":json.dumps(record).encode("utf-8"),
+                 "REPORT.md":pub.report(record["result"],record["provenance"]).encode("utf-8"),
+                 **{name:(original/name).read_bytes() for name in ("temperature.png","metal-detail.png")}}
+        for name,data in payload.items():(folder/name).write_bytes(data)
+        entry["files_sha256"]={name:pub.digest(data) for name,data in payload.items()}
+        entry["source_sha256"]={"request.json":pub.json_digest(record["result"]["requested_job"]),
+                                "result.json":pub.json_digest(record["result"]),
+                                "thermal-field.npz":pub.digest(b"raw-field digest fixture")}
+
+    def test_distributed_renderer_rejects_missing_manifests_and_modified_image(self):
+        import report_pdf as p
+        legacy=next(e for e in p.read(ROOT/"studies/distributed-thermal/index.json")["entries"]
+                    if e["id"]==f"run-{e['run_id']}/{e['case']}"
+                    and "source_provenance_version" not in e)
+        record=copy.deepcopy(p.read(ROOT/"studies/distributed-thermal"/legacy["path"]))
+        ident=f"run-{legacy['run_id']}/attempt-3/{legacy['case']}"
+        entry={**legacy,"id":ident,"path":ident+"/result.json","run_attempt":3,
+               "workflow_run_attempt":3,"source_provenance_version":2,
+               "run_url":p.REPO+f"/actions/runs/{legacy['run_id']}/attempts/3"}
+        record["provenance"].update(entry)
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);base=root/"studies/distributed-thermal"
+            (root/"results").mkdir()
+            (root/"results/index.json").write_text(json.dumps(dict(schema="ipb-results-index-v1",runs=[])))
+            self.add_distributed_manifest(base,entry,record,legacy)
+            self.assertEqual(p.read_distributed(base,entry)["kind"],"distributed")
+            invalid=[]
+            for removed in (("files_sha256",),("source_sha256",),("files_sha256","source_sha256"),
+                            ("files_sha256","source_sha256","source_provenance_version")):
+                invalid.append(("missing "+str(removed),{k:v for k,v in entry.items() if k not in removed}))
+            for field in ("files_sha256","source_sha256"):
+                broken=copy.deepcopy(entry);broken[field].pop(next(iter(broken[field])))
+                invalid.append(("incomplete "+field,broken))
+                broken=copy.deepcopy(entry);broken[field]["result.json"]="0"*64
+                invalid.append(("mismatched "+field,broken))
+            for label,broken in invalid:
+                (base/"index.json").write_text(json.dumps(dict(schema="ipb-distributed-thermal-index-v1",entries=[broken])))
+                with self.subTest(label=label),patch.object(p,"render_report") as render,self.assertRaises(AssertionError):
+                    p.build(root,root/"reports")
+                render.assert_not_called()
+            (base/"index.json").write_text(json.dumps(dict(schema="ipb-distributed-thermal-index-v1",entries=[entry])))
+            image=base/entry["id"]/"temperature.png";image.write_bytes(image.read_bytes()+b"changed")
+            with patch.object(p,"render_report") as render,self.assertRaisesRegex(AssertionError,"hash mismatch"):
+                p.build(root,root/"reports")
+            render.assert_not_called()

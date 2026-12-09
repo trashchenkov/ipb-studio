@@ -199,6 +199,9 @@ class StudyAttemptArchiveTests(unittest.TestCase):
             root = Path(temporary); out = root / 'out'
             cases = [('a', result['requested_job'], root / 'a', root / 'raw'),
                      ('b', result['requested_job'], root / 'b', root / 'raw')]
+            for _, _, final, _ in cases:
+                final.mkdir()
+                (final / 'thermal-field.npz').write_bytes(b'field fixture: physics replay mocked below')
             def render(*args):
                 for name in ('temperature.png', 'metal-detail.png'):
                     shutil.copyfile(base / old['id'] / name, args[-1] / name)

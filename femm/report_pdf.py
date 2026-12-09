@@ -199,11 +199,24 @@ def prepare_distributed(obj,entry):
         require(type(entry["run_attempt"]) is int and entry["run_attempt"]>0 and
                 type(p.get("run_attempt")) is int and p["run_attempt"]==entry["run_attempt"],
                 "Thermal publication attempt mismatch")
-    require(all(p.get(k)==v for k,v in entry.items()),"Thermal index mismatch")
+    # These manifests bind the archive payload and immutable source bytes;
+    # they live outside that payload to avoid recursive hashes.
+    require(all(p.get(k)==v for k,v in entry.items()
+                if k not in ("files_sha256","source_sha256")),"Thermal index mismatch")
     publication_url(p,entry["run_id"])
     require(finite(p["final_field_replay_max_K"]) and 0<=p["final_field_replay_max_K"]<=1e-5,
             "Missing field replay verification")
     return prepare_distributed_data(r,p)
+
+def read_distributed(base,entry):
+    """Validate recorded archive hashes before the renderer opens its images."""
+    aa.validate_entry_identity(entry)
+    obj=read(base/entry["path"])
+    if (exact_provenance(entry) or exact_provenance(obj.get("provenance",{}))
+            or "files_sha256" in entry or "source_sha256" in entry):
+        from publish_distributed_thermal import read_publication
+        obj=read_publication(base,entry)
+    return prepare_distributed(obj,entry)
 
 def prepare_distributed_data(r,p):
     """Common presentation data; caller verifies the final field before use."""
@@ -669,7 +682,7 @@ def build(root,out,generator_sha=None,only=None):
             require(target not in seen,"Duplicate thermal report");seen.add(target)
             if only and target not in only:continue
             relative="studies/distributed-thermal/"+entry["path"];source=root/relative
-            d=prepare_distributed(read(source),entry)
+            d=read_distributed(base,entry)
             render_report(d,source,relative,out/target,run,case,generator_sha)
             records.append(dict(kind="distributed",run_id=run,case=case,path=target,source=relative,source_sha256=digest(source),
                                 pdf_sha256=digest(out/target),total_loss_W_per_m=sum(x[d["loss_key"]] for x in d["rows"])))

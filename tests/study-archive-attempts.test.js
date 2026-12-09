@@ -1,4 +1,4 @@
-const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),crypto=require('node:crypto');
 const archive=require('../study_archive_ui.js'),force=require('../force_ui.js'),distributed=require('../distributed_thermal_ui.js');
 const read=path=>JSON.parse(fs.readFileSync(path,'utf8'));
 function source(run,attempt){return {run_id:run,run_attempt:attempt,workflow_run_attempt:attempt,source_commit_sha:'a'.repeat(40),source_provenance_version:2,created_at:'2026-12-09T03:04:05Z',run_url:`https://github.com/trashchenkov/ipb-studio/actions/runs/${run}/attempts/${attempt}`};}
@@ -39,17 +39,24 @@ test('explicit study source selects an older published attempt and never falls b
 test('actual distributed result validates at exact attempt paths and restore uses the same entry',async()=>{
  const legacy=read('studies/distributed-thermal/index.json').entries[0],original=read('studies/distributed-thermal/'+legacy.path);
  const id=`run-${legacy.run_id}/attempt-2/${legacy.case}`,entry={...legacy,...source(legacy.run_id,2),source_commit_sha:legacy.source_commit_sha,id,path:id+'/result.json'};
- const publication={...original,provenance:{...original.provenance,...entry,workflow_run_id:entry.run_id}};
+ const identity=Object.fromEntries(Object.entries(entry).filter(([k])=>!['files_sha256','source_sha256'].includes(k)));
+ const publication={...original,provenance:{...original.provenance,...identity,workflow_run_id:entry.run_id}};
+ const body=new TextEncoder().encode(JSON.stringify(publication));
+ entry.files_sha256={...legacy.files_sha256,'result.json':crypto.createHash('sha256').update(body).digest('hex')};
  assert.equal(distributed.validateIndex({schema:'ipb-distributed-thermal-index-v1',entries:[entry,legacy]}).entries.length,2);
  assert.equal(distributed.validatePublication(publication,entry),publication);
  assert.throws(()=>distributed.validatePublication({...publication,provenance:{...publication.provenance,run_url:original.provenance.run_url}},entry));
+ for(const key of ['files_sha256','source_sha256'])for(const replacement of [undefined,{}, {'result.json':'a'.repeat(64)}])assert.throws(()=>distributed.validateIndex({schema:'ipb-distributed-thermal-index-v1',entries:[{...entry,[key]:replacement}]}));
+ const integrity=Object.fromEntries(['source_provenance_version','files_sha256','source_sha256'].map(k=>[k,entry[k]])),stripped=Object.fromEntries(Object.entries(entry).filter(([k])=>!Object.hasOwn(integrity,k)));
+ assert.throws(()=>distributed.validatePublication(publication,stripped),'a v2 payload cannot be downgraded by stripping index integrity fields');
  const html=fs.readFileSync('index.html','utf8'),start=html.indexOf('async function restoreFromArchive(){'),end=html.indexOf('function unifiedKind()',start),status={textContent:''},requests=[],fetched=[];
- const body=new TextEncoder().encode(JSON.stringify(publication));
- const context=vm.createContext({window:{location:{search:'?restore='+encodeURIComponent('thermal:'+id)}},URLSearchParams,TextDecoder,
+ const context=vm.createContext({window:{location:{search:'?restore='+encodeURIComponent('thermal:'+id)}},URLSearchParams,TextDecoder,crypto:crypto.webcrypto,
   show(){},canonical:x=>x,same:(a,b)=>JSON.stringify(a)===JSON.stringify(b),job:()=>({}),readDistributedSettings:()=>({}),$:key=>key==='restoreCalculationStatus'?status:{value:''},
   restoreCalculationRequest:request=>requests.push(request),fetch:async url=>{fetched.push(url);return url.endsWith('index.json')?{ok:true,json:async()=>({schema:'ipb-distributed-thermal-index-v1',entries:[entry]})}:{ok:true,arrayBuffer:async()=>body.buffer};}});
  vm.runInContext(html.slice(start,end),context);await context.restoreFromArchive();
  assert.equal(requests.length,1,status.textContent);assert.deepEqual(JSON.parse(JSON.stringify(requests[0])),original.result.requested_job);
  assert(fetched.includes('./studies/distributed-thermal/'+entry.path));
+ const hash=entry.files_sha256['result.json'];entry.files_sha256['result.json']='0'.repeat(64);await context.restoreFromArchive();assert.equal(requests.length,1);assert.match(status.textContent,/Хэш/);entry.files_sha256['result.json']=hash;
+ for(const key of Object.keys(integrity))delete entry[key];await context.restoreFromArchive();assert.equal(requests.length,1);assert.match(status.textContent,/манифест/);Object.assign(entry,integrity);
  entry.run_attempt=1;await context.restoreFromArchive();assert.equal(requests.length,1);assert.match(status.textContent,/Неверное происхождение/);
 });

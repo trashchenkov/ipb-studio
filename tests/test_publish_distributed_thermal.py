@@ -1,8 +1,11 @@
 import copy
+import json
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
 import sys
+from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"femm"))
 import publish_distributed_thermal as p
 
@@ -32,3 +35,73 @@ class PublishContract(unittest.TestCase):
         p.compare({"x":[1.,2.]},{"x":[1.+1e-8,2.]})
         for bad in ({"x":[1.01,2.]},{"x":[float("nan"),2.]},{"y":[1.,2.]},{"x":[True,2.]}):
             with self.subTest(bad=bad),self.assertRaises(AssertionError):p.compare({"x":[1.,2.]},bad)
+
+
+class ImmutableReplay(unittest.TestCase):
+    """Exercise publication identity around an explicitly mocked solver boundary."""
+    def setUp(self):
+        self.temporary=tempfile.TemporaryDirectory();self.addCleanup(self.temporary.cleanup)
+        self.root=Path(self.temporary.name);self.out=self.root/"archive";self.final=self.root/"final";self.final.mkdir()
+        self.field=b"source field fixture: numerical solver is mocked in this unit test"
+        (self.final/"thermal-field.npz").write_bytes(self.field)
+        original=Path(__file__).resolve().parents[1]/"studies/distributed-thermal"
+        old=p.gs.read(original/"index.json")["entries"][0]
+        self.result=p.gs.read(original/old["path"])["result"]
+        self.request=self.result["requested_job"]
+        self.run=dict(id=987705,run_attempt=1,head_sha=old["source_commit_sha"],name=p.NAME,
+                      created_at="2026-12-09T03:04:05Z",head_repository={"full_name":"trashchenkov/ipb-studio"})
+        self.cases=[("user",self.request,self.final,self.root/"raw")]
+        def render(*args):
+            for name in ("temperature.png","metal-detail.png"):
+                shutil.copyfile(original/old["id"]/name,args[-1]/name)
+        self.renderer=patch.object(p.tf,"render",side_effect=render).start()
+        self.replay=patch.object(p,"verify_fields",return_value=(self.result,(None,)*5,3.751665644813329e-12)).start()
+        self.addCleanup(patch.stopall)
+        self.publish()
+        self.entry=p.gs.read(self.out/"index.json")["entries"][0]
+        self.folder=self.out/self.entry["id"]
+
+    def publish(self):
+        return p.publish_cases(self.run,self.cases,self.out,"trashchenkov/ipb-studio")
+
+    def snapshot(self):
+        return {f.relative_to(self.out).as_posix():f.read_bytes()for f in self.out.rglob("*")if f.is_file()}
+
+    def test_changed_replay_diagnostic_preserves_every_archived_byte_without_rendering(self):
+        before=self.snapshot();self.renderer.reset_mock();self.replay.reset_mock()
+        self.replay.return_value=(self.result,(None,)*5,0.0)
+        self.publish()
+        self.replay.assert_called_once();self.renderer.assert_not_called()
+        self.assertEqual(self.snapshot(),before)
+        self.assertEqual(p.read_publication(self.out,self.entry)["provenance"]["final_field_replay_max_K"],3.751665644813329e-12)
+
+    def test_every_published_file_is_checked_and_tampering_is_never_repaired(self):
+        for name in sorted(p.PAYLOAD_FILES):
+            with self.subTest(file=name):
+                path=self.folder/name;original=path.read_bytes();path.write_bytes(original+b"tampered")
+                before=self.snapshot()
+                with self.assertRaisesRegex(AssertionError,"archive hash mismatch"):
+                    self.publish()
+                self.assertEqual(self.snapshot(),before)
+                path.write_bytes(original)
+
+    def test_changed_source_field_is_refused_after_independent_replay(self):
+        before=self.snapshot();self.replay.reset_mock();self.renderer.reset_mock()
+        (self.final/"thermal-field.npz").write_bytes(self.field+b"changed source bytes")
+        with self.assertRaisesRegex(AssertionError,"different published evidence"):
+            self.publish()
+        self.replay.assert_called_once();self.renderer.assert_not_called()
+        self.assertEqual(self.snapshot(),before)
+
+    def test_absent_partial_and_wrong_manifests_fail_closed(self):
+        original=(self.out/"index.json").read_bytes()
+        for key in p.INTEGRITY_FIELDS:
+            for replacement in (None,{}, {"result.json":"0"*64}):
+                with self.subTest(key=key,replacement=replacement):
+                    index=json.loads(original)
+                    if replacement is None:index["entries"][0].pop(key)
+                    else:index["entries"][0][key]=replacement
+                    p.atomic_json(self.out/"index.json",index);before=self.snapshot()
+                    with self.assertRaises(AssertionError):self.publish()
+                    self.assertEqual(self.snapshot(),before)
+        (self.out/"index.json").write_bytes(original)

@@ -3,7 +3,7 @@
  * numerical cases and images are copied unchanged into an isolated workspace.
  * Nothing is published or written back to the repository's archives.
  */
-const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),cp=require('node:child_process'),assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),cp=require('node:child_process'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const ROOT=path.resolve(__dirname,'..'),REPO='trashchenkov/ipb-studio',archive=require('../study_archive_ui.js');
 const read=p=>JSON.parse(fs.readFileSync(p,'utf8')),clone=x=>JSON.parse(JSON.stringify(x));
 const write=(p,x)=>{fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,JSON.stringify(x)+'\n');};
@@ -65,9 +65,13 @@ function prepare(stage){
  write(path.join(forceDir,'index.json'),{schema:'ipb-force-index-v2',runs:forceRuns});
 
  const distDir=path.join(stage,'studies/distributed-thermal'),distIndex=read(path.join(distDir,'index.json')),old=distIndex.entries[0],original=read(path.join(distDir,old.path)),distRuns=[...distIndex.entries],id=++next;
+ assert(old.source_sha256&&old.files_sha256,'The distributed fixture needs a verified source and immutable archive manifest');
  for(const attempt of [1,2]){const p=meta(id,attempt,old.source_commit_sha,'IPB user-defined distributed thermal field'),ident=`run-${id}/attempt-${attempt}/${old.case}`,
   e={...old,run_id:id,run_attempt:attempt,workflow_run_attempt:attempt,source_provenance_version:2,created_at:p.created_at,run_url:p.run_url,id:ident,path:ident+'/result.json'};
-  copyDirectory(path.join(distDir,old.id),path.join(distDir,ident));write(path.join(distDir,e.path),{...original,provenance:{...original.provenance,...e,...p}});distRuns.unshift(e);
+  const {files_sha256,source_sha256,...publicationEntry}=e;
+  copyDirectory(path.join(distDir,old.id),path.join(distDir,ident));write(path.join(distDir,e.path),{...original,provenance:{...original.provenance,...publicationEntry,...p}});
+  e.files_sha256=Object.fromEntries(['result.json','REPORT.md','temperature.png','metal-detail.png'].map(name=>[name,crypto.createHash('sha256').update(fs.readFileSync(path.join(distDir,ident,name))).digest('hex')]));
+  distRuns.unshift(e);
  }
  write(path.join(distDir,'index.json'),{schema:distIndex.schema,entries:distRuns});
 
@@ -77,11 +81,18 @@ function prepare(stage){
   exterior=read(path.join(dir,ix.exterior_path||'exterior.json')),
   e={run_id:++next,...meta(next,2,exterior.provenance.source_commit_sha,'IPB exterior mutual radiation study')};
  comparison.provenance={layout:a,cooling:b};exterior.provenance=e;
- const row=read(path.join(stage,'studies/coupled-thermal-field/run-47354845145.json')),rowP={...meta(++next,2,row.provenance.source_commit_sha,'IPB coupled distributed thermal field'),repository:REPO};
+ // The cooling archive can now pin a newer source. Preserve its actual fields
+ // and change only test identities; the historical row is a legacy fallback.
+ const row=clone(comparison.row_source||read(path.join(stage,'studies/coupled-thermal-field/run-47354845145.json'))),rowP={...meta(++next,2,row.provenance.source_commit_sha,'IPB coupled distributed thermal field'),repository:REPO};
  row.provenance=rowP;
- for(const c of comparison.cooling.cases){const source=row.cases.find(r=>r.case===c.base_case);assert(source);Object.assign(c,{source_run_id:rowP.workflow_run_id,source_run_attempt:rowP.run_attempt,source_commit_sha:rowP.source_commit_sha,source_provenance:rowP,source_result:source});}
+ for(const c of comparison.cooling.cases){const source=row.cases.find(r=>r.case===c.base_case);assert(source);assert.deepEqual(c.source_job,source.final_job);assert.deepEqual(c.source_temperatures_C,source.history.at(-1).computed_temperatures_C);Object.assign(c,{source_run_id:rowP.workflow_run_id,source_run_attempt:rowP.run_attempt,source_commit_sha:rowP.source_commit_sha,source_provenance:rowP,source_result:source});}
  comparison.row_source={schema:row.schema,provenance:rowP,cases:comparison.cooling.cases.map(c=>c.source_result)};
- for(const c of exterior.cases){const p=c.layout==='row'?rowP:{...a,repository:REPO},source=c.layout==='row'?row.cases.find(r=>r.case===`${c.shape}-${c.mode}-surface`):comparison.layout.cases.find(r=>r.case===`${c.shape}-triangle-${c.mode}`);assert(source);Object.assign(c,{source_run_id:p.workflow_run_id,source_run_attempt:p.run_attempt,source_commit_sha:p.source_commit_sha,source_provenance:p,source_result:source});}
+ for(const c of exterior.cases){
+  // Exterior and cooling jobs may have pinned different complete sources.
+  // Keep an existing verified upstream package instead of substituting latest.
+  if(c.source_provenance){assert.deepEqual(c.source_result.final_job,c.source_job);continue;}
+  const p=c.layout==='row'?rowP:{...a,repository:REPO},source=c.layout==='row'?row.cases.find(r=>r.case===`${c.shape}-${c.mode}-surface`):comparison.layout.cases.find(r=>r.case===`${c.shape}-triangle-${c.mode}`);assert(source);assert.deepEqual(source.final_job,c.source_job);Object.assign(c,{source_run_id:p.workflow_run_id,source_run_attempt:p.run_attempt,source_commit_sha:p.source_commit_sha,source_provenance:p,source_result:source});
+ }
  const ident=`run-${a.run_id}/attempt-2/cooling-${b.run_id}-attempt-2/exterior-${e.run_id}-attempt-2`,dest=path.join(dir,ident),oldAssets=path.join(dir,ix.assets_path||'');
  copyDirectory(path.join(oldAssets,'triangle'),path.join(dest,'triangle'));
  for(const name of ['triangle.md','cooling.md','exterior.md'])copyFile(path.join(oldAssets,name),path.join(dest,name));
@@ -111,7 +122,7 @@ function validate(stage,active){
 const out=path.resolve(process.argv[2]||'browser/study-attempts'),stage=fs.mkdtempSync(path.join(os.tmpdir(),'ipb-study-attempts-'));
 try{
  const active=prepare(stage);validate(stage,active);fs.mkdirSync(out,{recursive:true});
- write(path.join(out,'fixture-contract.json'),{metadata:'synthetic source identities for browser tests only',numeric_source:'committed archives',identities:Object.fromEntries(Object.entries(active).filter(([k])=>k!=='field').map(([k,v])=>[k,v.entry.id]))});
+ write(path.join(out,'fixture-contract.json'),{metadata:'synthetic source identities for browser tests only',scope:'UI selection and restore fixtures; copied reports are not complete publication packages',numeric_source:'committed archives',identities:Object.fromEntries(Object.entries(active).filter(([k])=>k!=='field').map(([k,v])=>[k,v.entry.id]))});
  if(!process.argv.includes('--prepare-only')){
   const scripts=['shell-connection','shell-length','shell-unequal','shell-intermediate','metallic-return','segmented-return','thermal-field','coupled-thermal-field','thermal-comparison','force-study','distributed-thermal'];
   const env={...process.env,NODE_PATH:[path.join(ROOT,'node_modules'),process.env.NODE_PATH].filter(Boolean).join(path.delimiter)};

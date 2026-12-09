@@ -61,7 +61,12 @@ class PublicationAttemptTests(unittest.TestCase):
         request=result["requested_job"]
         with tempfile.TemporaryDirectory() as d:
             root=Path(d);calc=root/"calculation"
-            with patch.object(distributed,"verify_fields",return_value=(result,(None,)*5,0.0)),patch.object(distributed.tf,"render"):
+            final=calc/"payload/final";final.mkdir(parents=True)
+            (final/"thermal-field.npz").write_bytes(b"field fixture: physics replay mocked below")
+            def render(*args):
+                for name in ("temperature.png","metal-detail.png"):
+                    shutil.copyfile(base/entry["id"]/name,args[-1]/name)
+            with patch.object(distributed,"verify_fields",return_value=(result,(None,)*5,0.0)),patch.object(distributed.tf,"render",side_effect=render):
                 for attempt in (1,1,2):
                     unified.publish_verified(source_run(attempt=attempt),root,calc,"femm_distributed_thermal",request,"trashchenkov/ipb-studio")
                     archive=root/"studies/distributed-thermal"
