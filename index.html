@@ -62,7 +62,7 @@
 <div class="controls"><button class="primary" id="copyJobGitHub">1. Скопировать JSON</button><a href="https://github.com/trashchenkov/ipb-studio/actions/workflows/unified-calculation.yml" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:10px 15px;color:#d1eef7;border:1px solid #446177;border-radius:8px;text-decoration:none;background:#223a50">2. Открыть запуск в GitHub ↗</a><button id="refreshGitHubResults">3. Проверить состояние и результаты</button></div><div id="githubQuickStatus" class="statusline" role="status" aria-live="polite" style="margin-top:10px;border:1px solid #3f6277;border-radius:8px;padding:11px;background:#1b3448">Здесь можно проверить статус выбранного запуска.</div>
 <label class="field" for="githubJobJson">Полный JSON текущего задания — можно выделить и скопировать вручную<textarea id="githubJobJson" readonly spellcheck="false" style="display:block;background:#1c3248;color:#edf8ff;border:1px solid #48647a;border-radius:7px;padding:10px;margin-top:6px;width:100%;min-height:140px;resize:vertical;font:12px/1.45 monospace"></textarea></label>
 <div class="statusline" id="githubRunHelp" aria-live="polite">После копирования откройте GitHub Actions. Сайт не отправляет задание самостоятельно.</div><div class="card" style="margin-top:14px;background:#172d40;border-color:#3f6277"><h3>Состояние расчёта в GitHub</h3><p class="note">Это общедоступные запуски репозитория, не обязательно ваши. Если выполняются несколько заданий, выберите нужный запуск по номеру. Точный состав исходных данных подтверждается только после публикации результата.</p><label class="field">Отслеживаемый запуск GitHub Actions<select id="githubRunSelect"><option value="">Последние запуски ещё не загружены</option></select></label><div id="githubRunState" class="statusline" role="status" aria-live="polite">Нажмите «Проверить состояние», чтобы получить сведения о расчётах.</div><div id="githubRunLink" class="note"></div></div>
-<p class="note">Расчёты выполняются на GitHub-hosted Windows runner с FEMM 4.2. Двумерная гармоническая постановка не рассчитывает переходные процессы короткого замыкания и механические деформации. Самосогласованный номинальный нагрев подготавливается из тепловой панели выбранного результата. Программа определяет один из шести режимов по исходному JSON. Публикация на сайте — отдельная операция после успешной проверки.</p>
+<p class="note">Расчёты выполняются на GitHub-hosted Windows runner с FEMM 4.2. Двумерная гармоническая постановка не рассчитывает переходные процессы короткого замыкания и механические деформации. Самосогласованный номинальный нагрев подготавливается из тепловой панели выбранного результата. Программа определяет один из восьми режимов по исходному JSON. Публикация на сайте — отдельная операция после успешной проверки.</p>
 </div><div class="grid2"><div class="card"><h3>Условия задачи</h3>
 <label class="field">Схема оболочек<select id="runShellMode"><option value="bonded">Соединены на концах (bonded)</option><option value="isolated">Нулевой продольный ток каждой оболочки (isolated)</option></select></label>
 <label class="field">Частота, Гц<input id="freq" type="number" min="1" max="1000" step="1" value="50"></label>
@@ -795,8 +795,10 @@ loadSaved();refreshSelects();updateDrafts();workflowUpdated();window.IPBNetworkE
 const WORKFLOW_APIS=['unified-calculation.yml','femm.yml'].map(name=>'https://api.github.com/repos/trashchenkov/ipb-studio/actions/workflows/'+name+'/runs?event=workflow_dispatch&per_page=15');
 let lastRuns=[],lastPublished=[],lastExtendedPublished=[],trackedRunId=null;
 try{const n=Number(localStorage.getItem('ipb_studio_tracked_run'));if(Number.isSafeInteger(n)&&n>0)trackedRunId=n;}catch(e){}
+function knownRunAttempt(value){return Number.isSafeInteger(value)&&value>0?value:null;}
 function runDescription(r){
-  const n='#'+r.id+' · '+(r.workflow==='unified'?'Единый':'Прежний FEMM')+' · '+new Date(r.created_at).toLocaleString('ru-RU');
+  const attempt=knownRunAttempt(r.run_attempt);
+  const n='#'+r.id+' · '+(r.workflow==='unified'?'Единый':'Прежний FEMM')+' · '+(attempt===null?'попытка неизвестна':'попытка '+attempt)+' · '+new Date(r.created_at).toLocaleString('ru-RU');
   const state=r.status==='completed'?(r.conclusion==='success'?'успешен':r.conclusion==='failure'?'ошибка':r.conclusion==='cancelled'?'отменён':r.conclusion||'завершён'):'выполняется';
   return n+' · '+state;
 }
@@ -833,7 +835,8 @@ function renderTrackedRun(runs,published,apiError=''){
     return;
   }
   addLink('https://github.com/trashchenkov/ipb-studio/actions/runs/'+run.id,'Открыть журнал и артефакты #'+run.id);
-  const prefix=previous?'Выбранный расчёт #'+run.id+': ':'Последний запуск #'+run.id+' (возможно, не ваш): ';
+  const attempt=knownRunAttempt(run.run_attempt);
+  const prefix=(previous?'Выбранный расчёт #'+run.id:'Последний запуск #'+run.id+' (возможно, не ваш)')+' · '+(attempt===null?'попытка неизвестна':'попытка '+attempt)+': ';
   if(run.status!=='completed'){
     report(prefix+(run.status==='queued'||run.status==='waiting'?'ожидает запуска.':'Расчёт или проверка ещё выполняется.')+' Результатов пока нет, повторите проверку позже.');
     return;
@@ -842,22 +845,30 @@ function renderTrackedRun(runs,published,apiError=''){
     report(prefix+'завершился с состоянием «'+(run.conclusion||'неизвестно')+'». Новый результат не опубликован.');
     return;
   }
-  const entry=published.find(r=>r.run_id===run.id);
+  const entries=published.filter(r=>r.run_id===run.id);
+  const entry=entries.find(e=>attempt!==null&&knownRunAttempt(e.run_attempt)===attempt)||entries[0];
   if(entry){
-    report(prefix+'успешно завершён; результат найден в опубликованном архиве.');
+    const archivedAttempt=knownRunAttempt(entry.run_attempt),current=attempt!==null&&archivedAttempt===attempt;
+    if(current)report(prefix+'успешно завершён; результат этой попытки найден в опубликованном архиве.');
+    else if(archivedAttempt===null)report(prefix+'вычисление и проверка завершены. В архиве есть результат с неизвестным номером попытки; публикация текущей попытки не подтверждена.');
+    else if(attempt===null)report(prefix+'вычисление и проверка завершены. В архиве есть результат попытки '+archivedAttempt+', но номер текущей попытки GitHub не получен; соответствие не подтверждено.');
+    else report(prefix+'вычисление и проверка завершены. В архиве есть результат попытки '+archivedAttempt+'; публикация текущей попытки '+attempt+' не подтверждена.');
+    const archiveLabel=archivedAttempt===null?'попытка неизвестна':'попытка '+archivedAttempt;
+    const openLabel=current?'Открыть расчёт':'Открыть архивную запись ('+archiveLabel+')',pdfLabel=current?'PDF':'PDF архива ('+archiveLabel+')';
     if(entry.archive==='network-thermal'){
        const base='./studies/shell-network-thermal/'+entry.id+'/';
-       link.append(document.createTextNode(' · '));addLink('./shell-network-thermal.html?id='+encodeURIComponent(entry.id),'Открыть расчёт');
-       link.append(document.createTextNode(' · '));addLink(base+'report.pdf','PDF');
-       link.append(document.createTextNode(' · '));addLink('./index.html?restore=network-thermal:'+encodeURIComponent(entry.id)+'#calculate','Восстановить задание');
+       link.append(document.createTextNode(' · '));addLink('./shell-network-thermal.html?id='+encodeURIComponent(entry.id),openLabel);
+       link.append(document.createTextNode(' · '));addLink(base+'report.pdf',pdfLabel);
+       link.append(document.createTextNode(' · '));addLink('./index.html?restore=network-thermal:'+encodeURIComponent(entry.id)+'#calculate',current?'Восстановить задание':'Восстановить архивное задание');
      }else if(entry.archive==='network'||entry.archive==='thermal'){
       link.append(document.createTextNode(' · '));
-      addLink('./'+(entry.archive==='network'?'network-results.html':'distributed-thermal.html')+'?id='+encodeURIComponent(entry.id),'Открыть расчёт');
-      link.append(document.createTextNode(' · '));addLink('./reports/'+entry.archive+'/'+entry.id+'.pdf','PDF');
+      addLink('./'+(entry.archive==='network'?'network-results.html':'distributed-thermal.html')+'?id='+encodeURIComponent(entry.id),openLabel);
+      link.append(document.createTextNode(' · '));addLink('./reports/'+entry.archive+'/'+entry.id+'.pdf',pdfLabel);
     }else{
-      link.append(document.createTextNode(' · '));addLink('./index.html?run='+run.id+'#results','Открыть расчёт');
-      link.append(document.createTextNode(' · '));addLink('./reports/femm/run-'+run.id+'.pdf','PDF');
+      link.append(document.createTextNode(' · '));addLink('./index.html?run='+run.id+'#results',openLabel);
+      link.append(document.createTextNode(' · '));addLink('./reports/femm/run-'+run.id+'.pdf',pdfLabel);
     }
+    if(!current&&run.workflow==='unified'){link.append(document.createTextNode(' · '));addLink('https://github.com/trashchenkov/ipb-studio/actions/workflows/publish-unified.yml','Публикация текущей попытки (если запрошена)');}
   }else if(run.workflow==='unified'){
     report(prefix+'вычисление и проверка завершены; PDF и данные доступны в артефактах ipb-verified и ipb-raw. В архиве сайта запись не найдена: публикация могла быть не запрошена или ещё не завершена.');
     link.append(document.createTextNode(' · '));addLink('https://github.com/trashchenkov/ipb-studio/actions/workflows/publish-unified.yml','Публикация (если запрошена)');
@@ -880,7 +891,7 @@ async function checkRunAndResults(){
       if(!response.ok){if(response.status===403||response.status===429)throw Error('лимит публичного GitHub API');throw Error('HTTP '+response.status);}
       const body=await response.json();
       if(!Array.isArray(body.workflow_runs))throw Error('неожиданный ответ API GitHub');
-      return body.workflow_runs.filter(r=>Number.isSafeInteger(r.id)&&r.id>0).map(r=>({id:r.id,run_number:r.run_number,status:r.status,conclusion:r.conclusion,created_at:r.created_at,workflow:i===0?'unified':'legacy'}));
+      return body.workflow_runs.filter(r=>Number.isSafeInteger(r.id)&&r.id>0).map(r=>({id:r.id,run_number:r.run_number,run_attempt:r.run_attempt,status:r.status,conclusion:r.conclusion,created_at:r.created_at,workflow:i===0?'unified':'legacy'}));
     }));
     const good=responses.filter(r=>r.status==='fulfilled');
     if(!good.length)throw Error(responses[0].reason?.message||'API недоступен');

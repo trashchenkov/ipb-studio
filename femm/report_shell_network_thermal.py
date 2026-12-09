@@ -1,17 +1,40 @@
-"""Local technical report for an independently replayed coupled shell network."""
+"""Technical report for a verified local or published coupled shell network."""
 import math
+import re
 from pathlib import Path
 import tempfile
+from xml.sax.saxutils import escape
 import numpy as np
 import matplotlib.pyplot as plt
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm
-from reportlab.platypus import SimpleDocTemplate,Spacer,PageBreak,KeepTogether
+from reportlab.platypus import SimpleDocTemplate,Spacer,PageBreak,KeepTogether,Paragraph
 import report_pdf as p
 from report_network_pdf import scheme
 import thermal_field_study as tf
 import geometry_study as gs
+
+def report_identity(meta):
+    """Require explicit, non-interchangeable local and workflow provenance."""
+    if meta.get("local") is True:
+        ident=meta.get("local_id")
+        p.require(isinstance(ident,str) and re.fullmatch(r"local-[0-9a-f]{16}",ident),
+                  "Invalid local report identity")
+        return ident,None
+    p.require(meta.get("local") is False and "local_id" not in meta,
+              "Published report must have explicit workflow provenance")
+    run,attempt=meta.get("run_id"),meta.get("run_attempt")
+    p.require(type(run) is int and run>0 and type(attempt) is int and attempt>0,
+              "Invalid publication run or attempt")
+    source=meta.get("source_commit_sha")
+    p.require(isinstance(source,str) and re.fullmatch(r"[0-9a-f]{40}",source),
+              "Missing publication source commit")
+    url=meta.get("source_run_url")
+    pattern=r"https://github\.com/[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*/actions/runs/"+str(run)
+    p.require(isinstance(url,str) and re.fullmatch(pattern,url),
+              "Publication URL does not identify its source run")
+    return f"run-{run}/attempt-{attempt}",url
 
 def convergence(history):
     has_return="return_thermal" in history[-1]["sections"][0]
@@ -54,7 +77,8 @@ def return_images(field,stats,out):
     fig.savefig(out/"return-temperature.png",dpi=155);plt.close(fig)
 
 def render(meta,result,source,relative,out,sha,payload,images):
-    p.fonts();S=p.styles();n=p.num;story=[];ident=meta["local_id"]
+    ident,run_url=report_identity(meta);local=run_url is None
+    p.fonts();S=p.styles();n=p.num;story=[]
     request=result["requested_job"];net=request["network"];j=net["electromagnetic_job"];g=j["geometry"];d=p.geometry_data(g)
     L,R=net["lengths_m"],net["links_microohm"];history=result["history"];h=history[-1];sections=h["sections"];c=h["checks"]
     ret=net.get("return_path");G=net.get("return_links_microohm");isret=ret is not None
@@ -65,10 +89,14 @@ def render(meta,result,source,relative,out,sha,payload,images):
     def pairs(rows):story.append(p.pairs(rows,S));story.append(Spacer(1,5))
     def page():story.append(PageBreak())
     def pic(fig,caption):story.append(KeepTogether([fig,p.para(caption,S["small"])]))
+    def link(label,url):story.append(Paragraph('<link href="'+escape(url,{'"':'&quot;'})+'" color="#235F80">'+escape(label)+'</link>',S["p"]))
     def phase_region(r):return r["phase"]+" / "+{"main":"проводник","shell":"оболочка","return":"шина заземления"}[r["region"]]
     def mag(z):return math.hypot(z["re"],z["im"])
     text("IPB Studio","sub");text("Расчётный отчёт","title");heading("Продольная сеть ABC + G с распределённым нагревом" if isret else "Продольная сеть оболочек с распределённым нагревом")
-    text("Локальный проверенный результат "+ident)
+    text(("Локальный проверенный результат " if local else "Проверенный результат GitHub Actions ")+ident)
+    if not local:
+        text("Исходный запуск GitHub Actions № "+str(meta["run_id"])+" · попытка "+str(meta["run_attempt"]),"small")
+        link("Исходный запуск GitHub Actions",run_url)
     pairs([("Участки / длина, м",str(len(L))+" / "+n(sum(L))),
            ("Фазный ток, А RMS / частота, Гц",n(j["electrical"]["phase_current_rms_A"])+" / "+n(j["electrical"]["frequency_hz"])),
            ("Число итераций",str(len(history))),
@@ -154,9 +182,14 @@ def render(meta,result,source,relative,out,sha,payload,images):
     if isret:text("Максимальный ток разомкнутой связи G: "+n(c["max_open_return_link_current_A"],9)+" А. Контактные потери исключены из теплового баланса металлов.","small")
     page();heading("6. Заключение и воспроизводимость")
     text("Получено стационарное решение независимых поперечных тепловых задач с общей продольной сетью оболочек. Теплоперенос вдоль линии, нагрев контактов, "+("токи в грунте" if isret else "металлический возврат, земля")+", движение воздуха, солнце и наружное взаимное излучение не моделируются. Удельные электрические свойства обновляются по средним температурам. Промышленная и нормативная пригодность не установлена.")
-    pairs([("Расчётный коммит",meta["source_commit_sha"]),("Коммит генератора",sha or "не установлен"),
+    pairs([*([("Исходный запуск GitHub Actions",str(meta["run_id"])),("Попытка запуска",str(meta["run_attempt"])),
+              ("URL исходного запуска",run_url)] if not local else []),
+           ("Расчётный коммит",meta["source_commit_sha"]),("Коммит генератора",sha or "не установлен"),
            ("SHA256 задания",meta["request_sha256"]),("SHA256 результата",meta["result_sha256"])])
-    text("Локальная папка: request.json, manifest.json, "+relative+". Полный JSON содержит исходные настройки и историю итераций.","small")
+    if local:
+        text("Локальная папка: request.json, manifest.json, "+relative+". Полный JSON содержит исходные настройки и историю итераций.","small")
+    else:
+        text("Архив расчёта: request.json, result.json и report.pdf. Полный JSON содержит исходные настройки и историю итераций. Полные исходные FEMM и тепловые данные сохранены в артефакте указанного запуска и попытки.","small")
     for k,s in enumerate(sections,1):text("Прямое решение участка "+str(k)+": payload/iterations/"+f"{h['iteration']:03d}/"+s["direct"]["source"]+"; SHA256 "+s["direct"]["source_sha256"],"small")
     doc=SimpleDocTemplate(str(out),pagesize=A4,leftMargin=16*mm,rightMargin=16*mm,topMargin=19*mm,bottomMargin=18*mm,title="IPB Studio — "+ident,author="IPB Studio")
     def footer(canvas,doc):

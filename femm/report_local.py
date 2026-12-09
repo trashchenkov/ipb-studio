@@ -18,11 +18,18 @@ def tree_state(info):
     dirty=info.get("working_tree_dirty")
     return "чистое рабочее дерево" if dirty is False else "имелись локальные изменения" if dirty is True else "не установлено"
 
-def check_pdf(path,request_sha,result_sha,ident,kind,previews=None):
+def check_pdf(path,request_sha,result_sha,ident,kind,previews=None,*,publication=None):
     import fitz
+    run_url=None
+    if publication is not None:
+        from report_shell_network_thermal import report_identity
+        assert kind in ("femm_shell_network_thermal","femm_return_network_thermal")
+        expected,run_url=report_identity(publication)
+        assert publication.get("local") is False and run_url is not None and ident==expected
+        assert publication["request_sha256"]==request_sha and publication["result_sha256"]==result_sha
     with fitz.open(path) as doc:
         assert 3<=len(doc)<=(36 if kind=="femm_return_network_thermal" else 30 if kind=="femm_shell_network_thermal" else 18) and not doc.is_encrypted
-        pages=[]
+        pages=[];cloud_links=[]
         for i,page in enumerate(doc,1):
             assert abs(page.rect.width-595.28)<1 and abs(page.rect.height-841.89)<1
             text=page.get_text();assert len(text.strip())>70,("blank page",i)
@@ -33,14 +40,24 @@ def check_pdf(path,request_sha,result_sha,ident,kind,previews=None):
                     for span in line["spans"]:
                         x0,y0,x1,y1=span["bbox"]
                         assert x0>=12 and y0>=8 and x1<=page.rect.width-12 and y1<=page.rect.height-8,("clipped text",i,span["text"])
-            assert not any("/actions/runs/" in link.get("uri","") for link in page.get_links()),"Fake cloud provenance"
+            cloud_links.extend(link["uri"] for link in page.get_links() if "/actions/runs/" in link.get("uri",""))
             if previews is not None:
                 previews.mkdir(parents=True,exist_ok=True)
                 page.get_pixmap(matrix=fitz.Matrix(1.35,1.35),alpha=False).save(previews/f"page-{i:02d}.png")
         text="\n".join(pages);compact=re.sub(r"\s+","",text)
-        for required in ("Расчётный отчёт","Геометрия","Электрические потери","Заключение","Локальн"):
+        for required in ("Расчётный отчёт","Геометрия","Электрические потери","Заключение"):
             assert required in text,required
         assert ident in compact and request_sha in compact and result_sha in compact
+        if publication is None:
+            assert "Локальн" in text,"Missing local report identity"
+            assert not cloud_links,"Fake cloud provenance"
+        else:
+            assert "ПроверенныйрезультатGitHubActions" in compact,"Missing workflow report identity"
+            assert "Локальныйпроверенныйрезультат" not in compact and "Локальнаяпапка:" not in compact
+            assert "ИсходныйзапускGitHubActions" in compact and "Попытказапуска" in compact
+            assert publication["source_commit_sha"] in compact,"Missing publication source commit"
+            assert run_url in compact,"Missing visible source URL"
+            assert cloud_links and all(url==run_url for url in cloud_links),"Publication run link mismatch"
         assert "\ufffd" not in text and "норматив" in text.lower()
         if kind=="femm_distributed_thermal":assert "Температурное поле" in text and "Баланс и согласование" in text
         if kind in ("femm_shell_network","femm_return_network"):assert "Продольная сеть" in text and "Прямое решение участка" in text

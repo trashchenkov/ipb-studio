@@ -129,6 +129,10 @@ def prepare_femm(obj,entry):
     p=obj["provenance"];j=obj["job"];r=obj["result"]
     require(obj["schema"]=="ipb-femm-result-v2" and j["schema"]=="ipb-femm-job-v1" and
             p["status"]=="validated" and p["workflow_run_id"]==entry["run_id"],"Unverified FEMM result")
+    if "run_attempt" in entry:
+        require(type(entry["run_attempt"]) is int and entry["run_attempt"]>0 and
+                type(p.get("workflow_run_attempt")) is int and p["workflow_run_attempt"]==entry["run_attempt"],
+                "FEMM publication attempt mismatch")
     require(j["electrical"]["mode"]==entry["mode"]==r["mode"] and
             close(j["solver"]["mesh_mm"],entry["mesh_mm"]),"FEMM index mismatch")
     return prepare_femm_data(obj,p)
@@ -168,6 +172,10 @@ def prepare_distributed(obj,entry):
     import distributed_thermal as dt
     p=obj["provenance"];r=obj["result"]
     require(obj["schema"]=="ipb-distributed-thermal-publication-v1","Unknown thermal publication")
+    if "run_attempt" in entry:
+        require(type(entry["run_attempt"]) is int and entry["run_attempt"]>0 and
+                type(p.get("run_attempt")) is int and p["run_attempt"]==entry["run_attempt"],
+                "Thermal publication attempt mismatch")
     require(all(p.get(k)==v for k,v in entry.items()),"Thermal index mismatch")
     require(p["run_url"]==REPO+"/actions/runs/"+str(entry["run_id"]) and
             finite(p["final_field_replay_max_K"]) and 0<=p["final_field_replay_max_K"]<=1e-5,

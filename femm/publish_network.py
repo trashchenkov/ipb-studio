@@ -41,6 +41,8 @@ def entry_valid(e):
     assert type(rid) is int and rid>0 and re.fullmatch(r"[a-z0-9-]{1,80}",case)
     assert e["id"]==ident and e["path"]==ident+"/result.json"
     assert e["kind"] in ("shell","return") and e["status"]=="validated"
+    if "run_attempt" in e:
+        assert type(e["run_attempt"]) is int and e["run_attempt"]>0,"Invalid publication attempt"
     assert re.fullmatch(r"[a-f0-9]{40}",e["source_commit_sha"]) and re.fullmatch(r"[a-f0-9]{64}",e["result_sha256"])
     assert type(e["section_count"]) is int and 1<=e["section_count"]<=6
     assert type(e["length_m"]) in (int,float) and math.isfinite(e["length_m"]) and 0<e["length_m"]<=10000
@@ -161,6 +163,8 @@ def publish(run,source,out,repo):
 def publish_cases(run,cases,out,kind):
     """Call only after validation of the workflow and the case input manifest."""
     assert kind in ("shell","return")
+    if "run_attempt" in run:
+        assert type(run["run_attempt"]) is int and run["run_attempt"]>0,"Invalid publication attempt"
     rid=run["id"]
     out.mkdir(parents=True,exist_ok=True);ix=out/"index.json"
     entries={e["id"]:e for e in check_index(gs.read(ix))} if ix.exists() else {}
@@ -180,6 +184,8 @@ def publish_cases(run,cases,out,kind):
                source_commit_sha=run["head_sha"],created_at=run["created_at"],
                result_sha256=digest(target/"result.json"),section_count=len(req["lengths_m"]),
                length_m=sum(req["lengths_m"]),total_losses_W=r["checks"]["total_losses_W"])
+        if "run_attempt" in run:
+            e["run_attempt"]=run["run_attempt"]
         read_publication(out,e);pending.append(e)
     entries.update({e["id"]:e for e in pending})
     # Compare the actual committed bytes before classifying an existing record

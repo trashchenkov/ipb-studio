@@ -35,6 +35,8 @@ def entry_valid(e):
     assert type(rid) is int and rid>0 and isinstance(name,str) and CASE.fullmatch(name)
     assert e["id"]==ident and e["path"]==ident+"/result.json"
     assert e["status"]=="validated" and e["kind"] in KINDS and SHA.fullmatch(e["source_commit_sha"])
+    if "run_attempt" in e:
+        assert type(e["run_attempt"]) is int and e["run_attempt"]>0,"Invalid publication attempt"
     assert isinstance(e["created_at"],str) and e["created_at"]
     n=e["section_count"];files=e["files_sha256"]
     assert isinstance(files,dict) and set(files)==expected_files(n,e["kind"])
@@ -116,6 +118,10 @@ def build_case(run,name,calc,stage):
     import report_local as rl
     from report_shell_network_thermal import render
     rid=run["id"];assert type(rid) is int and rid>0 and CASE.fullmatch(name)
+    attempt=run["run_attempt"]
+    assert type(attempt) is int and attempt>0,"A published PDF needs the exact source run attempt"
+    repo=run["head_repository"]["full_name"]
+    assert re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",repo)
     assert run["status"]=="completed" and run["conclusion"]=="success" and SHA.fullmatch(run["head_sha"])
     assert run["head_branch"]=="main"
     calc=calc.resolve();v=cli.verify(calc)
@@ -129,13 +135,15 @@ def build_case(run,name,calc,stage):
     ident=f"run-{rid}/{name}";dest=stage/ident;dest.mkdir(parents=True,exist_ok=False)
     shutil.copyfile(calc/"request.json",dest/"request.json")
     shutil.copyfile(source,dest/"result.json")
-    request_sha=v["request_sha256"];result_sha=v["result_sha256"];local_id="local-"+request_sha[:16]
+    request_sha=v["request_sha256"];result_sha=v["result_sha256"]
+    report_id=f"run-{rid}/attempt-{attempt}"
     payload=calc/"payload";h=r["history"][-1]
-    meta=dict(local=True,local_id=local_id,request_sha256=request_sha,result_sha256=result_sha,
-              source_commit_sha=run["head_sha"])
+    meta=dict(local=False,run_id=rid,run_attempt=attempt,
+              source_run_url=f"https://github.com/{repo}/actions/runs/{rid}",
+              request_sha256=request_sha,result_sha256=result_sha,source_commit_sha=run["head_sha"])
     with tempfile.TemporaryDirectory() as d:
         render(meta,r,source,v["result_path"],dest/"report.pdf",cli.source_version()["repository_commit_sha"],payload,Path(d))
-        rl.check_pdf(dest/"report.pdf",request_sha,result_sha,local_id,kind)
+        rl.check_pdf(dest/"report.pdf",request_sha,result_sha,report_id,kind,publication=meta)
         # Renderer regenerates the PNGs from the verified NPZ, not uploaded PNGs.
         for k,s in enumerate(h["sections"],1):
             folder=dest/f"{k:03d}";folder.mkdir()
@@ -150,7 +158,7 @@ def build_case(run,name,calc,stage):
             for image in ("temperature.png","metal-detail.png"):
                 shutil.copyfile(Path(d)/f"{k:03d}"/image,folder/image)
     assert cli.digest(dest/"request.json")==request_sha and cli.digest(dest/"result.json")==result_sha
-    e=dict(id=ident,path=ident+"/result.json",run_id=rid,case=name,kind=kind,status="validated",
+    e=dict(id=ident,path=ident+"/result.json",run_id=rid,run_attempt=attempt,case=name,kind=kind,status="validated",
            source_commit_sha=run["head_sha"],created_at=run["created_at"],**metrics(r))
     e["files_sha256"]={rel:cli.digest(dest/rel) for rel in sorted(expected_files(e["section_count"],kind))}
     read_publication(stage,e)

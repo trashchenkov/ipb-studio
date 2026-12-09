@@ -20,6 +20,8 @@ def check_run(run,repo):
 def publish_verified(run,root,calc,kind,request,repo):
     """The caller must validate trust, consent, request hash and real raw results."""
     rid=run["id"]
+    if "run_attempt" in run and (type(run["run_attempt"]) is not int or run["run_attempt"]<=0):
+        raise ValueError("Invalid publication attempt: expected a positive integer")
     if kind in pnt.KINDS:
         assert cli.gs.read(calc/"request.json")==request
         base=root/"studies/shell-network-thermal"
@@ -29,6 +31,12 @@ def publish_verified(run,root,calc,kind,request,repo):
         if ix.exists():
             for entry in pnt.check_index(cli.gs.read(ix)):
                 if entry["id"]==f"run-{rid}/user":
+                    if entry.get("run_attempt")!=run.get("run_attempt"):
+                        archived=entry.get("run_attempt","unknown")
+                        requested=run.get("run_attempt","unknown")
+                        raise ValueError(f"Thermal archive run {rid}/user belongs to attempt {archived}, "
+                                         f"not attempt {requested}. Existing PDF and evidence are immutable; "
+                                         "start a new workflow run to publish a new attempt.")
                     assert entry["source_commit_sha"]==run["head_sha"] and entry["kind"]==kind
                     assert entry["files_sha256"]["request.json"]==cli.digest(calc/"request.json")
                     assert entry["files_sha256"]["result.json"]==cli.digest(calc/cli.RESULT_PATH[kind])
@@ -50,6 +58,8 @@ def publish_verified(run,root,calc,kind,request,repo):
                            source_commit_sha=run["head_sha"],source="GitHub Actions Windows FEMM 4.2 (unified)",status="validated")
     dest=root/"results";dest.mkdir(parents=True,exist_ok=True)
     entry=dict(run_id=rid,path=f"results/run-{rid}.json",mode=raw["job"]["electrical"]["mode"],mesh_mm=raw["job"]["solver"]["mesh_mm"])
+    if "run_attempt" in run:
+        entry["run_attempt"]=run["run_attempt"]
     ix=dest/"index.json"
     manifest=cli.gs.read(ix) if ix.exists() else dict(schema="ipb-results-index-v1",runs=[])
     assert manifest["schema"]=="ipb-results-index-v1"

@@ -82,9 +82,13 @@ def verify_fields(request,final,raw):
 def item(run,name,r):
     rid=run["id"];j=r["requested_job"]["electromagnetic_job"];g=j["geometry"];e=j["electrical"]
     ident=f"run-{rid}/{name}"
-    return dict(id=ident,path=ident+"/result.json",case=name,run_id=rid,source_commit_sha=run["head_sha"],
+    entry=dict(id=ident,path=ident+"/result.json",case=name,run_id=rid,source_commit_sha=run["head_sha"],
                 created_at=run["created_at"],shape=g.get("conductor_shape","circular"),mode=e["mode"],
                 current_rms_A=e["phase_current_rms_A"],frequency_hz=e["frequency_hz"])
+    if "run_attempt" in run:
+        assert type(run["run_attempt"]) is int and run["run_attempt"]>0,"Invalid publication attempt"
+        entry["run_attempt"]=run["run_attempt"]
+    return entry
 
 def report(r,provenance):
     h=r["history"][-1];j=r["requested_job"]["electromagnetic_job"];e=j["electrical"];t=r["settings"]
