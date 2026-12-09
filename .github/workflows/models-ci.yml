@@ -41,6 +41,7 @@ on:
       - 'electrothermal.js'
       - 'femm/**'
       - 'tests/**'
+      - 'studies/networks/index.json'
       - '.github/workflows/models-ci.yml'
       - '.github/workflows/agrawal-validation.yml'
       - '.github/workflows/publish-agrawal.yml'
