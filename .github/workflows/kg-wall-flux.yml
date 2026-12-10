@@ -10,6 +10,8 @@ on:
       - 'docs/experiments/kg-dimensional-grid-48167647936/summary/result.json'
       - 'femm/openfoam_gap_study.py'
       - 'femm/kg_courant_log.py'
+      - 'femm/kg_courant_fields.py'
+      - 'femm/kg_restart_fields.py'
       - 'femm/openfoam_kg_*.py'
       - 'tests/test_kg_*.py'
       - '.github/workflows/kg-wall-flux.yml'
@@ -39,6 +41,6 @@ jobs:
           import unittest
           suite = unittest.defaultTestLoader.discover("tests", pattern="test_kg_*.py")
           result = unittest.TextTestRunner(verbosity=2).run(suite)
-          if not result.wasSuccessful() or result.skipped or result.testsRun < 49:
+          if not result.wasSuccessful() or result.skipped or result.testsRun < 69:
               raise SystemExit("KG diagnostics were incomplete")
           PY

@@ -6,6 +6,8 @@ on:
     branches: [main]
     paths:
       - 'femm/openfoam_kg_directional*.py'
+      - 'femm/kg_courant_fields.py'
+      - 'femm/kg_restart_fields.py'
       - 'tests/test_kg_directional*.py'
       - '.github/workflows/kg-directional-check.yml'
 permissions:
@@ -28,6 +30,13 @@ jobs:
       - run: bash .github/scripts/openfoam-v2512-physical.sh
       - name: Check mesh quality, startup, pressure restart and wall gradients on both grids
         run: python femm/openfoam_kg_directional_smoke.py --root cases/directional-smoke
+      - name: Verify restart files and reconstruct local Courant numbers from all saved fields
+        working-directory: cases/directional-smoke
+        run: |
+          for grid in radial angular; do
+            python ../../femm/kg_restart_fields.py --root "$grid" --out "$grid-restart-fields.json"
+            python ../../femm/kg_courant_fields.py --root "$grid" > "$grid-courant-fields.json"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:

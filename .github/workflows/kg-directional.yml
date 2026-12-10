@@ -59,7 +59,7 @@ jobs:
           study.medium()
           suite = unittest.defaultTestLoader.discover('tests', pattern='test_kg_*.py')
           result = unittest.TextTestRunner(verbosity=2).run(suite)
-          if not result.wasSuccessful() or result.skipped or result.testsRun < 49:
+          if not result.wasSuccessful() or result.skipped or result.testsRun < 69:
               raise SystemExit('Missing or failing KG tests')
           PY
   radial:
@@ -103,6 +103,9 @@ jobs:
         env:
           LIMIT: ${{ inputs.stop_at }}
         run: |
+          for grid in radial angular; do
+            python femm/kg_restart_fields.py --root "cases/$grid" --out "$grid-restart-fields.json"
+          done
           python femm/openfoam_kg_directional_compare.py --radial cases/radial --angular cases/angular --out comparison
           python -ISB femm/openfoam_kg_directional_compare.py --verify-summary comparison/result.json
           python - <<'PY'
@@ -112,11 +115,15 @@ jobs:
               row = result["rows"][grid]
               assert row["complete"] or row["end_freefall"] == int(os.environ["LIMIT"])
           PY
-          cp radial.json angular.json comparison/
+          cp radial.json angular.json radial-restart-fields.json angular-restart-fields.json comparison/
           cat comparison/REPORT.md >> "$GITHUB_STEP_SUMMARY"
       - name: Report logged Courant maxima separately from physical acceptance
         run: |
           python -ISB femm/kg_courant_log.py --root cases/radial --root cases/angular --out comparison/courant.json
+          for grid in radial angular; do
+            python femm/kg_courant_fields.py --root "cases/$grid" > "$grid-courant-fields.json"
+            mv "$grid-courant-fields.json" comparison/
+          done
           python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
           import json
           data = json.load(open("comparison/courant.json"))
@@ -126,6 +133,11 @@ jobs:
               for window in ("full_history", "last_20_freefall"):
                   x = case[window]
                   print(f"| {name} | {window} | {x['samples']} | {x['max_logged_Courant']:.8g} | {x['steps_above_reference']} |")
+          print("\n| Final saved field | Max reconstructed Co | Cells above 0.25 | Peak cell (zero-based) |")
+          print("|---|---:|---:|---:|")
+          for name in ("radial", "angular"):
+              x = json.load(open(f"comparison/{name}-courant-fields.json"))["snapshots"][-1]
+              print(f"| {name} | {x['max_Courant']:.8g} | {x['cells_above_reference']} | {x['peak_cell']} |")
           PY
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() && steps.compare.outcome == 'success' }}

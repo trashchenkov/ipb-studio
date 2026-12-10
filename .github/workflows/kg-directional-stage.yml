@@ -52,11 +52,13 @@ jobs:
           from pathlib import Path
           sys.path.insert(0, 'femm')
           import openfoam_kg_directional as study
+          from kg_restart_fields import verify
           old = json.loads(os.environ["RECORD"])["end"]
           limit = int(os.environ["LIMIT"])
           assert old <= limit and limit in range(30, 511, 30)
           done = False
           if old:
+              verify(Path("case"))
               r = study.replay(Path("case"))
               assert r["level"] == os.environ["GRID"] and r["end_freefall"] == old
               done = r["complete"] or old == limit
@@ -77,6 +79,8 @@ jobs:
         env:
           END: ${{ steps.next.outputs.end }}
         run: python femm/openfoam_kg_directional.py advance --level "$GRID" --end "$END" --root case --out report
+      - name: Check every restart field and time index before uploading the checkpoint
+        run: python femm/kg_restart_fields.py --root case --out report/restart-fields.json
       - name: Preserve the input receipt and numerical state
         run: |
           if [ -f input.json ]; then cp input.json report/; fi
