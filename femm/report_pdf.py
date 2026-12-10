@@ -266,6 +266,10 @@ def table(head,rows,S,widths=None):
 def pairs(rows,S):
     return table(["Параметр","Значение"],rows,S,[WIDTH*.58,WIDTH*.42])
 
+def phase_center_table(centers,S):
+    rows=[[ph,num(x),num(y)] for ph,(x,y) in zip(PHASES,centers)]
+    return KeepTogether([table(["Фаза","x центра, мм","y центра, мм"],rows,S),Spacer(1,5)])
+
 def figure(fig,max_height_mm=105):
     b=io.BytesIO()
     fig.savefig(b,format="png",dpi=190,bbox_inches="tight",pad_inches=.14,facecolor="white")
@@ -503,7 +507,7 @@ def render_report(data,source,source_path,out,run,case,generator_sha,*,image_dir
                 ("Геометрическая площадь металла оболочки одной фазы, мм²",num(d["shell_area"])),
                 ("Объём металла трёх фаз на 1 м длины, м³/м",num(3*(d["main_area"]+d["shell_area"])*1e-6,7))])
     pair(dim)
-    tab(["Фаза","x центра, мм","y центра, мм"],[[ph,num(x),num(y)] for ph,(x,y) in zip(PHASES,d["centers"])])
+    story.append(phase_center_table(d["centers"],S))
     sub("Ведомость металла на метр длины (три фазы)")
     tab(["Элемент","Объём, м³/м","Масса, кг/м"],[
         ["Проводники",num(3*d["main_area"]*1e-6,7),num(masses["main"])],
@@ -557,10 +561,11 @@ def render_report(data,source,source_path,out,run,case,generator_sha,*,image_dir
               ("Область выборки y, м",num(f["bounds_m"][1])+" … "+num(f["bounds_m"][3])),
               ("Максимум среди узлов, мТл",num(1000*q["B_T"])),
               ("Координаты точки максимума, м",num(q["x_m"])+"; "+num(q["y_m"]))])
-        p("Это максимум среди сохранённых точек, не непрерывный максимум поля. Выборка не подтверждает выполнение нормативных ограничений внешнего поля. Координаты отсчитываются от начала расчётной системы.")
+        p("Это максимум среди сохранённых точек, не непрерывный максимум поля. Выборка не подтверждает выполнение нормативных ограничений внешнего поля. Координаты отсчитываются от начала расчётной системы.","small")
     else:p("Магнитное поле и плотность тока не сохранены в данной тепловой публикации. Подмена полями других запусков не выполняется.")
     if data["forces"]:
-        space_for(76);heading("5. Электромагнитные силы")
+        force_start=len(story)
+        heading("5. Электромагнитные силы")
         rows=[]
         for x in sorted(data["forces"],key=lambda x:(x["phase"],x["region"]!="main")):
             rows.append([x["phase"]+" / "+("проводник" if x["region"]=="main" else "оболочка"),
@@ -569,8 +574,9 @@ def render_report(data,source,source_path,out,run,case,generator_sha,*,image_dir
                  num(x["Fy_2f_re_N_per_m"]),num(x["Fy_2f_im_N_per_m"])])
         tab(["Область","Fx ср.","Fy ср.","Re Fx 2f","Im Fx 2f","Re Fy 2f","Im Fy 2f"],rows,
             [WIDTH*.22]+[WIDTH*.13]*6)
-        p("Все значения в Н/м. Средние и комплексные составляющие удвоенной частоты получены интегрированием силы Лоренца в FEMM. Это не механические напряжения, не расчёт прочности и не пиковое усилие переходного КЗ.")
-        p("Распределённые эпюры не включаются в отчёт, если они не принадлежат именно этому расчёту.")
+        p("Все значения в Н/м. Средние и комплексные составляющие удвоенной частоты получены интегрированием силы Лоренца в FEMM. Это не механические напряжения, не расчёт прочности и не пиковое усилие переходного КЗ.","small")
+        p("Распределённые эпюры не включаются в отчёт, если они не принадлежат именно этому расчёту.","small")
+        story[force_start:]=[KeepTogether(story[force_start:])]
     elif not dist:p("Интегралы сил не сохранены в данном архиве.")
     if t:
         space_for(66);heading("6. Тепловая постановка")
@@ -632,6 +638,7 @@ def render_report(data,source,source_path,out,run,case,generator_sha,*,image_dir
     else:
         link("Исходный JSON: "+source_path,SITE+source_path)
         link("Журнал и расчётные артефакты GitHub Actions",run_url)
+    sources_start=len(story)
     sub("Источники методик")
     docref=generator_sha or "main"
     link("Описание расчётного комплекса",REPO+"/blob/"+docref+"/docs/current-capabilities.md")
@@ -640,6 +647,7 @@ def render_report(data,source,source_path,out,run,case,generator_sha,*,image_dir
     elif t:link("Методика сосредоточенного связанного нагрева",REPO+"/blob/"+docref+"/docs/electrothermal.md")
     link("Сравнительная постановка по Агравалу, пример 31.1",SITE+"studies/agrawal/reference.html")
     p("Ссылки приведены как описание методик и исследований, а не как нормативное заключение. Автоматическая проверка ГОСТ/IEC в этой версии отчёта не реализована. Точный машинный контракт, поля и численные данные находятся в исходном JSON и артефактах запуска.","small")
+    story[sources_start:]=[KeepTogether(story[sources_start:])]
     out.parent.mkdir(parents=True,exist_ok=True)
     doc=SimpleDocTemplate(str(out),pagesize=A4,leftMargin=16*mm,rightMargin=16*mm,
         topMargin=19*mm,bottomMargin=18*mm,title="IPB Studio — Расчёт "+ident,

@@ -80,7 +80,7 @@ def render(e,r,raws,source,relative,out,sha):
     else:dims.extend((label,n(g[k])) for k,label in (("conductor_width_mm","Ширина сборки, мм"),("conductor_height_mm","Высота сборки, мм"),("conductor_profile_thickness_mm","Толщина уголка, мм"),("conductor_gap_x_mm","Зазор x, мм"),("conductor_gap_y_mm","Зазор y, мм")))
     if ret:dims.extend([("Центр G, мм",n(ret["center_mm"][0])+"; "+n(ret["center_mm"][1])),("Диаметр G, мм",n(2*ret["radius_mm"]))])
     pair(dims)
-    table(["Фаза","x центра, мм","y центра, мм"],[[ph,n(x),n(y)] for ph,(x,y) in zip("ABC",d["centers"])])
+    story.append(p.phase_center_table(d["centers"],S))
     space(70);text("Электрические свойства при заданной температуре","sub");pair(p.parameter_rows(j["materials"]))
     if ret:
         text("Возвратный проводник G","sub");pair([("Удельное сопротивление 20 °C, Ом·м",n(ret["rho20_ohm_m"])),("Температурный коэффициент, 1/К",n(ret["alpha_per_K"])),("Температура, °C",n(ret["temperature_C"])),("Площадь G, мм²",n(math.pi*ret["radius_mm"]**2))])

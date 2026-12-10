@@ -39,6 +39,32 @@ class ReportTests(unittest.TestCase):
             p.geometry_data(d["job"]["geometry"])
 
     @unittest.skipUnless(importlib.util.find_spec("fitz"),"PDF inspection runtime")
+    def test_manual_publications_keep_notes_and_coordinates_together(self):
+        import fitz
+        import report_pdf as p
+        # Reproduce the page breaks observed in the six-mode review, regardless of archive order.
+        fault="femm/run-48292305025.pdf"
+        coupled="femm/run-48292434151.pdf"
+        network="network/run-48292778863/attempt-1/user.pdf"
+        with tempfile.TemporaryDirectory() as directory:
+            out=Path(directory)
+            p.build(ROOT,out,"b"*40,only=[fault,coupled,network])
+            for target in (fault,coupled):
+                with self.subTest(target=target),fitz.open(out/target) as document:
+                    pages=[" ".join(page.get_text().split()) for page in document]
+                    forces,=[page for page in pages if "Электромагнитные силы" in page]
+                    for text in ("C / оболочка","Все значения в Н/м","пиковое усилие переходного КЗ.",
+                                 "Распределённые эпюры","именно этому расчёту."):
+                        self.assertIn(text,forces)
+                    for text in ("Заключение и воспроизводимость","Источники методик",
+                                 "Ссылки приведены","артефактах запуска."):
+                        self.assertIn(text,pages[-1])
+            with fitz.open(out/network) as document:
+                coordinates,=[page.get_text() for page in document if "x центра, мм" in page.get_text()]
+                for phase in "ABC":
+                    self.assertIn(phase,coordinates.splitlines())
+
+    @unittest.skipUnless(importlib.util.find_spec("fitz"),"PDF inspection runtime")
     def test_complete_femm_origin_requires_matching_attempt_url_and_date(self):
         import report_pdf as p
         import fitz
