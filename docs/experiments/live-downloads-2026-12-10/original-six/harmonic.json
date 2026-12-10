@@ -1,0 +1,174 @@
+{
+  "schema": "ipb-calculation-acceptance-v1",
+  "kind": "femm_harmonic",
+  "scope": {
+    "full_raw_replay": true,
+    "all_thermal_iterations_replayed": false,
+    "public_archive": true,
+    "public_pdf_provenance": true,
+    "public_pdf_manifest": true,
+    "public_sections_match_raw": false,
+    "public_source_field_digest": false,
+    "public_image_hashes": false,
+    "public_images_rerendered": false,
+    "input_artifact": true,
+    "artifact_zip_integrity": true,
+    "restored_json": true,
+    "clipboard_json": true,
+    "downloaded_files": true,
+    "live_browser_interactions": false,
+    "live_deployment_checked": false
+  },
+  "source_run": {
+    "id": 48291693415,
+    "run_attempt": 1,
+    "event": "workflow_dispatch",
+    "head_branch": "main",
+    "head_sha": "d3bfda5168423633af404772d6e0f6301253708e",
+    "status": "completed",
+    "conclusion": "success",
+    "created_at": "2026-12-09T11:28:18Z"
+  },
+  "source_run_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48291693415/attempts/1",
+  "publish_result": true,
+  "request": {
+    "bytes": 960,
+    "sha256": "30eec6ca0190a640e72650b9ec276dda6585b46d05d789b729bcee3a4182610b",
+    "exact_bytes_preserved": true,
+    "locations": [
+      "submitted",
+      "raw_input",
+      "calculation_request",
+      "prepared_input"
+    ]
+  },
+  "result": {
+    "sha256": "68da26e8f64ebbda0f3a75993996501dd2f222f826c63659d1ca0f94bcc82c67",
+    "thermal_iteration_replays": []
+  },
+  "archive": {
+    "id": "run-48291693415",
+    "path": "results/run-48291693415.json",
+    "run_attempt": 1,
+    "attempt_qualified_path": false,
+    "source_commit_sha": "d3bfda5168423633af404772d6e0f6301253708e",
+    "public_json": {
+      "bytes": 170539,
+      "sha256": "d6055177ba6396a182ff26346c7342eea85fcb3497cf0ce6dd46e53ee907b843"
+    },
+    "files": {
+      "results/index.json": {
+        "bytes": 3407,
+        "sha256": "bd5074d5767e47612a3ed66d8b8d981856b5cd33016057d704559d48206077b5"
+      },
+      "results/run-48291693415.json": {
+        "bytes": 170539,
+        "sha256": "d6055177ba6396a182ff26346c7342eea85fcb3497cf0ce6dd46e53ee907b843"
+      }
+    },
+    "binding": "equal JSON body; added source provenance checked separately",
+    "raw_file_sources": {}
+  },
+  "public_pdf": {
+    "path": "femm/run-48291693415.pdf",
+    "source": "results/run-48291693415.json",
+    "source_sha256": "d6055177ba6396a182ff26346c7342eea85fcb3497cf0ce6dd46e53ee907b843",
+    "bytes": 302233,
+    "sha256": "b7242ff77ce6a966cd287570a192b2ebe80eb0f31ce98a0ab27adb2bf665c1d8",
+    "pages": 8,
+    "source_run_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48291693415/attempts/1",
+    "source_run_links": 2,
+    "source_created_at": "2026-12-09T11:28:18Z",
+    "source_commit_sha": "d3bfda5168423633af404772d6e0f6301253708e",
+    "run_attempt": 1,
+    "generator_sha": "dc51a18b08258dd3075ab583fa4465fba77a25b0"
+  },
+  "public_reports_index": {
+    "bytes": 28023,
+    "sha256": "d70b72c7f4f233bc9277f9ed7fc3f741cb197baa8d7b94e8794e27902a83c425"
+  },
+  "verified_artifact_pdf": {
+    "bytes": 301395,
+    "sha256": "071c9954abe7e914e0835bef770cb012d61d1f1d8998f0dba66a6fd00f4629a3",
+    "pages": 8
+  },
+  "artifact_zips": [
+    {
+      "id": 16278895981,
+      "name": "ipb-raw-1",
+      "digest": "sha256:d793e5c25d928e7e15858cdd5d530f5b8fd3525c76bb958477e6e19d79db98a4",
+      "size_in_bytes": 299904,
+      "created_at": "2026-12-09T11:29:49Z"
+    },
+    {
+      "id": 16279615721,
+      "name": "ipb-verified-1",
+      "digest": "sha256:bd222274c854b9b61dd6873de07c4c915fb205906c9f7bd56e926289062c6f16",
+      "size_in_bytes": 228407,
+      "created_at": "2026-12-09T11:30:34Z"
+    },
+    {
+      "id": 16277521499,
+      "name": "ipb-input-1",
+      "digest": "sha256:395740dd86e67ea6a27d37799f803bec7dbc4dd8c2bfbc352ed001c9e2fbc8be",
+      "size_in_bytes": 915,
+      "created_at": "2026-12-09T11:28:30Z"
+    }
+  ],
+  "browser_captures": {
+    "restored_json": {
+      "bytes": 1006,
+      "sha256": "c271a459edff831181f24a582d0dcfe7323e11421be0877351aaca00f22fb565",
+      "exact_json_preserved": true,
+      "exact_bytes_preserved": false
+    },
+    "clipboard_json": {
+      "bytes": 1006,
+      "sha256": "c271a459edff831181f24a582d0dcfe7323e11421be0877351aaca00f22fb565",
+      "exact_json_preserved": true,
+      "exact_bytes_preserved": false
+    },
+    "downloaded_files": {
+      "result.json": {
+        "bytes": 170539,
+        "sha256": "d6055177ba6396a182ff26346c7342eea85fcb3497cf0ce6dd46e53ee907b843"
+      },
+      "report.pdf": {
+        "bytes": 302233,
+        "sha256": "b7242ff77ce6a966cd287570a192b2ebe80eb0f31ce98a0ab27adb2bf665c1d8"
+      }
+    }
+  },
+  "unchanged_evidence": {
+    "raw": {
+      "files": 19,
+      "bytes": 905377,
+      "sha256": "5e791023e4e55b1b0d64fbefeb945adf5e380b2ea7774f23f67c227096f548fb"
+    },
+    "verified": {
+      "files": 2,
+      "bytes": 301930,
+      "sha256": "aaca0e0ae464168b0743dbba3cd879c240eea40ef365584d43d0f6e964e12ded"
+    },
+    "input": {
+      "files": 2,
+      "bytes": 1294,
+      "sha256": "5bd304c1edf4f512f5de9d4ec32d7b9d090f1e7d3ea273c16e9c780e2897cf49"
+    },
+    "public_archive": {
+      "files": 2,
+      "bytes": 173946,
+      "sha256": "ce3a136966e366267a6e4483145159aae0b76d583dba923c30f6b3afabc29cb3"
+    },
+    "public_reports": {
+      "files": 2,
+      "bytes": 330256,
+      "sha256": "9501c35065d8a4da17ca20430f83b83ca6becab0228c2f9ed101940640b8d5b9"
+    }
+  },
+  "verifier_version": {
+    "repository_commit_sha": "c6a90a4e43072a8713c3a9208d4a5d3d9b75dfb2",
+    "working_tree_dirty": false
+  },
+  "verifier_script_sha256": "eddeb46503183b4e9eed7127dcb88413f807c86711dd901baf2891203c4f239d"
+}

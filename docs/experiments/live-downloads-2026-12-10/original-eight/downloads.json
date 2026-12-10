@@ -1,0 +1,223 @@
+{
+  "schema": "ipb-live-downloads-v1",
+  "site": "https://trashchenkov.github.io/ipb-studio/",
+  "generator_sha": "dc51a18b08258dd3075ab583fa4465fba77a25b0",
+  "reports_index_sha256": "d70b72c7f4f233bc9277f9ed7fc3f741cb197baa8d7b94e8794e27902a83c425",
+  "verified_at": "2026-12-10T09:04:52.958Z",
+  "chromium": "141.0.7390.37",
+  "playwright": "1.56.1",
+  "test_commit": "1fab40494178b38fbfce75b0f4d79087209890d1",
+  "workflow_run_id": "48510725349",
+  "workflow_run_attempt": "1",
+  "records": [
+    {
+      "mode": "harmonic",
+      "url": "https://trashchenkov.github.io/ipb-studio/index.html?run=48291693415#results",
+      "selected": "github-48291693415",
+      "run_id": 48291693415,
+      "run_attempt": 1,
+      "original_pdf_identical": true,
+      "json": {
+        "url": "https://trashchenkov.github.io/ipb-studio/results/run-48291693415.json",
+        "suggested_filename": "ipb-run-48291693415-result.json",
+        "file": "result.json",
+        "bytes": 170539,
+        "sha256": "d6055177ba6396a182ff26346c7342eea85fcb3497cf0ce6dd46e53ee907b843",
+        "native_download_event": true
+      },
+      "pdf": {
+        "url": "https://trashchenkov.github.io/ipb-studio/reports/femm/run-48291693415.pdf",
+        "suggested_filename": "ipb-run-48291693415.pdf",
+        "file": "report.pdf",
+        "bytes": 302233,
+        "sha256": "b7242ff77ce6a966cd287570a192b2ebe80eb0f31ce98a0ab27adb2bf665c1d8",
+        "native_download_event": true
+      }
+    },
+    {
+      "mode": "fault",
+      "url": "https://trashchenkov.github.io/ipb-studio/index.html?run=48292305025#results",
+      "selected": "github-48292305025",
+      "run_id": 48292305025,
+      "run_attempt": 1,
+      "original_pdf_identical": true,
+      "json": {
+        "url": "https://trashchenkov.github.io/ipb-studio/results/run-48292305025.json",
+        "suggested_filename": "ipb-run-48292305025-result.json",
+        "file": "result.json",
+        "bytes": 169812,
+        "sha256": "63cdd16c6e39340a93a77026c0d142db0b776ab83f17843c44b3d9b13ef8cdd5",
+        "native_download_event": true
+      },
+      "pdf": {
+        "url": "https://trashchenkov.github.io/ipb-studio/reports/femm/run-48292305025.pdf",
+        "suggested_filename": "ipb-run-48292305025.pdf",
+        "file": "report.pdf",
+        "bytes": 337656,
+        "sha256": "d1eed418814ff514fb143ab244d357d28b56496caea20b42f1ee621f3ad8cdc1",
+        "native_download_event": true
+      }
+    },
+    {
+      "mode": "coupled",
+      "url": "https://trashchenkov.github.io/ipb-studio/index.html?run=48292434151#results",
+      "selected": "github-48292434151",
+      "run_id": 48292434151,
+      "run_attempt": 1,
+      "original_pdf_identical": true,
+      "json": {
+        "url": "https://trashchenkov.github.io/ipb-studio/results/run-48292434151.json",
+        "suggested_filename": "ipb-run-48292434151-result.json",
+        "file": "result.json",
+        "bytes": 178463,
+        "sha256": "20f5a120f73d5f9b09096e7afe116271bafc52fe95f4690e508054e7469891ba",
+        "native_download_event": true
+      },
+      "pdf": {
+        "url": "https://trashchenkov.github.io/ipb-studio/reports/femm/run-48292434151.pdf",
+        "suggested_filename": "ipb-run-48292434151.pdf",
+        "file": "report.pdf",
+        "bytes": 314460,
+        "sha256": "b5f6c7b1278287dd3e91af0cc76f909eae5e3b9e6f082913b51320c923c5ec76",
+        "native_download_event": true
+      }
+    },
+    {
+      "mode": "distributed",
+      "url": "https://trashchenkov.github.io/ipb-studio/distributed-thermal.html?id=run-48292593488%2Fattempt-1%2Fuser",
+      "selected": "run-48292593488/attempt-1/user",
+      "run_id": 48292593488,
+      "run_attempt": 1,
+      "original_pdf_identical": true,
+      "json": {
+        "url": "https://trashchenkov.github.io/ipb-studio/studies/distributed-thermal/run-48292593488/attempt-1/user/result.json",
+        "suggested_filename": "ipb-thermal-run-48292593488-attempt-1-user-result.json",
+        "file": "result.json",
+        "bytes": 35532,
+        "sha256": "95a0846a84e06ca546dfd3254e63cafddf446f380112bf8e7e5b55bb6f86bfd1",
+        "native_download_event": true
+      },
+      "pdf": {
+        "url": "https://trashchenkov.github.io/ipb-studio/reports/thermal/run-48292593488/attempt-1/user.pdf",
+        "suggested_filename": "ipb-48292593488-user.pdf",
+        "file": "report.pdf",
+        "bytes": 1470341,
+        "sha256": "33d48f364d4c7af172273b3efb6aec78f775da09ec3fe844e63e1af587f4498e",
+        "native_download_event": true
+      }
+    },
+    {
+      "mode": "network",
+      "url": "https://trashchenkov.github.io/ipb-studio/network-results.html?id=run-48292695459%2Fattempt-1%2Fuser",
+      "selected": "run-48292695459/attempt-1/user",
+      "run_id": 48292695459,
+      "run_attempt": 1,
+      "original_pdf_identical": true,
+      "json": {
+        "url": "https://trashchenkov.github.io/ipb-studio/studies/networks/run-48292695459/attempt-1/user/result.json",
+        "suggested_filename": "ipb-network-run-48292695459-attempt-1-user-result.json",
+        "file": "result.json",
+        "bytes": 49631,
+        "sha256": "944d947eb2e7b3e53b8df132230f26aeeab9adbf348f43b1df0bce1c8d330972",
+        "native_download_event": true
+      },
+      "pdf": {
+        "url": "https://trashchenkov.github.io/ipb-studio/reports/network/run-48292695459/attempt-1/user.pdf",
+        "suggested_filename": "ipb-network-48292695459-user.pdf",
+        "file": "report.pdf",
+        "bytes": 392827,
+        "sha256": "3138cc12ba85d6769450c8fadcfa672976757f134f8720f88db136c89f8e9ab8",
+        "native_download_event": true
+      }
+    },
+    {
+      "mode": "return-network",
+      "url": "https://trashchenkov.github.io/ipb-studio/network-results.html?id=run-48292778863%2Fattempt-1%2Fuser",
+      "selected": "run-48292778863/attempt-1/user",
+      "run_id": 48292778863,
+      "run_attempt": 1,
+      "original_pdf_identical": true,
+      "json": {
+        "url": "https://trashchenkov.github.io/ipb-studio/studies/networks/run-48292778863/attempt-1/user/result.json",
+        "suggested_filename": "ipb-network-run-48292778863-attempt-1-user-result.json",
+        "file": "result.json",
+        "bytes": 82414,
+        "sha256": "79540ec5e904ff5f965ee544a38b3a2b94a151bf13b400cb636660643a70a68f",
+        "native_download_event": true
+      },
+      "pdf": {
+        "url": "https://trashchenkov.github.io/ipb-studio/reports/network/run-48292778863/attempt-1/user.pdf",
+        "suggested_filename": "ipb-network-48292778863-user.pdf",
+        "file": "report.pdf",
+        "bytes": 434667,
+        "sha256": "0887f3a5169fb9335afdc5ee7dba89ad0127ab7209d31ee543aa4265d7fe2bb7",
+        "native_download_event": true
+      }
+    }
+  ],
+  "thermal_index_sha256": "8070fa2aa5347c43758e8210a6f16f203788c55ba9eb9f036608e385779555b4",
+  "thermal_records": [
+    {
+      "mode": "shell-network-thermal",
+      "url": "https://trashchenkov.github.io/ipb-studio/shell-network-thermal.html?id=run-48257782604%2Fattempt-1%2Fuser",
+      "selected": "run-48257782604/attempt-1/user",
+      "run_id": 48257782604,
+      "run_attempt": 1,
+      "json": {
+        "url": "https://trashchenkov.github.io/ipb-studio/studies/shell-network-thermal/run-48257782604/attempt-1/user/result.json",
+        "suggested_filename": "result.json",
+        "file": "result.json",
+        "bytes": 651074,
+        "sha256": "2bcc5df123b4c4f262ed4ae57ff18b63dd80a3b4ed00b22eeec81a97f12c4185",
+        "native_download_event": true
+      },
+      "pdf": {
+        "url": "https://trashchenkov.github.io/ipb-studio/studies/shell-network-thermal/run-48257782604/attempt-1/user/report.pdf",
+        "suggested_filename": "report.pdf",
+        "file": "report.pdf",
+        "bytes": 2151927,
+        "sha256": "91869d1f4b875e287dfee30ac3aa5a9d3adb8ee21378acfc66fcea3fc4354600",
+        "native_download_event": true
+      },
+      "request": {
+        "url": "https://trashchenkov.github.io/ipb-studio/studies/shell-network-thermal/run-48257782604/attempt-1/user/request.json",
+        "suggested_filename": "request.json",
+        "file": "request.json",
+        "bytes": 1128,
+        "sha256": "1ad9cb1afe573e999977d343137406a9af55b1d4e4b621428e3be860ea52af00",
+        "native_download_event": true
+      }
+    },
+    {
+      "mode": "return-network-thermal",
+      "url": "https://trashchenkov.github.io/ipb-studio/shell-network-thermal.html?id=run-48217775495%2Fuser",
+      "selected": "run-48217775495/user",
+      "run_id": 48217775495,
+      "run_attempt": 1,
+      "json": {
+        "url": "https://trashchenkov.github.io/ipb-studio/studies/shell-network-thermal/run-48217775495/user/result.json",
+        "suggested_filename": "result.json",
+        "file": "result.json",
+        "bytes": 431452,
+        "sha256": "10e7f86e23fe3b9cfdc295a05a394ffd48223523d0a0f341e10cd9feade44001",
+        "native_download_event": true
+      },
+      "pdf": {
+        "url": "https://trashchenkov.github.io/ipb-studio/studies/shell-network-thermal/run-48217775495/user/report.pdf",
+        "suggested_filename": "report.pdf",
+        "file": "report.pdf",
+        "bytes": 1566052,
+        "sha256": "d4c6f070f58e095014218fa8e22a43a97f51afba3337a71be403d2d1cacf16a5",
+        "native_download_event": true
+      },
+      "request": {
+        "url": "https://trashchenkov.github.io/ipb-studio/studies/shell-network-thermal/run-48217775495/user/request.json",
+        "suggested_filename": "request.json",
+        "file": "request.json",
+        "bytes": 1094,
+        "sha256": "23edb7918db9b16ff8b61ea45778693aacf6ff5152df969a102abcf699114a68",
+        "native_download_event": true
+      }
+    }
+  ]
+}

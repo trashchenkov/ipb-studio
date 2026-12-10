@@ -1,0 +1,99 @@
+{
+  "schema": "ipb-public-download-artifact-receipt-v1",
+  "repository": "trashchenkov/ipb-studio",
+  "run": {
+    "id": 48509952661,
+    "name": "Check live IPB publication downloads",
+    "run_attempt": 1,
+    "head_sha": "6b69cfe34579c128426dcb6abffa855687e2b628",
+    "head_branch": "main",
+    "path": ".github/workflows/live-publication-downloads.yml",
+    "status": "completed",
+    "conclusion": "success",
+    "event": "push",
+    "html_url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48509952661",
+    "created_at": "2026-12-10T08:59:38Z",
+    "updated_at": "2026-12-10T09:00:25Z"
+  },
+  "artifact": {
+    "id": 16386210453,
+    "name": "live-publication-downloads-1",
+    "size_in_bytes": 2797219,
+    "url": "https://api.github.com/repos/trashchenkov/ipb-studio/actions/artifacts/16386210453",
+    "archive_download_url": "https://api.github.com/repos/trashchenkov/ipb-studio/actions/artifacts/16386210453/zip",
+    "expired": false,
+    "created_at": "2026-12-10T09:00:21Z",
+    "expires_at": "2027-01-09T09:00:20Z",
+    "updated_at": "2026-12-10T09:00:21Z",
+    "digest": "sha256:e663e4d7a1d45a966517c565e822591029165ae25c30c36d7bee2fb4ab44d128",
+    "workflow_run": {
+      "id": 48509952661,
+      "repository_id": 1471646788,
+      "head_repository_id": 1471646788,
+      "head_branch": "main",
+      "head_sha": "6b69cfe34579c128426dcb6abffa855687e2b628"
+    }
+  },
+  "zip_sha256_verified": true,
+  "zip_size_verified": true,
+  "verified_at_utc": "2026-12-10T09:03:02.952297+00:00",
+  "zip_entries": {
+    "coupled/report.pdf": {
+      "bytes": 314460,
+      "sha256": "b5f6c7b1278287dd3e91af0cc76f909eae5e3b9e6f082913b51320c923c5ec76"
+    },
+    "coupled/result.json": {
+      "bytes": 178463,
+      "sha256": "20f5a120f73d5f9b09096e7afe116271bafc52fe95f4690e508054e7469891ba"
+    },
+    "distributed/report.pdf": {
+      "bytes": 1470341,
+      "sha256": "33d48f364d4c7af172273b3efb6aec78f775da09ec3fe844e63e1af587f4498e"
+    },
+    "distributed/result.json": {
+      "bytes": 35532,
+      "sha256": "95a0846a84e06ca546dfd3254e63cafddf446f380112bf8e7e5b55bb6f86bfd1"
+    },
+    "downloads.json": {
+      "bytes": 6706,
+      "sha256": "2f08f5119b70481e677ed911fd28b8b480dabc4801eeb956bbf498ae20481631"
+    },
+    "fault/report.pdf": {
+      "bytes": 337656,
+      "sha256": "d1eed418814ff514fb143ab244d357d28b56496caea20b42f1ee621f3ad8cdc1"
+    },
+    "fault/result.json": {
+      "bytes": 169812,
+      "sha256": "63cdd16c6e39340a93a77026c0d142db0b776ab83f17843c44b3d9b13ef8cdd5"
+    },
+    "harmonic/report.pdf": {
+      "bytes": 302233,
+      "sha256": "b7242ff77ce6a966cd287570a192b2ebe80eb0f31ce98a0ab27adb2bf665c1d8"
+    },
+    "harmonic/result.json": {
+      "bytes": 170539,
+      "sha256": "d6055177ba6396a182ff26346c7342eea85fcb3497cf0ce6dd46e53ee907b843"
+    },
+    "network/report.pdf": {
+      "bytes": 392827,
+      "sha256": "3138cc12ba85d6769450c8fadcfa672976757f134f8720f88db136c89f8e9ab8"
+    },
+    "network/result.json": {
+      "bytes": 49631,
+      "sha256": "944d947eb2e7b3e53b8df132230f26aeeab9adbf348f43b1df0bce1c8d330972"
+    },
+    "reports-index.json": {
+      "bytes": 28023,
+      "sha256": "d70b72c7f4f233bc9277f9ed7fc3f741cb197baa8d7b94e8794e27902a83c425"
+    },
+    "return-network/report.pdf": {
+      "bytes": 434667,
+      "sha256": "0887f3a5169fb9335afdc5ee7dba89ad0127ab7209d31ee543aa4265d7fe2bb7"
+    },
+    "return-network/result.json": {
+      "bytes": 82414,
+      "sha256": "79540ec5e904ff5f965ee544a38b3a2b94a151bf13b400cb636660643a70a68f"
+    }
+  },
+  "reports_index_matches_pages_artifact": 16278989814
+}
