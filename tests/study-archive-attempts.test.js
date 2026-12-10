@@ -50,13 +50,19 @@ test('actual distributed result validates at exact attempt paths and restore use
  const integrity=Object.fromEntries(['source_provenance_version','files_sha256','source_sha256'].map(k=>[k,entry[k]])),stripped=Object.fromEntries(Object.entries(entry).filter(([k])=>!Object.hasOwn(integrity,k)));
  assert.throws(()=>distributed.validatePublication(publication,stripped),'a v2 payload cannot be downgraded by stripping index integrity fields');
  const html=fs.readFileSync('index.html','utf8'),start=html.indexOf('async function restoreFromArchive(){'),end=html.indexOf('function unifiedKind()',start),status={textContent:''},requests=[],fetched=[];
- const context=vm.createContext({window:{location:{search:'?restore='+encodeURIComponent('thermal:'+id)}},URLSearchParams,TextDecoder,crypto:crypto.webcrypto,
+ const context=vm.createContext({IPBStudyArchive:archive,window:{location:{search:'?restore='+encodeURIComponent('thermal:'+id)}},URLSearchParams,TextDecoder,crypto:crypto.webcrypto,
   show(){},canonical:x=>x,same:(a,b)=>JSON.stringify(a)===JSON.stringify(b),job:()=>({}),readDistributedSettings:()=>({}),$:key=>key==='restoreCalculationStatus'?status:{value:''},
   restoreCalculationRequest:request=>requests.push(request),fetch:async url=>{fetched.push(url);return url.endsWith('index.json')?{ok:true,json:async()=>({schema:'ipb-distributed-thermal-index-v1',entries:[entry]})}:{ok:true,arrayBuffer:async()=>body.buffer};}});
  vm.runInContext(html.slice(start,end),context);await context.restoreFromArchive();
  assert.equal(requests.length,1,status.textContent);assert.deepEqual(JSON.parse(JSON.stringify(requests[0])),original.result.requested_job);
  assert(fetched.includes('./studies/distributed-thermal/'+entry.path));
+ for(const change of [{run_url:entry.run_url+'/extra'},{created_at:'2026-02-31T00:00:00Z'},{source_provenance_version:1}]){
+  const saved={...entry};Object.assign(entry,change);fetched.length=0;await context.restoreFromArchive();
+  assert.equal(requests.length,1);assert.equal(fetched.length,1);assert.match(status.textContent,/Неверное происхождение/);
+  Object.assign(entry,saved);
+ }
  const hash=entry.files_sha256['result.json'];entry.files_sha256['result.json']='0'.repeat(64);await context.restoreFromArchive();assert.equal(requests.length,1);assert.match(status.textContent,/Хэш/);entry.files_sha256['result.json']=hash;
- for(const key of Object.keys(integrity))delete entry[key];await context.restoreFromArchive();assert.equal(requests.length,1);assert.match(status.textContent,/манифест/);Object.assign(entry,integrity);
+ for(const key of Object.keys(integrity))delete entry[key];fetched.length=0;await context.restoreFromArchive();
+ assert.equal(requests.length,1);assert.equal(fetched.length,1);assert.match(status.textContent,/Не указано происхождение попытки/);Object.assign(entry,integrity);
  entry.run_attempt=1;await context.restoreFromArchive();assert.equal(requests.length,1);assert.match(status.textContent,/Неверное происхождение/);
 });

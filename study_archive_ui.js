@@ -3,7 +3,7 @@
 'use strict';
 const ok=(value,message)=>{if(!value)throw Error(message);};
 const positive=value=>Number.isSafeInteger(value)&&value>0;
-const REPO='https://github.com/trashchenkov/ipb-studio/actions/runs/';
+const PROJECT='trashchenkov/ipb-studio',REPO='https://github.com/'+PROJECT+'/actions/runs/';
 const canonical=value=>Array.isArray(value)?value.map(canonical):value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(key=>[key,canonical(value[key])])):value;
 const same=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
 function attempt(record){
@@ -16,14 +16,35 @@ function runId(record){
  ok(ids.length&&ids.every(positive)&&ids.every(v=>v===ids[0]),'Некорректный исходный запуск');return ids[0];
 }
 function sourceURL(record){const n=attempt(record);return REPO+runId(record)+(n===null?'':'/attempts/'+n);}
-function source(record){
- runId(record);attempt(record);ok(/^[0-9a-f]{40}$/.test(record.source_commit_sha),'Некорректный исходный коммит');
+function sourceTime(value){
+ // Date.parse alone rolls an invalid February date into the following month.
+ const match=typeof value==='string'&&/^(\d{4}-\d\d-\d\d)T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.exec(value);
+ ok(match&&!match[1].startsWith('0000-')&&Number.isFinite(Date.parse(value))&&new Date(match[1]+'T00:00:00Z').toISOString().slice(0,10)===match[1],'Неизвестна дата исходного запуска');
+}
+function source(record,urlField='run_url'){
+ runId(record);attempt(record);ok(typeof record.source_commit_sha==='string'&&/^[0-9a-f]{40}$/.test(record.source_commit_sha),'Некорректный исходный коммит');
  if(Object.hasOwn(record,'source_provenance_version')){
   ok(record.source_provenance_version===2&&attempt(record)!==null,'Неполное происхождение исходного запуска');
-  ok(typeof record.created_at==='string'&&/T.*(?:Z|[+-]\d\d:\d\d)$/.test(record.created_at)&&Number.isFinite(Date.parse(record.created_at)),'Неизвестна дата исходного запуска');
-  ok(record.run_url===sourceURL(record),'Ссылка не соответствует исходной попытке');
+  sourceTime(record.created_at);
+  const url=sourceURL(record);
+  ok(record[urlField]===url&&['source_run_url','run_url'].every(k=>!Object.hasOwn(record,k)||record[k]===url),'Ссылка не соответствует исходной попытке');
  }
  return record;
+}
+function networkSource(record){
+ // Older network catalogues already used attempt paths, but had no version or source URL.
+ if(!Object.hasOwn(record,'source_provenance_version')){
+  ok(!['source_run_url','run_url','repository'].some(k=>Object.hasOwn(record,k)),'Не указана версия происхождения сети');
+  if(Object.hasOwn(record,'created_at'))sourceTime(record.created_at);
+ }else{
+  const network=record.kind==='shell'||record.kind==='return';
+  ok(!network&&!Object.hasOwn(record,'repository')||record.repository===PROJECT,'Не совпадает репозиторий исходного запуска');
+  if(network){
+   ok(Object.hasOwn(record,'run_attempt')&&Object.hasOwn(record,'workflow_run_attempt'),'Не указана попытка расчёта сети');
+   ok(record.id==='run-'+record.run_id+'/attempt-'+attempt(record)+'/'+record.case,'Неверный адрес попытки расчёта сети');
+  }
+ }
+ return source(record,'source_run_url');
 }
 function summary(record){
  source(record);const n=attempt(record),legacy='run-'+record.run_id,base=legacy+'/attempt-'+n;
@@ -61,5 +82,5 @@ function upstream(data,workflow){
  ok(p.source_provenance_version===2&&p.source_workflow===workflow&&p.repository==='trashchenkov/ipb-studio'&&data.source_run_id===runId(p)&&data.source_run_attempt===attempt(p)&&data.source_commit_sha===p.source_commit_sha,'Не совпадает исходная попытка зависимой серии');
  return p;
 }
-return {attempt,runId,sourceURL,source,summary,select,matches,caseEntry,assets,report,label,upstream,same};
+return {attempt,runId,sourceURL,source,networkSource,summary,select,matches,caseEntry,assets,report,label,upstream,same};
 });

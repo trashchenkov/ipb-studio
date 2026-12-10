@@ -67,6 +67,69 @@ class ImmutableReplay(unittest.TestCase):
     def snapshot(self):
         return {f.relative_to(self.out).as_posix():f.read_bytes()for f in self.out.rglob("*")if f.is_file()}
 
+    def rewrite_archive(self,entry,provenance):
+        # Keep the public JSON, report, index and hashes in agreement.
+        payload={"result.json":p.encoded_json(dict(schema=p.PUBLICATION_SCHEMA,provenance=provenance,result=self.result)),
+                 "REPORT.md":p.report(self.result,provenance).encode("utf-8")}
+        for name,data in payload.items():
+            (self.out/entry["id"]/name).write_bytes(data)
+            entry["files_sha256"][name]=p.digest(data)
+        p.atomic_json(self.out/"index.json",dict(schema=p.INDEX_SCHEMA,entries=[entry]))
+
+    def test_consistent_rewrites_cannot_forge_attempt_url_or_creation_timestamp(self):
+        original=p.gs.read(self.folder/"result.json")["provenance"]
+        url=original["run_url"]
+        for changes in ({"run_url":url.split("/attempts/")[0]},
+                        {"run_url":url.replace("/attempts/1","/attempts/2")},
+                        {"run_url":url.replace("987705","987706")},
+                        {"run_url":url.replace("trashchenkov","other")},
+                        {"source_run_url":url+"?other"},
+                        {"created_at":"2026-02-30T12:34:56Z"},
+                        {"created_at":"2026-12-09T03:04:05"},
+                        {"source_provenance_version":2.0}):
+            with self.subTest(changes=changes):
+                entry={**copy.deepcopy(self.entry),**changes}
+                self.rewrite_archive(entry,{**original,**changes})
+                before=self.snapshot()
+                with self.assertRaises((AssertionError,ValueError)):p.read_publication(self.out,entry)
+                # Even a new attempt must not publish a malformed index unchanged.
+                with self.assertRaises((AssertionError,ValueError)):
+                    p.publish_cases({**self.run,"run_attempt":2},self.cases,self.out,"trashchenkov/ipb-studio")
+                self.assertEqual(self.snapshot(),before)
+
+    def test_republish_compares_valid_timestamp_to_source_run(self):
+        entry=copy.deepcopy(self.entry)
+        provenance=p.gs.read(self.folder/"result.json")["provenance"]
+        entry["created_at"]=provenance["created_at"]="2026-12-09T03:04:06Z"
+        self.rewrite_archive(entry,provenance)
+        before=self.snapshot()
+        with self.assertRaisesRegex(AssertionError,"identity cannot change"):self.publish()
+        with self.assertRaisesRegex(AssertionError,"source date"):
+            p.publish_cases({**self.run,"run_attempt":2},self.cases,self.out,"trashchenkov/ipb-studio")
+        self.assertEqual(self.snapshot(),before)
+
+    def test_payload_only_conflicting_id_and_stripped_version_are_rejected(self):
+        provenance=p.gs.read(self.folder/"result.json")["provenance"]
+        entry=copy.deepcopy(self.entry)
+        self.rewrite_archive(entry,{**provenance,"workflow_run_id":987706})
+        with self.assertRaises((AssertionError,ValueError)):p.read_publication(self.out,entry)
+        for record in (entry,provenance):record.pop("source_provenance_version")
+        self.rewrite_archive(entry,provenance)
+        with self.assertRaises(AssertionError):p.read_publication(self.out,entry)
+
+    def test_legacy_path_and_base_run_link_remain_readable(self):
+        provenance=p.gs.read(self.folder/"result.json")["provenance"]
+        entry=copy.deepcopy(self.entry)
+        for record in (entry,provenance):
+            record.pop("source_provenance_version")
+            record.pop("workflow_run_attempt")
+            record.update(id="run-987705/user",path="run-987705/user/result.json")
+        entry.pop("run_url")
+        provenance["run_url"]=provenance["run_url"].split("/attempts/")[0]
+        self.folder.rename(self.out/entry["id"])
+        self.rewrite_archive(entry,provenance)
+        self.assertEqual(p.read_publication(self.out,entry)["provenance"],provenance)
+
     def test_changed_replay_diagnostic_preserves_every_archived_byte_without_rendering(self):
         before=self.snapshot();self.renderer.reset_mock();self.replay.reset_mock()
         self.replay.return_value=(self.result,(None,)*5,0.0)

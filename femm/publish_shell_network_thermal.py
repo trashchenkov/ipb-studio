@@ -23,7 +23,7 @@ RETURN_KIND="femm_return_network_thermal"
 KINDS=(KIND,RETURN_KIND)
 SHA256=re.compile(r"[0-9a-f]{64}")
 SHA=re.compile(r"[0-9a-f]{40}")
-CASE=re.compile(r"[a-z0-9-]{1,80}")
+CASE=aa.CASE
 
 def expected_files(n,kind=KIND):
     assert kind in KINDS
@@ -41,6 +41,9 @@ def entry_valid(e):
         source_created_at(e)
         repo,_,_=parse_source_url(e.get("source_run_url"))
         assert e["source_run_url"]==source_url(e,repo=repo),"Archive source attempt URL mismatch"
+        assert e.get("run_url",e["source_run_url"])==e["source_run_url"],"Conflicting archive source URLs"
+    else:
+        assert not {"repository","source_run_url","run_url"}.intersection(e),"Missing network provenance version"
     n=e["section_count"];files=e["files_sha256"]
     assert isinstance(files,dict) and set(files)==expected_files(n,e["kind"])
     assert all(isinstance(v,str) and SHA256.fullmatch(v) for v in files.values())
@@ -117,9 +120,17 @@ def read_publication(base,e):
                 else:assert 20 not in grp
     return r
 
+def check_manifest_source(run,manifest):
+    assert manifest["source_version"]["repository_commit_sha"]==run["head_sha"]
+    # Ordinary CLI calculations have neither field. An adopted pilot must
+    # bind both coordinates, even when reusing an existing publication.
+    if "adopted_pilot_run_id" in manifest or "adopted_pilot_run_attempt" in manifest:
+        rid=manifest.get("adopted_pilot_run_id")
+        attempt=manifest.get("adopted_pilot_run_attempt")
+        assert type(rid) is int and rid==run["id"],"Adopted pilot run ID mismatch"
+        assert type(attempt) is int and attempt==aa.source_attempt(run,required=True),"Adopted pilot attempt mismatch"
+
 def build_case(run,name,calc,stage):
-    import report_local as rl
-    from report_shell_network_thermal import render
     rid=run["id"];assert type(rid) is int and rid>0 and CASE.fullmatch(name)
     attempt=run["run_attempt"]
     assert type(attempt) is int and attempt>0,"A published PDF needs the exact source run attempt"
@@ -132,11 +143,11 @@ def build_case(run,name,calc,stage):
     calc=calc.resolve();v=cli.verify(calc)
     kind=v["kind"];assert kind in KINDS
     ret=kind==RETURN_KIND
-    manifest=gs.read(calc/"manifest.json");source=calc/v["result_path"];req=gs.read(calc/"request.json");r=gs.read(source)
-    assert manifest["source_version"]["repository_commit_sha"]==run["head_sha"]
+    check_manifest_source(run,gs.read(calc/"manifest.json"))
+    source=calc/v["result_path"];req=gs.read(calc/"request.json");r=gs.read(source)
     assert r["requested_job"]==req
-    # Adopted historical pilot envelopes carry the original workflow ID.
-    if "adopted_pilot_run_id" in manifest:assert manifest["adopted_pilot_run_id"]==rid
+    import report_local as rl
+    from report_shell_network_thermal import render
     ident=aa.identity(rid,attempt,name);dest=stage/ident;dest.mkdir(parents=True,exist_ok=False)
     shutil.copyfile(calc/"request.json",dest/"request.json")
     shutil.copyfile(source,dest/"result.json")
@@ -179,6 +190,11 @@ def publish_cases(run,cases,out,repo):
     cases=list(cases);assert cases and len({name for name,_ in cases})==len(cases)
     out=out.resolve();out.mkdir(parents=True,exist_ok=True);ix=out/"index.json"
     entries={e["id"]:e for e in check_index(gs.read(ix))} if ix.exists() else {}
+    for entry in entries.values():
+        if exact_provenance(entry):
+            assert entry["source_run_url"]==source_url(entry,repo=repo),"Archive source repository mismatch"
+            if entry["run_id"]==rid:
+                assert entry["created_at"]==source_created_at(run),"Archive source creation timestamp mismatch"
     with tempfile.TemporaryDirectory(prefix=".ipb-coupled-archive-",dir=out.parent) as tmp:
         stage=Path(tmp);pending=[];added=[]
         for name,calc in cases:
@@ -186,7 +202,8 @@ def publish_cases(run,cases,out,repo):
             if previous:
                 calc=Path(calc);verified=cli.verify(calc)
                 assert run["status"]=="completed" and run["conclusion"]=="success" and run["head_branch"]=="main"
-                assert previous["source_commit_sha"]==run["head_sha"]==gs.read(calc/"manifest.json")["source_version"]["repository_commit_sha"]
+                check_manifest_source(run,gs.read(calc/"manifest.json"))
+                assert previous["source_commit_sha"]==run["head_sha"]
                 assert previous["kind"]==verified["kind"]
                 for filename,key in (("request.json","request_sha256"),("result.json","result_sha256")):
                     assert previous["files_sha256"][filename]==verified[key],"Archived source attempt has different evidence"

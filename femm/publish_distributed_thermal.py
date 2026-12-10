@@ -16,6 +16,7 @@ import coupled_thermal_field_study as ct
 import thermal_field_study as tf
 import geometry_study as gs
 import archive_attempts as aa
+from source_provenance import SOURCE_PROVENANCE_VERSION, exact_provenance, source_created_at, source_url
 from study_archive import provenance as source_provenance, encoded_json, check_immutable, write_immutable, atomic_json, existing_payload
 
 LEGACY={"circular-indoor","four-angles-triangle","circular-custom"}
@@ -42,14 +43,28 @@ def hash_manifest(value,expected):
     assert all(isinstance(v,str) and re.fullmatch(r"[0-9a-f]{64}",v) for v in value.values()),"Invalid thermal integrity digest"
     return value
 
-def read_publication(base,e):
+def validate_source(record,repo):
+    ident=aa.validate_entry_identity(record)
+    if exact_provenance(record):
+        aa.source_attempt(record,required=True)
+        source_created_at(record)
+        expected=source_url(record,repo=repo)
+        assert record.get("run_url")==expected,"Thermal source attempt URL mismatch"
+        assert record.get("source_run_url",expected)==expected,"Conflicting thermal source URLs"
+    else:
+        assert ident==f"run-{record['run_id']}/{record['case']}","Missing thermal provenance version"
+        if "run_url" in record:
+            assert record["run_url"]==source_url(record["run_id"],repo=repo),"Legacy thermal run URL mismatch"
+    return ident
+
+def read_publication(base,e,*,repo="trashchenkov/ipb-studio"):
     """Read the original immutable package, including every image byte.
 
     The source field itself remains in the workflow artifact. A republisher
     independently replays it, then compares its exact digest before reusing
     this package. The recorded replay diagnostic describes its first build.
     """
-    aa.validate_entry_identity(e)
+    validate_source(e,repo)
     files=hash_manifest(e.get("files_sha256"),PAYLOAD_FILES)
     sources=hash_manifest(e.get("source_sha256"),SOURCE_FILES)
     folder=base/e["id"]
@@ -61,6 +76,8 @@ def read_publication(base,e):
     obj=json.loads(payload["result.json"])
     assert obj["schema"]==PUBLICATION_SCHEMA
     provenance=obj["provenance"];result=obj["result"]
+    validate_source(provenance,repo)
+    assert exact_provenance(e)==exact_provenance(provenance),"Thermal provenance version mismatch"
     assert all(provenance.get(k)==v for k,v in e.items() if k not in INTEGRITY_FIELDS),"Thermal archive identity mismatch"
     replay=provenance["final_field_replay_max_K"]
     assert type(replay) in (int,float) and math.isfinite(replay) and 0<=replay<=1e-5
@@ -139,7 +156,7 @@ def item(run,name,r):
     entry=dict(id=ident,path=ident+"/result.json",case=name,run_id=rid,source_commit_sha=run["head_sha"],
                 created_at=run["created_at"],shape=g.get("conductor_shape","circular"),mode=e["mode"],
                 current_rms_A=e["phase_current_rms_A"],frequency_hz=e["frequency_hz"],
-                run_attempt=attempt,workflow_run_attempt=attempt,source_provenance_version=2)
+                run_attempt=attempt,workflow_run_attempt=attempt,source_provenance_version=SOURCE_PROVENANCE_VERSION)
     return entry
 
 def report(r,provenance):
@@ -173,12 +190,16 @@ def publish_cases(run,cases,out,repo):
     index=out/"index.json"
     old=gs.read(index) if index.exists() else {"schema":INDEX_SCHEMA,"entries":[]}
     assert old["schema"]==INDEX_SCHEMA
-    existing={aa.validate_entry_identity(e):e for e in old["entries"]};assert len(existing)==len(old["entries"])
+    existing={validate_source(e,repo):e for e in old["entries"]};assert len(existing)==len(old["entries"])
+    for previous in existing.values():
+        if previous["run_id"]==rid and exact_provenance(previous):
+            assert previous["created_at"]==source_meta["created_at"],"Published thermal identity cannot change: source date"
+            assert previous["source_commit_sha"]==run["head_sha"],"Published thermal identity cannot change: source commit"
     pending=[];seen=set()
     # Validate ALL cases before writing new publications or changing index.
     # Keep only metadata here, not all numerical fields from a batch.
     for name,request,final,raw in cases:
-        assert re.fullmatch(r"[a-z0-9-]{1,80}",name)
+        assert aa.CASE.fullmatch(name)
         r,fields,max_replay=verify_fields(request,final,raw)
         e=item(run,name,r)
         assert e["id"] not in seen,"Repeated source case in one publication"
@@ -192,7 +213,7 @@ def publish_cases(run,cases,out,repo):
         if previous is not None:
             assert {k:v for k,v in previous.items() if k not in INTEGRITY_FIELDS}==e,"Published thermal identity cannot change"
             assert previous.get("source_sha256")==hashes,"This source attempt already has different published evidence"
-            archived=read_publication(out,previous)
+            archived=read_publication(out,previous,repo=repo)
             assert archived["result"]==r,"This source attempt already has different published evidence"
             recorded=archived["provenance"]["final_field_replay_max_K"]
             assert archived["provenance"]=={**provenance,"final_field_replay_max_K":recorded},"Published thermal provenance cannot change"

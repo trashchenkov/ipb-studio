@@ -19,6 +19,53 @@ def entry(case="circular-custom",attempt=None):
     return result
 
 class CoupledArchiveTests(unittest.TestCase):
+    def test_reuse_rejects_invalid_version_and_cross_repository_or_changed_date(self):
+        run=dict(id=12,run_attempt=1,head_repository={"full_name":"a/b"},created_at="2026-12-08T00:00:00Z")
+        url="https://github.com/a/b/actions/runs/12/attempts/1"
+        record=dict(entry("user",1),source_provenance_version=2,source_run_url=url,created_at=run["created_at"])
+        p.entry_valid(record)
+        stripped=record.copy();del stripped["source_provenance_version"]
+        with self.assertRaises(AssertionError):p.entry_valid(stripped)
+        with tempfile.TemporaryDirectory() as d,patch.object(p.cli,"verify") as verify:
+            out=Path(d)
+            for change in (dict(source_run_url=url.replace("/a/b/","/other/repo/")),
+                           dict(run_url=url+"0"),dict(created_at="2026-12-08T01:00:00Z")):
+                p.gs.dump(out/"index.json",dict(schema=p.INDEX,entries=[{**record,**change}]))
+                with self.subTest(change=change),self.assertRaises(AssertionError):
+                    p.publish_cases(run,[("user",Path("unused"))],out,"a/b")
+            verify.assert_not_called()
+
+    def test_adopted_pilot_requires_both_exact_coordinates_on_build_and_reuse(self):
+        run=dict(id=12,run_attempt=1,head_repository={"full_name":"a/b"},head_sha="a"*40,
+                 status="completed",conclusion="success",head_branch="main",created_at="2026-12-08T00:00:00Z")
+        manifest=dict(source_version={"repository_commit_sha":run["head_sha"]})
+        pair=dict(adopted_pilot_run_id=12,adopted_pilot_run_attempt=1)
+        verified=dict(kind=p.KIND,request_sha256="b"*64,result_sha256="b"*64)
+        with tempfile.TemporaryDirectory() as d,patch.object(p.cli,"verify",return_value=verified), \
+             patch.object(p.cli,"source_version",return_value=manifest["source_version"]),patch.object(p,"read_publication") as read:
+            calc=Path(d)/"calculation";calc.mkdir()
+            out=Path(d)/"archive";out.mkdir()
+            existing=entry("user",1)
+            p.gs.dump(out/"index.json",dict(schema=p.INDEX,entries=[existing]))
+            original=(out/"index.json").read_bytes()
+            for tags in ({"adopted_pilot_run_id":12},{"adopted_pilot_run_attempt":1},
+                         {**pair,"adopted_pilot_run_id":13},{**pair,"adopted_pilot_run_id":12.0},
+                         {**pair,"adopted_pilot_run_attempt":2},{**pair,"adopted_pilot_run_attempt":True},
+                         {**pair,"adopted_pilot_run_attempt":1.0}):
+                with self.subTest(tags=tags):
+                    p.gs.dump(calc/"manifest.json",{**manifest,**tags})
+                    with self.assertRaisesRegex(AssertionError,"Adopted pilot"):
+                        p.build_case(run,"user",calc,Path(d)/"stage")
+                    with self.assertRaisesRegex(AssertionError,"Adopted pilot"):
+                        p.publish_cases(run,[("user",calc)],out,"a/b")
+                    self.assertEqual((out/"index.json").read_bytes(),original)
+                    self.assertFalse((Path(d)/"stage").exists())
+            read.assert_not_called()
+            for tags in ({},pair):
+                p.gs.dump(calc/"manifest.json",{**manifest,**tags})
+                self.assertEqual(p.publish_cases(run,[("user",calc)],out,"a/b"),[existing])
+            self.assertEqual(read.call_count,2)
+
     def test_exact_manifest_and_safe_relative_paths(self):
         e=entry();self.assertEqual(p.entry_valid(e),e)
         for change in ({"case":"../escape"},{"path":"../result.json"},{"section_count":7},

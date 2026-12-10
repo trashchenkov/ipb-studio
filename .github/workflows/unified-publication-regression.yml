@@ -64,6 +64,7 @@ jobs:
           import ipb_cli as cli,publish_unified as u,report_pdf as pdf
           import prepare_smoke_replay as replay,workflow_artifacts as artifacts
           import publish_network as network,publish_shell_network_thermal as thermal
+          from source_provenance import SOURCE_PROVENANCE_VERSION,source_created_at,source_url
           work=Path(os.environ["RUNNER_TEMP"])/"ipb-routing"
           repo=os.environ["GITHUB_REPOSITORY"]
           r=cli.gs.read(work/"source-meta.json")
@@ -120,7 +121,14 @@ jobs:
                   assert ix["workflow_run_attempt"]==r["run_attempt"] and ix["source_commit_sha"]==r["head_sha"]
               else:raise AssertionError("Unexpected archive route: "+dest)
               assert ix["run_id"]==r["id"] and ix["run_attempt"]==r["run_attempt"]
+              origin=record["provenance"] if dest=="femm" else ix
+              url_key="run_url" if dest=="distributed" else "source_run_url"
+              assert origin["source_provenance_version"]==SOURCE_PROVENANCE_VERSION
+              assert origin[url_key]==source_url(r,repo=repo)
+              assert source_created_at(origin)==source_created_at(r)
               checked.append(dict(mode=name,kind=v["kind"],route=dest,path=ix["path"],
+                                  source_run_url=origin[url_key],created_at=origin["created_at"],
+                                  source_provenance_version=origin["source_provenance_version"],
                                   request_sha256=v["request_sha256"],result_sha256=v["result_sha256"]))
               print("VERIFIED ROUTE",name,v["kind"],dest,flush=True)
           assert len(checked)==8 and {row["mode"] for row in checked}==set(expected)

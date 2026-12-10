@@ -23,7 +23,7 @@ import publish_distributed_thermal as thermal
 import publish_network as network
 import unified_workflow as unified
 import workflow_artifacts as artifacts
-from source_provenance import SOURCE_PROVENANCE_VERSION, source_created_at, source_url
+from source_provenance import SOURCE_PROVENANCE_VERSION, exact_provenance, source_created_at, source_url
 from verify_publication_acceptance import (
     check_artifact_zips, check_capture, file_record, same_json, tree_files, tree_record,
 )
@@ -112,6 +112,8 @@ def select_publication(run, kind, root, case):
     assert entry["id"] == ident, "New calculation acceptance requires an attempt-qualified archive"
     assert entry["source_commit_sha"] == run["head_sha"], "Archive source commit mismatch"
     assert source_created_at(entry) == source_created_at(run), "Archive source creation timestamp mismatch"
+    if route == "network" and exact_provenance(entry):
+        assert entry["source_run_url"] == source_url(run), "Network source differs from workflow API"
     return dict(route=route, entry=entry, id=ident, index=index_relative,
                 source=prefix + "/" + entry["path"],
                 pdf=("thermal/" if route == "distributed" else "network/") + ident + ".pdf",
@@ -200,7 +202,7 @@ def bind_publication(run, repo, request, kind, bundle, root, layout, verified):
         binding = "equal JSON body; added source provenance checked separately"
     elif layout["route"] == "distributed":
         base = safe_path(root, layout["prefix"])
-        public = thermal.read_publication(base, entry)
+        public = thermal.read_publication(base, entry, repo=repo)
         assert same_json(public["result"], raw), "Public distributed result differs from replayed RAW"
         assert same_json(raw["requested_job"], request), "Public distributed request mismatch"
         expected = thermal.item(run, entry["case"], raw)

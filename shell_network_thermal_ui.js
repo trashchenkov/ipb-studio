@@ -1,21 +1,19 @@
 /* View the separately indexed and hashed electrothermal network archive. */
 (function(factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else api.mount(document);})(function(){
 'use strict';
+const Archive=globalThis.IPBStudyArchive||(typeof require==='function'?require('./study_archive_ui.js'):null);
 const BASE='./studies/shell-network-thermal/',KIND='femm_shell_network_thermal',RETURN_KIND='femm_return_network_thermal',HASH=/^[a-f0-9]{64}$/;
 const ok=(v,m)=>{if(!v)throw Error(m);},finite=v=>typeof v==='number'&&Number.isFinite(v),sum=x=>x.reduce((a,b)=>a+b,0),mag=z=>Math.hypot(z.re,z.im),fmt=(v,n=4)=>finite(v)?v.toLocaleString('ru-RU',{maximumFractionDigits:n}):'—',near=(a,b)=>finite(a)&&finite(b)&&Math.abs(a-b)<=1e-7*Math.max(1,Math.abs(a),Math.abs(b)),pad=i=>String(i).padStart(3,'0');
 function files(n,kind=KIND){return ['request.json','result.json','report.pdf',...Array.from({length:n},(_,i)=>['section.json','thermal-field.npz','temperature.png','metal-detail.png',...(kind===RETURN_KIND?['return-field.npz','return-temperature.png']:[])].map(f=>pad(i+1)+'/'+f)).flat()].sort();}
-function sourceAttempt(e){
- const values=['run_attempt','workflow_run_attempt'].filter(k=>Object.hasOwn(e,k)).map(k=>e[k]);
- ok(values.every(v=>Number.isSafeInteger(v)&&v>0)&&values.every(v=>v===values[0]),'Неверная попытка запуска');return values[0];
-}
-const attemptLabel=e=>sourceAttempt(e)===undefined?'':' · попытка '+sourceAttempt(e);
+const attemptLabel=e=>Archive.attempt(e)===null?'':' · попытка '+Archive.attempt(e);
 function validateIndex(ix){
  ok(ix?.schema==='ipb-shell-network-thermal-index-v1'&&Array.isArray(ix.entries),'Неверный индекс архива');
  const seen=new Set();
  for(const e of ix.entries){
-  const attempt=sourceAttempt(e),legacy='run-'+e.run_id+'/'+e.case,qualified='run-'+e.run_id+'/attempt-'+attempt+'/'+e.case;
-  ok(Number.isSafeInteger(e.run_id)&&e.run_id>0&&typeof e.case==='string'&&/^[a-z0-9-]{1,80}$/.test(e.case)&&(e.id===legacy||attempt!==undefined&&e.id===qualified)&&e.path===e.id+'/result.json'&&!seen.has(e.id),'Неверный идентификатор');
-  ok([KIND,RETURN_KIND].includes(e.kind)&&e.status==='validated'&&/^[a-f0-9]{40}$/.test(e.source_commit_sha)&&Number.isInteger(e.section_count)&&e.section_count>=1&&e.section_count<=6&&Number.isInteger(e.iterations)&&e.iterations>=2,'Неверная запись');
+  Archive.networkSource(e);
+  const attempt=Archive.attempt(e),legacy='run-'+e.run_id+'/'+e.case,qualified='run-'+e.run_id+'/attempt-'+attempt+'/'+e.case;
+  ok(Number.isSafeInteger(e.run_id)&&typeof e.case==='string'&&/^[a-z0-9-]{1,80}$/.test(e.case)&&(e.id===legacy||attempt!==null&&e.id===qualified)&&e.path===e.id+'/result.json'&&!seen.has(e.id),'Неверный идентификатор');
+  ok([KIND,RETURN_KIND].includes(e.kind)&&e.status==='validated'&&Number.isInteger(e.section_count)&&e.section_count>=1&&e.section_count<=6&&Number.isInteger(e.iterations)&&e.iterations>=2,'Неверная запись');
   ok(finite(e.length_m)&&e.length_m>0&&e.length_m<=10000&&finite(e.total_losses_W)&&finite(e.contact_losses_W)&&e.contact_losses_W>=0&&e.total_losses_W>=e.contact_losses_W&&finite(e.max_conductor_C)&&finite(e.max_shell_C),'Неверные показатели');
   if(e.kind===RETURN_KIND)ok(finite(e.max_return_C)&&e.max_return_C<=200&&e.max_return_C>-273.15&&finite(e.return_losses_W)&&e.return_losses_W>=0&&e.return_losses_W<=e.total_losses_W-e.contact_losses_W+1e-6,'Неверные параметры G');
   else ok(!Object.hasOwn(e,'max_return_C')&&!Object.hasOwn(e,'return_losses_W'),'Неожиданная шина G');
@@ -24,6 +22,7 @@ function validateIndex(ix){
  }return ix;
 }
 function validateResult(e,r,request){
+ Archive.networkSource(e);
  const j=r?.requested_job,L=j?.network?.lengths_m,R=j?.network?.links_microohm,h=r?.history,ret=e.kind===RETURN_KIND,G=j?.network?.return_links_microohm;
  const canonical=v=>Array.isArray(v)?v.map(canonical):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])])):v;
  ok(r?.schema===(ret?'ipb-return-network-thermal-result-v1':'ipb-shell-network-thermal-result-v1')&&r.converged===true&&j?.schema===(ret?'ipb-return-network-thermal-job-v1':'ipb-shell-network-thermal-job-v1')&&j.network.schema===(ret?'ipb-return-network-job-v1':'ipb-shell-network-job-v1'),'Неверный тип результата');
@@ -80,7 +79,7 @@ function mount(doc){
    const links=$('ntSectionLinks');links.replaceChildren();download(links,e,dir+'thermal-field.npz','Численное поле NPZ','application/octet-stream');download(links,e,dir+'section.json','Решение FEMM JSON','application/json');if(ret)download(links,e,dir+'return-field.npz','Численное поле G NPZ','application/octet-stream');$('ntFields').hidden=false;$('ntFieldStatus').textContent='Участок '+k+' — файлы проверены.';
   }catch(err){if(token===sectionGeneration)$('ntFieldStatus').textContent='Поле не принято: '+err.message;}
  }
- function render(e,r){current={e,r};const h=r.history.at(-1),c=h.checks,net=r.requested_job.network,links=$('ntLinks'),ret=e.kind===RETURN_KIND,losses=ret?c.station_losses_W:c.station_link_losses_W;links.replaceChildren();download(links,e,'report.pdf','Скачать PDF','application/pdf');download(links,e,'request.json','Исходное задание JSON','application/json');download(links,e,'result.json','Полный результат JSON','application/json');link(links,'./index.html?restore='+encodeURIComponent('network-thermal:'+e.id)+'#calculate','Восстановить задание');link(links,'https://github.com/trashchenkov/ipb-studio/actions/runs/'+e.run_id+(sourceAttempt(e)===undefined?'':'/attempts/'+sourceAttempt(e)),'Исходные артефакты'+attemptLabel(e));
+ function render(e,r){current={e,r};const h=r.history.at(-1),c=h.checks,net=r.requested_job.network,links=$('ntLinks'),ret=e.kind===RETURN_KIND,losses=ret?c.station_losses_W:c.station_link_losses_W;links.replaceChildren();download(links,e,'report.pdf','Скачать PDF','application/pdf');download(links,e,'request.json','Исходное задание JSON','application/json');download(links,e,'result.json','Полный результат JSON','application/json');link(links,'./index.html?restore='+encodeURIComponent('network-thermal:'+e.id)+'#calculate','Восстановить задание');link(links,Archive.sourceURL(e),'Исходные артефакты'+attemptLabel(e));
  table('ntSummary',['Параметр','Значение'],[['Длина, м',fmt(e.length_m)],['Итераций',e.iterations],['Макс. T проводника, °C',fmt(e.max_conductor_C)],['Макс. T оболочки, °C',fmt(e.max_shell_C)],...(ret?[['Макс. T G, °C',fmt(e.max_return_C,8)],['Потери G, Вт',e.return_losses_W.toPrecision(5)]]:[]),['Потери металла, кВт',fmt(c.metal_losses_W/1000)],['Потери контактов, кВт',fmt(c.link_losses_W/1000)],['Всего, кВт',fmt(c.total_losses_W/1000)]]);
  scheme(net);table('ntStations',['Узел','R A, мкОм','R B','R C',...(ret?['R G']:[]),'Потери, Вт'],net.links_microohm.map((v,i)=>['У'+i,...v.map(x=>fmt(x)),...(ret?[net.return_links_microohm[i]===null?'разомкнуто':fmt(net.return_links_microohm[i])]:[]),fmt(sum(losses[i]))]));
  table('ntSections',['Участок','м','I A, А RMS','I B','I C',...(ret?['I G']:[]),'Металл, Вт/м','Макс. T, °C'],h.sections.map(s=>[s.index,fmt(s.length_m),...(ret?s.direct.currents_rms_A:s.direct.shell_current_rms_A).map(z=>fmt(mag(z))),fmt(s.direct.losses_W_per_m.total),fmt(Math.max(...s.thermal.regions.map(v=>v.max_C),...(ret?[s.return_thermal.max_C]:[])))]));

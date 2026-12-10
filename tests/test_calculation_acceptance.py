@@ -188,6 +188,7 @@ class CalculationAcceptanceTests(unittest.TestCase):
             self.entry = {k: v for k, v in original_entry.items() if k != "duplicate_of"}
             self.entry.update(id=self.ident, path=self.ident + "/result.json", run_id=42, run_attempt=2,
                               workflow_run_attempt=2, case="user", source_commit_sha=self.run["head_sha"],
+                              source_provenance_version=2, repository=self.repo, source_run_url=acceptance.source_url(self.run),
                               created_at=self.run["created_at"], result_sha256=acceptance.cli.digest(self.raw_path))
             self.index_path = self.base / "index.json"
             acceptance.cli.gs.dump(self.index_path, dict(schema=acceptance.network.INDEX, entries=[self.entry]))
@@ -317,6 +318,17 @@ class CalculationAcceptanceTests(unittest.TestCase):
             self.save_index()
             with self.subTest(change=change), self.validators(), self.assertRaises((AssertionError, ValueError)):
                 self.verify()
+
+    def test_network_source_must_match_api_even_if_repository_and_url_agree(self):
+        self.inputs("femm_return_network")
+        self.entry.update(repository="someone/else", source_run_url=acceptance.source_url(42, 2, repo="someone/else"))
+        self.save_index()
+        with self.assertRaisesRegex(AssertionError, "Network source differs from workflow API"):
+            acceptance.select_publication(self.run, self.kind, self.archive, "user")
+        for key in ("source_provenance_version", "repository", "source_run_url"):
+            del self.entry[key]
+        self.save_index()
+        self.assertEqual(acceptance.select_publication(self.run, self.kind, self.archive, "user")["entry"], self.entry)
 
     def test_pdf_manifest_source_pdf_identity_and_generator_are_bound(self):
         self.inputs()

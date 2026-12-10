@@ -190,6 +190,7 @@ mdl.addEventListener('dblclick',()=>{mResetCamera();renderParametric();});
 renderParametric();
 </script>
 <script src="./thermal.js"></script><script src="./electrothermal.js"></script><script src="./network_editor.js"></script>
+<script src="./study_archive_ui.js"></script>
 <script>(()=>{
 'use strict';
 const $=id=>document.getElementById(id);
@@ -699,10 +700,15 @@ async function restoreFromArchive(){
   const isnet=match[1]==='network',iscoupled=match[1]==='network-thermal',id=match[2],root='./studies/'+(iscoupled?'shell-network-thermal':isnet?'networks':'distributed-thermal')+'/';
   status.textContent='Загрузка проверенного исходного задания из архива…';
   const i=await fetch(root+'index.json',{cache:'no-cache'});if(!i.ok)throw Error('Индекс недоступен');
-  const index=await i.json(),entry=index.entries?.find(e=>e.id===id);
-  if(index.schema!==(iscoupled?'ipb-shell-network-thermal-index-v1':isnet?'ipb-network-index-v1':'ipb-distributed-thermal-index-v1')||!entry||entry.path!==id+'/result.json')throw Error('Запись не найдена в индексе');
-  const attempts=['run_attempt','workflow_run_attempt'].filter(k=>Object.hasOwn(entry,k)).map(k=>entry[k]);
-  if(!attempts.every(a=>Number.isSafeInteger(a)&&a>0&&a===attempts[0])||!Number.isSafeInteger(entry.run_id)||entry.run_id<=0||typeof entry.case!=='string'||!/^[a-z0-9-]{1,80}$/.test(entry.case)||!(id==='run-'+entry.run_id+'/'+entry.case||attempts.length&&id==='run-'+entry.run_id+'/attempt-'+attempts[0]+'/'+entry.case))throw Error('Неверное происхождение записи архива');
+  const index=await i.json(),matches=index.entries?.filter(e=>e.id===id);
+  if(index.schema!==(iscoupled?'ipb-shell-network-thermal-index-v1':isnet?'ipb-network-index-v1':'ipb-distributed-thermal-index-v1')||matches?.length!==1||matches[0].path!==id+'/result.json')throw Error('Запись не найдена или неоднозначна в индексе');
+  const entry=matches[0];
+  try{
+   if(isnet&&!['shell','return'].includes(entry.kind))throw Error('Неверный тип сети');
+   if(isnet||iscoupled)IPBStudyArchive.networkSource(entry);else IPBStudyArchive.caseEntry(entry);
+   const attempt=IPBStudyArchive.attempt(entry);
+   if(!Number.isSafeInteger(entry.run_id)||typeof entry.case!=='string'||!/^[a-z0-9-]{1,80}$/.test(entry.case)||!(id==='run-'+entry.run_id+'/'+entry.case||attempt!==null&&id==='run-'+entry.run_id+'/attempt-'+attempt+'/'+entry.case))throw Error('Путь не соответствует исходной попытке');
+  }catch(err){throw Error('Неверное происхождение записи архива. '+err.message);}
   const r=await fetch(root+entry.path,{cache:'no-cache'});if(!r.ok)throw Error('Исходные данные недоступны');
   const bytes=await r.arrayBuffer();
   const thermalIntegrity=!isnet&&!iscoupled&&(entry.source_provenance_version===2||Object.hasOwn(entry,'files_sha256')||Object.hasOwn(entry,'source_sha256'));
@@ -725,6 +731,7 @@ async function restoreFromArchive(){
    request=obj.requested_job;
   }else{
    if(obj.provenance?.source_provenance_version===2&&!thermalIntegrity)throw Error('Неполный манифест целостности теплового архива');
+   IPBStudyArchive.matches(entry,obj.provenance);
    if(obj.schema!=='ipb-distributed-thermal-publication-v1'||obj.result?.schema!=='ipb-distributed-thermal-result-v1'||obj.result.converged!==true||!Object.keys(entry).filter(k=>!['files_sha256','source_sha256'].includes(k)).every(k=>same(canonical(entry[k]),canonical(obj.provenance?.[k])))||!(obj.provenance.final_field_replay_max_K>=0&&obj.provenance.final_field_replay_max_K<=1e-5))throw Error('Не подтверждено происхождение теплового поля');
    request=obj.result.requested_job;
   }

@@ -1,20 +1,18 @@
 /* Published network archive. All dynamic content is text or canvas/SVG. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else api.mount(document);})(globalThis,function(){
 'use strict';
+const Archive=globalThis.IPBStudyArchive||(typeof require==='function'?require('./study_archive_ui.js'):null);
 const ok=(x,m)=>{if(!x)throw Error(m);},finite=x=>typeof x==='number'&&Number.isFinite(x),near=(a,b)=>finite(a)&&finite(b)&&Math.abs(a-b)<=1e-7*Math.max(1,Math.abs(a),Math.abs(b)),mag=z=>Math.hypot(z.re,z.im),sum=x=>x.reduce((a,b)=>a+b,0),fmt=(x,n=4)=>finite(x)?x.toLocaleString('ru-RU',{maximumFractionDigits:n}):'—';
 const BASE='./studies/networks/',PHASES=['A','B','C','G'];
-function sourceAttempt(e){
- const values=['run_attempt','workflow_run_attempt'].filter(k=>Object.hasOwn(e,k)).map(k=>e[k]);
- ok(values.every(v=>Number.isSafeInteger(v)&&v>0)&&values.every(v=>v===values[0]),'Неверная попытка запуска');return values[0];
-}
-const attemptLabel=e=>sourceAttempt(e)===undefined?'':' · попытка '+sourceAttempt(e);
-const sourceUrl=e=>'https://github.com/trashchenkov/ipb-studio/actions/runs/'+e.run_id+(sourceAttempt(e)===undefined?'':'/attempts/'+sourceAttempt(e));
+const sourceAttempt=Archive.attempt,sourceUrl=Archive.sourceURL;
+const attemptLabel=e=>sourceAttempt(e)===null?'':' · попытка '+sourceAttempt(e);
 function validateIndex(ix){
  ok(ix?.schema==='ipb-network-index-v1'&&Array.isArray(ix.entries),'Некорректный индекс');
  const seen=new Set();for(const e of ix.entries){
+  Archive.networkSource(e);
   const attempt=sourceAttempt(e),legacy='run-'+e.run_id+'/'+e.case,qualified='run-'+e.run_id+'/attempt-'+attempt+'/'+e.case;
-  ok(Number.isSafeInteger(e.run_id)&&e.run_id>0&&/^[a-z0-9-]{1,80}$/.test(e.case)&&(e.id===legacy||attempt!==undefined&&e.id===qualified)&&e.path===e.id+'/result.json'&&!seen.has(e.id),'Неверный путь');
-  ok(e.status==='validated'&&['shell','return'].includes(e.kind)&&/^[a-f0-9]{64}$/.test(e.result_sha256)&&/^[a-f0-9]{40}$/.test(e.source_commit_sha)&&Number.isInteger(e.section_count)&&e.section_count>=1&&e.section_count<=6&&finite(e.length_m)&&e.length_m>0&&finite(e.total_losses_W)&&e.total_losses_W>=0,'Неверная запись');
+  ok(Number.isSafeInteger(e.run_id)&&typeof e.case==='string'&&/^[a-z0-9-]{1,80}$/.test(e.case)&&(e.id===legacy||attempt!==null&&e.id===qualified)&&e.path===e.id+'/result.json'&&!seen.has(e.id),'Неверный путь');
+  ok(e.status==='validated'&&['shell','return'].includes(e.kind)&&/^[a-f0-9]{64}$/.test(e.result_sha256)&&Number.isInteger(e.section_count)&&e.section_count>=1&&e.section_count<=6&&finite(e.length_m)&&e.length_m>0&&finite(e.total_losses_W)&&e.total_losses_W>=0,'Неверная запись');
   seen.add(e.id);
  }
  const byId=new Map(ix.entries.map(e=>[e.id,e]));

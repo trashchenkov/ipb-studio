@@ -15,6 +15,8 @@ SOURCE_PROVENANCE_VERSION = 2
 _REPOSITORY = r"[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*"
 _SOURCE_URL = re.compile(r"https://github\.com/(?P<repo>" + _REPOSITORY +
                          r")/actions/runs/(?P<run>[1-9][0-9]*)(?:/attempts/(?P<attempt>[1-9][0-9]*))?")
+_SOURCE_TIME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}"
+                          r"(?:\.[0-9]+)?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])")
 
 
 def _positive(value, label):
@@ -70,12 +72,14 @@ def parse_source_url(url):
 def source_created_at(run):
     """Validate and preserve the source API timestamp; never use the wall clock."""
     value = run.get("created_at")
+    # Match the browser's zoned timestamp grammar before validating the actual
+    # calendar date. fromisoformat alone accepts e.g. week dates and +00:60.
+    if not isinstance(value, str) or not _SOURCE_TIME.fullmatch(value):
+        raise ValueError("Missing or invalid source creation timestamp")
     try:
-        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    except (AttributeError, TypeError, ValueError) as exc:
+        datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError as exc:
         raise ValueError("Missing or invalid source creation timestamp") from exc
-    if parsed.tzinfo is None or "T" not in value:
-        raise ValueError("Source creation timestamp must include its time zone")
     return value
 
 

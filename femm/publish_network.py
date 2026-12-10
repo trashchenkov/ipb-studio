@@ -16,6 +16,7 @@ import shell_connection_study as sc
 import shell_intermediate_study as si
 import segmented_return_study as sr
 from publish_distributed_thermal import compare
+from source_provenance import SOURCE_PROVENANCE_VERSION, exact_provenance, source_created_at, source_url
 
 INDEX="ipb-network-index-v1"
 WORKFLOWS={
@@ -41,6 +42,19 @@ def expected_cases(run,source):
 
 def entry_valid(e):
     ident=aa.validate_entry_identity(e)
+    if exact_provenance(e):
+        attempt=aa.source_attempt(e,required=True)
+        assert ident==aa.identity(e["run_id"],attempt,e["case"]), "Network attempt path mismatch"
+        assert "run_attempt" in e and "workflow_run_attempt" in e, "Missing network attempt"
+        assert isinstance(e.get("repository"),str), "Missing network source repository"
+        source_created_at(e)
+        expected=source_url(e)
+        assert e.get("source_run_url")==expected and e.get("run_url",expected)==expected, "Network source attempt URL mismatch"
+    else:
+        # The legacy index has no stored repository or source URL. Do not
+        # silently downgrade a partially stripped attempt-specific record.
+        assert not {"repository","source_run_url","run_url"}.intersection(e), "Missing network provenance version"
+        if "created_at" in e:source_created_at(e)
     assert e["kind"] in ("shell","return") and e["status"]=="validated"
     assert re.fullmatch(r"[a-f0-9]{40}",e["source_commit_sha"]) and re.fullmatch(r"[a-f0-9]{64}",e["result_sha256"])
     assert type(e["section_count"]) is int and 1<=e["section_count"]<=6
@@ -163,6 +177,8 @@ def publish_cases(run,cases,out,kind):
     """Call only after validation of the workflow and the case input manifest."""
     assert kind in ("shell","return")
     attempt=aa.source_attempt(run,required=True);rid=run["id"]
+    repo=run["head_repository"]["full_name"]
+    url=source_url(run,repo=repo);created=source_created_at(run)
     cases=list(cases);assert cases and len({name for name,_,_ in cases})==len(cases)
     out=out.resolve()
     out.mkdir(parents=True,exist_ok=True);ix=out/"index.json"
@@ -170,15 +186,19 @@ def publish_cases(run,cases,out,kind):
     # Compare the actual committed bytes before classifying an existing record
     # as equivalent. An index hash alone is not evidence of unchanged content.
     for e in entries.values():
+        if exact_provenance(e):
+            assert e["repository"]==repo, "Different network source repository"
+            if e["run_id"]==rid:
+                assert (e["source_commit_sha"],e["created_at"])==(run["head_sha"],created), "Network source metadata changed"
         assert digest(out/e["path"])==e["result_sha256"], "Archived network content changed"
     with tempfile.TemporaryDirectory(prefix=".ipb-network-archive-",dir=out.parent) as tmp:
         stage=Path(tmp);pending=[];added=[]
         for name,req,raw in cases:
-            assert re.fullmatch(r"[a-z0-9-]{1,80}",name)
+            assert aa.CASE.fullmatch(name)
             r=(rn.verify(raw) if kind=="return" else sn.verify(raw))
             assert req==r["requested_job"]==gs.read(raw/"requested-job.json")
             previous=aa.existing_attempt(entries.values(),rid,attempt,name)
-            ident=previous["id"] if previous else aa.identity(rid,attempt,name)
+            ident=aa.identity(rid,attempt,name)
             target=stage/ident;target.mkdir(parents=True,exist_ok=False)
             shutil.copyfile(raw/"result.json",target/"result.json")
             for k,s in enumerate(r["sections"],1):
@@ -188,7 +208,8 @@ def publish_cases(run,cases,out,kind):
             shutil.copyfile(raw/"REPORT.md",target/"REPORT.md")
             e=dict(id=ident,path=ident+"/result.json",run_id=rid,run_attempt=attempt,
                    workflow_run_attempt=attempt,case=name,kind=kind,status="validated",
-                   source_commit_sha=run["head_sha"],created_at=run["created_at"],
+                   source_commit_sha=run["head_sha"],created_at=created,repository=repo,
+                   source_run_url=url,source_provenance_version=SOURCE_PROVENANCE_VERSION,
                    result_sha256=digest(target/"result.json"),section_count=len(req["lengths_m"]),
                    length_m=sum(req["lengths_m"]),total_losses_W=r["checks"]["total_losses_W"])
             read_publication(stage,e)
@@ -197,7 +218,7 @@ def publish_cases(run,cases,out,kind):
                     assert previous[key]==e[key],"Archived source attempt has different evidence"
                 read_publication(out,previous)
                 for p in target.iterdir():
-                    archived=out/ident/p.name
+                    archived=out/previous["id"]/p.name
                     assert archived.is_file() and not archived.is_symlink() and digest(archived)==digest(p),"Archived source attempt has different evidence"
                 pending.append(previous)
             else:
@@ -209,8 +230,9 @@ def publish_cases(run,cases,out,kind):
             for e in added:
                 target=out/e["id"];target.parent.mkdir(parents=True,exist_ok=True)
                 (stage/e["id"]).replace(target);moved.append(target)
-            gs.dump(stage/"index.json",dict(schema=INDEX,entries=marked))
-            (stage/"index.json").replace(ix)
+            if added:
+                gs.dump(stage/"index.json",dict(schema=INDEX,entries=marked))
+                (stage/"index.json").replace(ix)
         except Exception:
             for target in moved:shutil.rmtree(target)
             raise

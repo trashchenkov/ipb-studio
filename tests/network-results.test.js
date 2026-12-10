@@ -40,7 +40,7 @@ test('Only byte-identical results are grouped and contradictory aliases are reje
 });
 
 test('attempt-qualified results preserve each source while grouping exact repeated content',()=>{
- const legacy=source().entries.find(e=>e.kind==='shell'),first={...legacy,run_id:42,run_attempt:1,workflow_run_attempt:1,id:'run-42/attempt-1/user',case:'user',path:'run-42/attempt-1/user/result.json'};
+ const legacy=source().entries.find(e=>e.kind==='shell'&&!e.source_provenance_version),first={...legacy,run_id:42,run_attempt:1,workflow_run_attempt:1,id:'run-42/attempt-1/user',case:'user',path:'run-42/attempt-1/user/result.json'};
  delete first.duplicate_of;
  const second={...first,run_attempt:2,workflow_run_attempt:2,id:'run-42/attempt-2/user',path:'run-42/attempt-2/user/result.json',duplicate_of:first.id};
  const ix={schema:'ipb-network-index-v1',entries:[second,first]},grouped=ui.groupIndex(ix);
@@ -49,4 +49,22 @@ test('attempt-qualified results preserve each source while grouping exact repeat
  assert.deepEqual(grouped.sources.get(first.id).map(e=>e.run_attempt),[1,2]);
  for(const change of [{run_attempt:1},{workflow_run_attempt:3},{run_attempt:undefined,workflow_run_attempt:undefined},{path:'run-42/attempt-1/user/result.json'}])
   assert.throws(()=>ui.validateIndex({...ix,entries:[{...second,...change}]}));
+});
+
+test('a duplicate network cannot hide a broken v2 source behind a valid original',()=>{
+ const ix=source(),e=ix.entries.find(x=>x.duplicate_of&&x.id.includes('/attempt-'));
+ const repository='trashchenkov/ipb-studio',url=`https://github.com/${repository}/actions/runs/${e.run_id}/attempts/${e.run_attempt}`;
+ Object.assign(e,{repository,source_provenance_version:2,source_run_url:url});
+ assert.equal(ui.groupIndex(ix).canonicalIds.get(e.id),e.duplicate_of);
+ for(const change of [{source_provenance_version:'2'},{source_provenance_version:3},{created_at:'2026-02-29T00:00:00Z'},
+  {source_run_url:url.split('/attempts/')[0]},{source_run_url:url+'0'},{repository:'another/repo'},{run_url:url+'?x=1'}]){
+  const bad=structuredClone(ix);
+  Object.assign(bad.entries.find(x=>x.id===e.id),change);
+  assert.throws(()=>ui.groupIndex(bad));
+ }
+ for(const key of ['created_at','source_run_url','source_provenance_version']){
+  const bad=structuredClone(ix);
+  delete bad.entries.find(x=>x.id===e.id)[key];
+  assert.throws(()=>ui.groupIndex(bad));
+ }
 });

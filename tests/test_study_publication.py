@@ -99,6 +99,24 @@ class StudyPublicationTests(unittest.TestCase):
                 listing.assert_not_called()
                 download.assert_not_called()
 
+    def test_matrix_cases_accept_archive_names_through_eighty_characters(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            folder = Path(temporary)
+            names = ["0", "a" * 80, "four-angles-2"]
+            for name in names:
+                (folder / (name + ".json")).write_text("{}")
+            self.assertEqual(studies.matrix_cases(folder), names)
+
+    def test_invalid_matrix_name_stops_selection_after_inputs(self):
+        run = run_meta("distributed-thermal")
+        for name in ("Upper", "under_score", "x" * 81, "nested.name"):
+            with self.subTest(name=name), patch.object(wa.subprocess, "run", side_effect=self.download):
+                self.downloads.clear()
+                inputs = self.artifact(run, "distributed-inputs", 100, {"valid.json": "{}", name + ".json": "{}"})
+                with self.assertRaisesRegex(AssertionError, "Invalid source case"):
+                    studies.requirements("owner/repo", ["distributed-thermal"])(run, [inputs])
+                self.assertEqual(self.downloads, [100])
+
     def test_latest_distributed_source_requires_every_request_raw_and_final(self):
         newer = {**run_meta("distributed-thermal", 124), "created_at": "2026-12-09T00:01:00Z"}
         older = run_meta("distributed-thermal")

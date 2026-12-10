@@ -16,6 +16,7 @@ import subprocess
 import sys
 import tempfile
 
+import archive_attempts as aa
 import workflow_artifacts as wa
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -142,11 +143,12 @@ def source_key(run, keys):
 def matrix_cases(folder):
     # Existing prepare jobs upload one request JSON per case; the matrix itself
     # is a job output, not an artifact. Use those digest-checked requests as the
-    # source of truth, including arbitrary user case names.
+    # source of truth. Enforce the same names as the final archive paths.
     cases = sorted(path.stem for path in folder.glob("*.json"))
-    assert isinstance(cases, list) and cases and all(isinstance(case, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,99}", case) for case in cases)
+    assert cases, "Missing source cases"
     assert len(cases) == len(set(cases)), "Duplicate source case"
     for case in cases:
+        assert aa.CASE.fullmatch(case), f"Invalid source case: {case!r}"
         assert (folder / (case + ".json")).is_file(), f"Missing request for {case}"
     return cases
 

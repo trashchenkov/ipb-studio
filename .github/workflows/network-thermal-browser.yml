@@ -11,6 +11,9 @@ on:
     paths:
       - 'femm/source_provenance.py'
       - 'femm/archive_attempts.py'
+      - 'femm/publish_shell_network_thermal.py'
+      - 'study_archive_ui.js'
+      - 'index.html'
       - 'shell-network-thermal.html'
       - 'shell_network_thermal_ui.js'
       - 'tests/browser-network-thermal.cjs'

@@ -46,7 +46,11 @@ class SourceProvenanceTests(unittest.TestCase):
         self.assertEqual(source_created_at(self.run),self.run["created_at"])
         offset="2026-12-09T04:02:03+03:00"
         self.assertEqual(source_created_at(dict(created_at=offset)),offset)
-        for value in (None,True,"","2026-12-09","2026-12-09T01:02:03","not a date"):
+        for value in ("2024-02-29T01:02:03.123Z","2026-12-09T01:02:03.000010-05:30"):
+            self.assertEqual(source_created_at(dict(created_at=value)),value)
+        for value in (None,True,"","2026-12-09","2026-12-09T01:02:03","not a date",
+                      "2026-02-29T00:00:00Z","2026-12-09T01:02:03+00:60","20261209T010203Z",
+                      "2026-12-09T01:02:03Z\n","2026-12-09T24:00:00Z"):
             with self.subTest(value=value),self.assertRaises(ValueError):source_created_at(dict(created_at=value))
         self.assertFalse(exact_provenance({}))
         self.assertTrue(exact_provenance(dict(source_provenance_version=2)))
