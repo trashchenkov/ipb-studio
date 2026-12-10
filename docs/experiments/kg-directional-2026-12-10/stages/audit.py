@@ -42,6 +42,7 @@ def audit(metadata, archives, work):
                                          attempt=run["run_attempt"], sha=run["head_sha"],
                                          id=items[0]["id"], digest=items[0]["digest"])
     assert receipt["advanced"] is True and receipt["previous"]["end"] == end - study.STAGE
+    details = {}
     if end > study.STAGE:
         previous, proof = receipt["previous"], study.gs.read(report / "input.json")
         assert proof["zip_sha256_verified"] is True
@@ -53,6 +54,12 @@ def audit(metadata, archives, work):
         assert proof["consuming_run_url"] == run["url"]
         for key in ("id", "digest"):
             assert proof["artifact"][key] == previous[key]
+        parent = case / "history" / f"checkpoint-{previous['end']}.json"
+        paths = [p for p in study.gs.read(parent)["manifest"] if p.split("/")[0][0].isdigit()
+                 and p.split("/")[0] != "0"]
+        details = dict(pressure_anchor=result["stages"][-1]["pressure_anchor"],
+                       previous_checkpoint_sha256=study.temporal.file_hash(parent),
+                       unchanged_saved_files=len(paths))
     fields, co, cells = restart.verify(case), logged.summarize(case), local.summarize(case)
     assert fields["steps"] == co["full_history"]["samples"]
     assert fields["saved_times"] == len(cells["snapshots"]) == end // 10
@@ -63,7 +70,7 @@ def audit(metadata, archives, work):
                 result_sha256=sha(report / "result.json"), field_sha256=sha(report / "field.npz"),
                 receipt=receipt, snapshots=result["snapshots"], checks=result["checks"],
                 complete=result["complete"], native=result["native_wall_gradient"], restart=fields,
-                logged_Courant=co, reconstructed_Courant=cells)
+                logged_Courant=co, reconstructed_Courant=cells, **details)
 
 
 if __name__ == "__main__":

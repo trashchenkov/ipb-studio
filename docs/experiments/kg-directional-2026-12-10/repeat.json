@@ -1,0 +1,135 @@
+{
+  "repository": "trashchenkov/ipb-studio",
+  "run": {
+    "id": 48582134207,
+    "run_attempt": 1,
+    "head_sha": "0d8bf9ef56a1956b3eb2333848a68e941b91734b",
+    "event": "push",
+    "name": "Check both KG directional meshes in OpenFOAM",
+    "path": ".github/workflows/kg-directional-check.yml",
+    "head_branch": "main",
+    "created_at": "2026-12-10T15:34:57Z",
+    "run_started_at": "2026-12-10T15:34:57Z",
+    "url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48582134207/attempts/1"
+  },
+  "artifacts": [
+    {
+      "id": 16420784598,
+      "name": "kg-directional-smoke-1",
+      "digest": "sha256:2e6cc2a9c2a0f12bed6e13e199f7881320e1b45d07e15cc2674528b3afc59886",
+      "size_in_bytes": 11518766,
+      "created_at": "2026-12-10T15:36:10Z",
+      "expires_at": "2026-12-24T15:36:08Z"
+    }
+  ],
+  "schema": "ipb-kg-short-run-repetition-v1",
+  "original_attempt": "https://github.com/trashchenkov/ipb-studio/actions/runs/48571819666/attempts/1",
+  "original_artifact": {
+    "id": 16418845095,
+    "name": "kg-directional-smoke-1",
+    "digest": "sha256:1bca51cfb87090fc436b9f43fa76e9bb522ae67063c6c29e09c6688b2a7b0146",
+    "created_at": "2026-12-10T14:47:20Z",
+    "size_in_bytes": 11512675,
+    "expires_at": "2026-12-24T14:47:17Z"
+  },
+  "both_zip_digests_verified": true,
+  "field_manifest_format": "SHA-256 of compact JSON sorted by relative path, values SHA-256 of files in positive-time directories",
+  "grids": {
+    "radial": {
+      "verified_positive_time_files": 50,
+      "common_manifest_sha256": "e0a9c365ef292fa160632871db5bedc013448d2e40084fdb3449dd4fd5f8883f",
+      "same_logged_steps": true,
+      "mesh_max_abs_difference": {
+        "face_normals": 2.220446049250313e-16,
+        "face_areas": 6.776263578034403e-21,
+        "face_owner_normal_distance": 2.168404344971009e-19
+      },
+      "states": [
+        {
+          "time_freefall": 0.15,
+          "hot_W_per_m": {
+            "original": 102.32769929404024,
+            "repeat": 102.32769929404024,
+            "abs_ulp": 0.0
+          },
+          "cold_W_per_m": {
+            "original": 245.7055409863623,
+            "repeat": 245.70554098636237,
+            "abs_ulp": 2.0
+          },
+          "keq_mean": {
+            "original": 13.265897239860676,
+            "repeat": 13.265897239860678,
+            "abs_ulp": 1.0
+          }
+        },
+        {
+          "time_freefall": 0.3,
+          "hot_W_per_m": {
+            "original": 72.58500111467316,
+            "repeat": 72.58500111467316,
+            "abs_ulp": 0.0
+          },
+          "cold_W_per_m": {
+            "original": 170.04082743870958,
+            "repeat": 170.04082743870953,
+            "abs_ulp": 2.0
+          },
+          "keq_mean": {
+            "original": 9.248108906873483,
+            "repeat": 9.248108906873481,
+            "abs_ulp": 1.0
+          }
+        }
+      ]
+    },
+    "angular": {
+      "verified_positive_time_files": 50,
+      "common_manifest_sha256": "5daf6f20a38591d190bcb11b5a68e59672785b0c6b8636383a661e999cbb1fe6",
+      "same_logged_steps": true,
+      "mesh_max_abs_difference": {
+        "face_normals": 2.220446049250313e-16,
+        "face_areas": 1.3552527156068805e-20,
+        "face_owner_normal_distance": 3.2526065174565133e-19
+      },
+      "states": [
+        {
+          "time_freefall": 0.15,
+          "hot_W_per_m": {
+            "original": 103.59257502997475,
+            "repeat": 103.59257502997475,
+            "abs_ulp": 0.0
+          },
+          "cold_W_per_m": {
+            "original": 251.12546649998126,
+            "repeat": 251.12546649998126,
+            "abs_ulp": 0.0
+          },
+          "keq_mean": {
+            "original": 13.520700161483969,
+            "repeat": 13.520700161483969,
+            "abs_ulp": 0.0
+          }
+        },
+        {
+          "time_freefall": 0.3,
+          "hot_W_per_m": {
+            "original": 73.22231527938011,
+            "repeat": 73.2223152793801,
+            "abs_ulp": 1.0
+          },
+          "cold_W_per_m": {
+            "original": 171.18275690510788,
+            "repeat": 171.18275690510788,
+            "abs_ulp": 0.0
+          },
+          "keq_mean": {
+            "original": 9.315927897829354,
+            "repeat": 9.315927897829352,
+            "abs_ulp": 1.0
+          }
+        }
+      ]
+    }
+  }
+}

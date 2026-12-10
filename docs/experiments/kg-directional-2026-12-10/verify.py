@@ -3,6 +3,7 @@ import argparse
 from hashlib import sha256
 import io
 import json
+import math
 from pathlib import Path
 import sys
 import tempfile
@@ -25,6 +26,44 @@ def check(ok, label):
 
 def fixture(name):
     return (HERE / name).read_bytes().replace(b"\r\n", b"\n")
+
+
+def check_repeat(first, repeat_path):
+    evidence = json.loads(fixture("repeat.json"))
+    reference = json.loads(fixture("smoke.json"))["grids"]
+    check(evidence["original_artifact"]["digest"] == "sha256:" + ZIP_SHA, "Wrong original archive")
+    for level in LEVELS:
+        stages = reference[level]["stages"]
+        pairs = evidence["grids"][level]["states"]
+        check(len(stages) == len(pairs) == 2, "Wrong state count")
+        for stage, pair in zip(stages, pairs):
+            check(stage["end_freefall"] == pair["time_freefall"], "Different time")
+            for key in ("hot_W_per_m", "cold_W_per_m", "keq_mean"):
+                row = pair[key]
+                x = stage["snapshot"][key]
+                check(row["original"] == x and abs(row["repeat"] - x) / math.ulp(x) == row["abs_ulp"],
+                      "Incorrect ULP difference")
+    if repeat_path is None:
+        return
+    check(first is not None, "Supply both --zip and --repeat-zip")
+    data = repeat_path.read_bytes()
+    check(sha256(data).hexdigest() == "2e6cc2a9c2a0f12bed6e13e199f7881320e1b45d07e15cc2674528b3afc59886",
+          "Wrong repeat archive")
+    with ZipFile(io.BytesIO(data)) as second:
+        repeat = json.loads(second.read("smoke.json"))["grids"]
+        for level in LEVELS:
+            info = evidence["grids"][level]
+            for archive in (first, second):
+                prefix = level + "/"
+                files = {name[len(prefix):]: sha256(archive.read(name)).hexdigest()
+                         for name in archive.namelist() if name.startswith(prefix + "0.") and not name.endswith("/")}
+                raw = json.dumps(files, sort_keys=True, separators=(",", ":")).encode()
+                check(len(files) == info["verified_positive_time_files"] == 50 and
+                      sha256(raw).hexdigest() == info["common_manifest_sha256"], "Changed solver files")
+            for stage, pair in zip(repeat[level]["stages"], info["states"]):
+                for key in ("hot_W_per_m", "cold_W_per_m", "keq_mean"):
+                    check(stage["snapshot"][key] == pair[key]["repeat"], "Changed repeat snapshot")
+    print("All 100 saved time files agree across both runs.")
 
 
 def verify(work, archive):
@@ -83,6 +122,7 @@ def verify(work, archive):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--zip", type=Path, help="Original GitHub artifact 16418845095")
+    parser.add_argument("--repeat-zip", type=Path, help="Compare with GitHub artifact 16420784598")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         if args.zip:
@@ -90,7 +130,9 @@ if __name__ == "__main__":
             check(sha256(data).hexdigest() == ZIP_SHA, "Wrong ZIP digest")
             with ZipFile(io.BytesIO(data)) as archive:
                 verify(Path(tmp), archive)
+                check_repeat(archive, args.repeat_zip)
             print("Original ZIP and all four log extracts verified.")
         else:
             verify(Path(tmp), None)
+            check_repeat(None, args.repeat_zip)
             print("Committed extracts verified without the original ZIP.")
