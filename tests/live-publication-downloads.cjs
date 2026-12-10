@@ -28,6 +28,20 @@ async function getManifest(context, thermal = false) {
   return {index, bytes};
 }
 
+async function deployedReports(context, expected) {
+  if (!expected) return getManifest(context);
+  assert.match(expected, /^[0-9a-f]{40}$/);
+  // A Pages deployment may finish while an edge still serves the prior index.
+  // Wait only before the first capture. Never retry or mix captures across deployments.
+  let manifest = await getManifest(context);
+  for (let retries = 0; manifest.index.generator_sha !== expected && retries < 12; retries++) {
+    await new Promise(resolve => setTimeout(resolve, 5000));
+    manifest = await getManifest(context);
+  }
+  assert.equal(manifest.index.generator_sha, expected, 'Unexpected Pages deployment');
+  return manifest;
+}
+
 async function saveClick(page, selector, relative, dest, expectedHash) {
   const link = page.locator(selector);
   const url = new URL(relative, site).href;
@@ -154,9 +168,8 @@ async function capture(browser, manifest, mode) {
   const browser = await chromium.launch({headless:true});
   try {
     const context = await browser.newContext();
-    const [{index,bytes}, thermal] = await Promise.all([getManifest(context), getManifest(context,true)]);
-    const expected = process.env.EXPECTED_GENERATOR_SHA;
-    if (expected) assert.equal(index.generator_sha,expected,'Unexpected Pages deployment');
+    const {index,bytes} = await deployedReports(context,process.env.EXPECTED_GENERATOR_SHA);
+    const thermal = await getManifest(context,true);
     const records = [];
     for (const mode of modes) records.push(await capture(browser,index,mode));
     const thermalRecords = [
