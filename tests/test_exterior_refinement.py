@@ -8,6 +8,16 @@ import exterior_refinement as er
 
 
 class RefinementTests(unittest.TestCase):
+    def test_workflow_solver_timeout_is_within_entrypoint_limit(self):
+        import re
+        root=Path(__file__).resolve().parents[1]
+        workflow=(root/".github/workflows/exterior-refinement.yml").read_text(encoding="utf-8")
+        runner=(root/"femm/run.js").read_text(encoding="utf-8")
+        configured,=re.findall(r"--solver-timeout-minutes (\d+)",workflow)
+        maximum,=re.findall(r"solverTimeout>(\d+)\*60000",runner)
+        self.assertGreaterEqual(int(configured),1)
+        self.assertLessEqual(int(configured),int(maximum))
+
     def test_controlled_changes(self):
         base=er.gs.make_job("four_angles","row","bonded",2)
         base["solver"]["force_density_export"]=True

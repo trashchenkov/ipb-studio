@@ -60,7 +60,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          node femm/run.js --job raw/job.json --outdir raw --femm-exe "$env:FEMM_EXE" --solver-timeout-minutes 45
+          node femm/run.js --job raw/job.json --outdir raw --femm-exe "$env:FEMM_EXE" --solver-timeout-minutes 40
           if ($LASTEXITCODE -ne 0) { throw "FEMM failed" }
           python femm/process.py --dir raw --check-only
           if ($LASTEXITCODE -ne 0) { throw "RAW verification failed" }
