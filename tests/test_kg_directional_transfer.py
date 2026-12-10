@@ -66,9 +66,12 @@ class DirectionalTransferTests(unittest.TestCase):
             self.assertEqual(json.loads(raw), dict(level=level, end=end, id=identifier,
                              digest="sha256:" + str(identifier)*64, run=64, attempt=2, sha="a"*40))
 
-    def test_cold_start_needs_no_api_and_creates_no_files(self):
-        records = transfer.plan(dict(LIMIT="30"))
-        self.assertEqual(records, transfer.plan(dict(LIMIT="510", SOURCE_RUN="", SOURCE_ATTEMPT="")))
+    def test_cold_start_checks_own_identity_and_creates_no_case(self):
+        env = dict(self.env, LIMIT="30", SOURCE_RUN="", SOURCE_ATTEMPT="")
+        records = transfer.plan(env)
+        self.assertEqual(records, transfer.plan(dict(env, LIMIT="510")))
+        self.assertEqual(self.api_mock.call_count, 4)
+        self.api_mock.reset_mock()
         for level in ("radial", "angular"):
             self.assertEqual(records[level], dict(level=level, end=0, id=None, digest=None,
                                                  run=None, attempt=None, sha=None))
@@ -78,6 +81,14 @@ class DirectionalTransferTests(unittest.TestCase):
         self.assertFalse(self.root.exists() or self.proof.exists())
         with self.assertRaises(AssertionError):
             transfer.fetch(dict(records["angular"], id=1), "angular", self.root, self.proof, {})
+
+    def test_cold_start_rejects_dynamic_run_name_before_integration(self):
+        workflow = Path(__file__).resolve().parents[1] / transfer.source.WORKFLOW_PATH
+        self.assertNotIn("\nrun-name:", workflow.read_text())
+        self.assertEqual(workflow.read_text().splitlines()[0], "name: " + transfer.source.WORKFLOW)
+        with patch.dict(self.own, name="KG radial and angular, up to t*=180"), self.assertRaises(AssertionError):
+            self.cli(dict(self.env, SOURCE_RUN="", SOURCE_ATTEMPT=""), "plan")
+        self.assertFalse(self.output.exists())
 
     def test_invalid_limit_or_unpaired_identifiers_never_query_api(self):
         for changes in (dict(LIMIT="0"), dict(LIMIT="60.0"), dict(LIMIT="31"), dict(LIMIT="540"),

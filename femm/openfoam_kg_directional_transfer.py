@@ -46,17 +46,18 @@ def plan(env):
     assert limit in ENDPOINTS, "Limit must be a multiple of 30 in 30..510"
     request, attempt = env.get("SOURCE_RUN", ""), env.get("SOURCE_ATTEMPT", "")
     assert bool(request) == bool(attempt), "Supply both source run and attempt"
-    if not request:
-        return {level: dict(level=level, end=0, id=None, digest=None, run=None, attempt=None, sha=None)
-                for level in LEVELS}
-
-    run_id, attempt = number(request), number(attempt)
+    run_id, attempt = (number(request), number(attempt)) if request else (None, None)
     assert env["GITHUB_REPOSITORY"] == source.REPOSITORY and env["GITHUB_REF"] == "refs/heads/main"
     repo_id = number(env["GITHUB_REPOSITORY_ID"])
     own_id, own_attempt = number(env["GITHUB_RUN_ID"]), number(env["GITHUB_RUN_ATTEMPT"])
     assert run_id != own_id, "Cannot use another attempt of this run"
     own = source.verify_run(artifacts.fetch_run(source.REPOSITORY, own_id, own_attempt),
                             own_id, own_attempt, repo_id, env["GITHUB_SHA"], completed=False)
+    if not request:
+        # Detect an incompatible run title or attempt before spending time on the first solve.
+        source.check_current(own, completed=False)
+        return {level: dict(level=level, end=0, id=None, digest=None, run=None, attempt=None, sha=None)
+                for level in LEVELS}
     run = source.verify_run(artifacts.fetch_run(source.REPOSITORY, run_id, attempt),
                             run_id, attempt, repo_id, None, completed=True)
     assert run["workflow_id"] == own["workflow_id"], "Different workflow"

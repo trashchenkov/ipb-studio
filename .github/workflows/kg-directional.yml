@@ -1,5 +1,5 @@
 name: IPB KG directional refinement
-run-name: KG radial and angular, up to t*=${{ inputs.stop_at }}
+# The run API must return the same name as the workflow for all stage transfers.
 on:
   workflow_dispatch:
     inputs:
@@ -46,7 +46,9 @@ jobs:
           SOURCE_RUN: ${{ inputs.source_run }}
           SOURCE_ATTEMPT: ${{ inputs.source_attempt }}
           LIMIT: ${{ inputs.stop_at }}
-        run: python femm/openfoam_kg_directional_transfer.py plan
+        run: |
+          python femm/openfoam_kg_directional_transfer.py plan
+          echo "Both directions requested through t*=$LIMIT, subject to stationarity." >> "$GITHUB_STEP_SUMMARY"
       - run: python -m pip install numpy==2.2.6 scipy==1.15.3 triangle==20250106
       - name: Validate the retained baseline, all transfer checks and synthetic restarts
         run: |
