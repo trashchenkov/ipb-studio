@@ -1,0 +1,43 @@
+name: IPB KG angular startup controls
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'femm/openfoam_kg_startup.py'
+      - '.github/workflows/kg-angular-startup.yml'
+permissions:
+  contents: read
+jobs:
+  startup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      IPB_OPENFOAM_VERSION: '2512'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 triangle==20250106
+      - run: python -m unittest discover -s tests -p test_kg_startup.py -v
+      - run: bash .github/scripts/openfoam-v2512-physical.sh
+      - name: Record the constants in the pinned OpenFOAM installation
+        run: |
+          docker run --rm --network none -e HOME=/tmp \
+            'opencfd/openfoam-run@sha256:c00f5e69cb3e8f6b89a28d4768420511cdaebdac31ebbf2fb836ca4d7c572c14' \
+            bash -c 'if test -r "$WM_PROJECT_DIR/etc/controlDict"; then grep -E "Avogadro|Boltzmann|^[[:space:]]*(NA|k|RR)[[:space:]]" "$WM_PROJECT_DIR/etc/controlDict" || true; fi'
+      - name: Cross two output intervals with continuous and restarted integration
+        run: python femm/openfoam_kg_startup.py run --root cases/angular-startup
+      - name: Recompute logged steps, field comparisons and pressure references
+        run: python femm/openfoam_kg_startup.py replay --root cases/angular-startup
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kg-angular-startup-${{ github.run_attempt }}
+          path: cases/angular-startup/
+          if-no-files-found: error
+          retention-days: 30
