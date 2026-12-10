@@ -1,0 +1,25 @@
+{
+  "repository": "trashchenkov/ipb-studio",
+  "run": {
+    "id": 48579415815,
+    "run_attempt": 1,
+    "head_sha": "1608990b84c7c96215b5d6a11f6f5d04289f0a5f",
+    "event": "push",
+    "name": "IPB KG angular startup controls",
+    "path": ".github/workflows/kg-angular-startup.yml",
+    "head_branch": "main",
+    "created_at": "2026-12-10T15:22:13Z",
+    "run_started_at": "2026-12-10T15:22:12Z",
+    "url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48579415815/attempts/1"
+  },
+  "artifacts": [
+    {
+      "id": 16421756121,
+      "name": "kg-angular-startup-1",
+      "digest": "sha256:f9ab035aceb8faaeaa583c65ef74e3e13afa773ab4789be4cfc7ae471ad1aa96",
+      "size_in_bytes": 25614291,
+      "created_at": "2026-12-10T15:24:27Z",
+      "expires_at": "2027-01-09T15:24:22Z"
+    }
+  ]
+}

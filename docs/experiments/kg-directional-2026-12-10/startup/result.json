@@ -1,0 +1,439 @@
+{
+  "schema": "ipb-kg-angular-startup-v1",
+  "diagnostic_only": true,
+  "stationary_check_included": false,
+  "implementation_sha256": {
+    "openfoam_kg_dimensional_grid.py": "b0f89a6ab6b1fed215df0ef5f23b7f45b68fb2a93ffaf63f2163e93309b69b89",
+    "geometry_study.py": "7b3dfa3ab54f37703c9c802ecf64d81efc63efa8c5989f1aeebaa5670796d11e",
+    "openfoam_gap_study.py": "1fb66e853d2278fd728c9e881f75f8e5bd14c7df0bf3d7c4bb4f290dda415644",
+    "openfoam_kg_grid_study.py": "089b92b0f501ac1046b9284cf91af428981cc38b8e615abafec86e52f8b82477",
+    "openfoam_kg_properties.py": "1b26cdcceaa5e9d531382dc62bc7b210edb4c85c7f8bdb571a0a7bae8e3e9990",
+    "openfoam_kg_restart_validation.py": "e9884156e727343a7c4fbe823e53e9b0be7e174493056def4d8ab4ef0a1d0fdd",
+    "openfoam_kg_stationary_time.py": "8ce01b789379aae4da2a092d5878ec017751e6db64fa868757adbee7892e22cf",
+    "openfoam_topology_study.py": "2b9c46ce37b443bac4a33bffeae13b0bf057a6d8be9ddcac4d7b4ea46f70ad52",
+    "openfoam_gap_diagnostics.py": "a372b428b0040b3d42c2e3b39a55026b1c50878cce83f5c3d56b6830e027368d",
+    "openfoam_kg_validation.py": "5945b13586e3381572352bad11e640c7bda63845ce3c915b202a8952e53d2441",
+    "openfoam_kg_time_check.py": "0d4d707aef7afb74384ed5379b2c2c544c6ad3c961bc2bbb14b7838db2473500",
+    "openfoam_kg_pressure_sensitivity.py": "e293477b775d7c0769d826ecc1b80ce67fbea78d6d82966ba26d42f85deb5dc7",
+    "openfoam_kg_fine_time.py": "bb3c7a7d17407295cc30060eef6ee356886daf1d2c82de0fbc1ccc17bd55cb9d",
+    "openfoam_kg_directional.py": "6976f0f0be73e07072ec83a44fc350cd8758d65a2d75cefe3079afbffd7ff2e9"
+  },
+  "inputs_sha256": {
+    "0/T": "57a64ecd45f1ea545511fef814d9c47726a71855448ce5448eaa6fdeeac42fc9",
+    "0/U": "caf1123b4efd1c84d7996cfc1f7f6d15f2bc61377adaa1093dba5a2c94bab8a1",
+    "0/alphat": "577a46c15cdfbf5a195d4c92971ade76d8f5e25336357f5f001524cee223df56",
+    "0/nut": "fe56d8a7f0e1fe076563d36f25a1285d632aa83ea411ffef901e9b485e9b97fd",
+    "0/p": "85639408f2c8f164e5f1a9643678968270536dd3a889a6a6cbc3e36665517fbb",
+    "0/p_rgh": "cfa24cbbb9b2257d9568f6432bb75846294e26de9e5b996699b272d0efd9bab8",
+    "constant/g": "98941bd6060214fbc9cb2adf2e4b554fe690712a9aee828c27486109b93fc04c",
+    "constant/polyMesh/boundary": "be87700fa68efe4ecb8352b1f424e6d79b7a0caab0edd695f344133f2dc96cd2",
+    "constant/polyMesh/faces": "846a3236fc955e5412c705a1d95c47a29c3cd30b249cf76049b5be979c46b021",
+    "constant/polyMesh/neighbour": "d5f456b6fe3ff5f74e7f2b8e1f455d7957ef87ec87eafc417152ceee95a35304",
+    "constant/polyMesh/owner": "a1d01de98c0e24328bcafe6943db5c992a20289f2bea0df5840dc6aa070203f7",
+    "constant/polyMesh/points": "53d2ff82e8dea422a0512f3d77ddd003a6048aab670935219f354b814cbcf2e9",
+    "constant/radiationProperties": "1dcaffc6a21e47880719c3fd823f382de4d9aeb32a65aa94bc864a71cc72cead",
+    "constant/thermophysicalProperties": "43b22591ca7d814276dbf00ca3025771482d0ca87f8b63cc72f73e1d5676a4d5",
+    "constant/turbulenceProperties": "6d76f16c336a4a0e8412e2e3a54010403ab0a0d47e3024e871944ce29f2c3173",
+    "job.json": "16dc754859b16aef6e513aded1dab9ae8f5e00444bfb1702bf929cd11cc92741",
+    "mesh.npz": "22666abfd663ea22cf4f9cb30c4f2037d991824cd136ace72d98280f42540f9a",
+    "system/fvSchemes": "13a6f69dd3a4bd2a2966f54051fd31169ef2c001a4e748de21fa025d38b0248e"
+  },
+  "cases": {
+    "dense": {
+      "write_interval": 0.05,
+      "restarted": false,
+      "target_Co": 0.25,
+      "end_freefall": 0.30000000000041427,
+      "steps": {
+        "samples": 34,
+        "max_logged_Courant": 0.282185390351,
+        "steps_above_reference": 5,
+        "min_dt_freefall": 0.0011904761904755327,
+        "median_dt_freefall": 0.011428571428534406,
+        "max_dt_freefall": 0.012499999999967504,
+        "final_dt_freefall": 0.012499999999967504
+      },
+      "above_target": 5,
+      "logs": [
+        {
+          "file": "solve-0.3.log",
+          "sha256": "759130f4c3d7462530c103f11151bd1a74ea3c1827eaf5201ac7393b4ecec1e5",
+          "excluded_initial_Courant": 0.0,
+          "end_freefall": 0.30000000000041427,
+          "samples": 34,
+          "max_logged_Courant": 0.282185390351,
+          "steps_above_reference": 5,
+          "min_dt_freefall": 0.0011904761904755327,
+          "median_dt_freefall": 0.011428571428534406,
+          "max_dt_freefall": 0.012499999999967504,
+          "final_dt_freefall": 0.012499999999967504
+        }
+      ],
+      "snapshot": {
+        "time_s": 0.0351704159771,
+        "time_freefall": 0.3000000000004143,
+        "hot_W_per_m": 73.23590657562939,
+        "cold_W_per_m": 171.1530685820143,
+        "keq_hot": 5.583030000913639,
+        "keq_cold": 13.0475986619355,
+        "keq_mean": 9.31531433142457,
+        "wall_balance_relative": 0.5721028715267485,
+        "temperature_min_K": 298.035635533,
+        "temperature_max_K": 359.146571366,
+        "mass_kg_per_m": 0.006379599976504718,
+        "mass_relative_error": 6.072919944699606e-14,
+        "mean_pressure_Pa": 104569.6823725099,
+        "max_Mach": 0.00010385805789075936,
+        "max_velocity_m_s": 0.03897624650273664,
+        "Ra_based_on_mean_pressure": 103690.18015594456
+      },
+      "native": {
+        "status": "compared",
+        "flux_W_per_m": {
+          "hot": 73.23590657561967,
+          "cold": 171.15306858210963
+        },
+        "max_relative_difference": 5.568878691519785e-13,
+        "passed": true
+      }
+    },
+    "dense_restart": {
+      "write_interval": 0.05,
+      "restarted": true,
+      "target_Co": 0.25,
+      "end_freefall": 0.2999999999995613,
+      "steps": {
+        "samples": 34,
+        "max_logged_Courant": 0.277200348629,
+        "steps_above_reference": 4,
+        "min_dt_freefall": 0.0011904761904755327,
+        "median_dt_freefall": 0.011428571428534406,
+        "max_dt_freefall": 0.012499999999967504,
+        "final_dt_freefall": 0.012499999999967504
+      },
+      "above_target": 4,
+      "logs": [
+        {
+          "file": "solve-0.15.log",
+          "sha256": "262ddc8a268731a7fe2404f53a0ad25cbb7425ef89838324961072d90bf47e3f",
+          "excluded_initial_Courant": 0.0,
+          "end_freefall": 0.14999999999978064,
+          "samples": 22,
+          "max_logged_Courant": 0.16173468882,
+          "steps_above_reference": 0,
+          "min_dt_freefall": 0.0011904761904755327,
+          "median_dt_freefall": 0.006350472424020638,
+          "max_dt_freefall": 0.012499999999967504,
+          "final_dt_freefall": 0.012499999999967504
+        },
+        {
+          "file": "solve-0.3.log",
+          "sha256": "4fb9baf52677eaa87743fd71e564544eca3d5a9d2020f871b5a2ce0d05aa3b9b",
+          "excluded_initial_Courant": 0.17702689483,
+          "end_freefall": 0.2999999999995613,
+          "samples": 12,
+          "max_logged_Courant": 0.277200348629,
+          "steps_above_reference": 4,
+          "min_dt_freefall": 0.012499999999967504,
+          "median_dt_freefall": 0.012499999999967504,
+          "max_dt_freefall": 0.012499999999967504,
+          "final_dt_freefall": 0.012499999999967504
+        }
+      ],
+      "restart_pressure_Pa": 104712.791185,
+      "snapshot": {
+        "time_s": 0.035170415977,
+        "time_freefall": 0.2999999999995613,
+        "hot_W_per_m": 73.22231527938011,
+        "cold_W_per_m": 171.18275690510788,
+        "keq_hot": 5.581993888735077,
+        "keq_cold": 13.04986190692363,
+        "keq_mean": 9.315927897829354,
+        "wall_balance_relative": 0.5722564783790134,
+        "temperature_min_K": 298.036432447,
+        "temperature_max_K": 359.138614038,
+        "mass_kg_per_m": 0.006379599976504667,
+        "mass_relative_error": 6.88338275267597e-14,
+        "mean_pressure_Pa": 104570.87904936247,
+        "max_Mach": 0.00010223844778198306,
+        "max_velocity_m_s": 0.03836288611097943,
+        "Ra_based_on_mean_pressure": 103692.55339349511
+      },
+      "native": {
+        "status": "compared",
+        "flux_W_per_m": {
+          "hot": 73.22231527938239,
+          "cold": 171.1827569052085
+        },
+        "max_relative_difference": 5.877520692365579e-13,
+        "passed": true
+      }
+    },
+    "sparse": {
+      "write_interval": 0.15,
+      "restarted": false,
+      "target_Co": 0.25,
+      "end_freefall": 0.30000000000041427,
+      "steps": {
+        "samples": 32,
+        "max_logged_Courant": 0.32871260646,
+        "steps_above_reference": 14,
+        "min_dt_freefall": 0.0011999999999982452,
+        "median_dt_freefall": 0.011250000000004874,
+        "max_dt_freefall": 0.017017945121989387,
+        "final_dt_freefall": 0.011250000000004874
+      },
+      "above_target": 14,
+      "logs": [
+        {
+          "file": "solve-0.3.log",
+          "sha256": "1ba1ba179bda2a2c4305eacaa07f491b4da7fd753165148cc953f703485e19c1",
+          "excluded_initial_Courant": 0.0,
+          "end_freefall": 0.30000000000041427,
+          "samples": 32,
+          "max_logged_Courant": 0.32871260646,
+          "steps_above_reference": 14,
+          "min_dt_freefall": 0.0011999999999982452,
+          "median_dt_freefall": 0.011250000000004874,
+          "max_dt_freefall": 0.017017945121989387,
+          "final_dt_freefall": 0.011250000000004874
+        }
+      ],
+      "snapshot": {
+        "time_s": 0.0351704159771,
+        "time_freefall": 0.3000000000004143,
+        "hot_W_per_m": 73.49789357639393,
+        "cold_W_per_m": 171.37803810434565,
+        "keq_hot": 5.603002188785818,
+        "keq_cold": 13.064748877604233,
+        "keq_mean": 9.333875533195027,
+        "wall_balance_relative": 0.5711358678779843,
+        "temperature_min_K": 298.041168668,
+        "temperature_max_K": 359.234290449,
+        "mass_kg_per_m": 0.006379599976504474,
+        "mass_relative_error": 9.903189379656396e-14,
+        "mean_pressure_Pa": 104569.4968379731,
+        "max_Mach": 0.00011665942362823149,
+        "max_velocity_m_s": 0.043201195401390016,
+        "Ra_based_on_mean_pressure": 103689.81220814094
+      },
+      "native": {
+        "status": "compared",
+        "flux_W_per_m": {
+          "hot": 73.49789357639364,
+          "cold": 171.37803810445683
+        },
+        "max_relative_difference": 6.488143355909415e-13,
+        "passed": true
+      }
+    },
+    "sparse_restart": {
+      "write_interval": 0.15,
+      "restarted": true,
+      "target_Co": 0.25,
+      "end_freefall": 0.2999999999995613,
+      "steps": {
+        "samples": 32,
+        "max_logged_Courant": 0.328712606459,
+        "steps_above_reference": 11,
+        "min_dt_freefall": 0.0011999999999982452,
+        "median_dt_freefall": 0.011000000000012347,
+        "max_dt_freefall": 0.017017945121989387,
+        "final_dt_freefall": 0.011000000000012347
+      },
+      "above_target": 11,
+      "logs": [
+        {
+          "file": "solve-0.15.log",
+          "sha256": "d5b28ff921449e7a35fb550a84771556c581f26e2cad32791efd337c496aa9f6",
+          "excluded_initial_Courant": 0.0,
+          "end_freefall": 0.14999999999978064,
+          "samples": 19,
+          "max_logged_Courant": 0.296283698839,
+          "steps_above_reference": 2,
+          "min_dt_freefall": 0.0011999999999982452,
+          "median_dt_freefall": 0.005969787098349877,
+          "max_dt_freefall": 0.017017945121989387,
+          "final_dt_freefall": 0.017017945121989387
+        },
+        {
+          "file": "solve-0.3.log",
+          "sha256": "803f084e5e4a799d372d51053b00fb0e83e1be660f3032efb5c95a1e12b91239",
+          "excluded_initial_Courant": 0.328712606459,
+          "end_freefall": 0.2999999999995613,
+          "samples": 13,
+          "max_logged_Courant": 0.328712606459,
+          "steps_above_reference": 9,
+          "min_dt_freefall": 0.011000000000012347,
+          "median_dt_freefall": 0.011000000000012347,
+          "max_dt_freefall": 0.013750000000015434,
+          "final_dt_freefall": 0.011000000000012347
+        }
+      ],
+      "restart_pressure_Pa": 104713.290285,
+      "snapshot": {
+        "time_s": 0.035170415977,
+        "time_freefall": 0.2999999999995613,
+        "hot_W_per_m": 73.52200015257246,
+        "cold_W_per_m": 171.41250946948298,
+        "keq_hot": 5.604839917631095,
+        "keq_cold": 13.067376750661767,
+        "keq_mean": 9.33610833414643,
+        "wall_balance_relative": 0.5710814783581372,
+        "temperature_min_K": 298.0420813,
+        "temperature_max_K": 359.229780804,
+        "mass_kg_per_m": 0.006379599976504915,
+        "mass_relative_error": 2.986499936241671e-14,
+        "mean_pressure_Pa": 104570.71222997131,
+        "max_Mach": 0.00011423182531912577,
+        "max_velocity_m_s": 0.042302469652512005,
+        "Ra_based_on_mean_pressure": 103692.22255731995
+      },
+      "native": {
+        "status": "compared",
+        "flux_W_per_m": {
+          "hot": 73.52200015257347,
+          "cold": 171.4125094695763
+        },
+        "max_relative_difference": 5.444533712761768e-13,
+        "passed": true
+      }
+    },
+    "production": {
+      "write_interval": 10.0,
+      "restarted": false,
+      "target_Co": 0.25,
+      "end_freefall": 0.29685850367202016,
+      "steps": {
+        "samples": 32,
+        "max_logged_Courant": 0.288591484015,
+        "steps_above_reference": 15,
+        "min_dt_freefall": 0.0012000480019212563,
+        "median_dt_freefall": 0.010717558294546549,
+        "max_dt_freefall": 0.017800807793132246,
+        "final_dt_freefall": 0.010489882698763865
+      },
+      "above_target": 15,
+      "logs": [
+        {
+          "file": "solve-0.3.log",
+          "sha256": "56af0299decb6cec75422f9df1e2aaa416270e75b1cc5ce98340348ed5a19ee4",
+          "excluded_initial_Courant": 0.0,
+          "end_freefall": 0.29685850367202016,
+          "samples": 32,
+          "max_logged_Courant": 0.288591484015,
+          "steps_above_reference": 15,
+          "min_dt_freefall": 0.0012000480019212563,
+          "median_dt_freefall": 0.010717558294546549,
+          "max_dt_freefall": 0.017800807793132246,
+          "final_dt_freefall": 0.010489882698763865
+        }
+      ]
+    },
+    "refined": {
+      "write_interval": 0.05,
+      "restarted": false,
+      "target_Co": 0.125,
+      "end_freefall": 0.30000000000041427,
+      "steps": {
+        "samples": 41,
+        "max_logged_Courant": 0.17271627061,
+        "steps_above_reference": 0,
+        "min_dt_freefall": 0.0011904761904755327,
+        "median_dt_freefall": 0.008333333333337259,
+        "max_dt_freefall": 0.012499999999967504,
+        "final_dt_freefall": 0.008333333333337259
+      },
+      "above_target": 10,
+      "logs": [
+        {
+          "file": "solve-0.3.log",
+          "sha256": "b2d0b2d7d3de45c9ef88c2b40becba4e3921cffa2f3c5af168e776e28df28cd9",
+          "excluded_initial_Courant": 0.0,
+          "end_freefall": 0.30000000000041427,
+          "samples": 41,
+          "max_logged_Courant": 0.17271627061,
+          "steps_above_reference": 0,
+          "min_dt_freefall": 0.0011904761904755327,
+          "median_dt_freefall": 0.008333333333337259,
+          "max_dt_freefall": 0.012499999999967504,
+          "final_dt_freefall": 0.008333333333337259
+        }
+      ],
+      "snapshot": {
+        "time_s": 0.0351704159771,
+        "time_freefall": 0.3000000000004143,
+        "hot_W_per_m": 73.76761442604075,
+        "cold_W_per_m": 170.66951548427005,
+        "keq_hot": 5.623563955081358,
+        "keq_cold": 13.01073571344516,
+        "keq_mean": 9.31714983426326,
+        "wall_balance_relative": 0.5677750990460881,
+        "temperature_min_K": 298.023219122,
+        "temperature_max_K": 359.133566436,
+        "mass_kg_per_m": 0.006379599976504785,
+        "mass_relative_error": 5.029310301551959e-14,
+        "mean_pressure_Pa": 104569.86354862765,
+        "max_Mach": 7.229763482937946e-05,
+        "max_velocity_m_s": 0.027135672678068015,
+        "Ra_based_on_mean_pressure": 103690.53946086238
+      },
+      "native": {
+        "status": "compared",
+        "flux_W_per_m": {
+          "hot": 73.76761442604112,
+          "cold": 170.66951548435904
+        },
+        "max_relative_difference": 5.213607323639735e-13,
+        "passed": true
+      }
+    }
+  },
+  "contrasts": {
+    "dense_to_dense_restart": {
+      "time_freefall": 0.3,
+      "relative_velocity_L2": 0.03287640935831482,
+      "temperature_RMS_over_deltaT": 5.9878756338109165e-05,
+      "relative_pressure_L2": 1.1443822199901042e-05,
+      "relative_wall_flux": 0.0001855824128460526,
+      "hot_flux_change": -0.0001855824128460526,
+      "cold_flux_change": 0.0001734606533176919
+    },
+    "sparse_to_sparse_restart": {
+      "time_freefall": 0.3,
+      "relative_velocity_L2": 0.026149222247089297,
+      "temperature_RMS_over_deltaT": 6.409262245199793e-05,
+      "relative_pressure_L2": 1.1622815821332588e-05,
+      "relative_wall_flux": 0.0003279900280879211,
+      "hot_flux_change": 0.0003279900280879211,
+      "cold_flux_change": 0.00020114225555745158
+    },
+    "dense_to_sparse": {
+      "time_freefall": 0.3,
+      "relative_velocity_L2": 0.2355013654269382,
+      "temperature_RMS_over_deltaT": 0.00039727602828973667,
+      "relative_pressure_L2": 1.774274090621769e-06,
+      "relative_wall_flux": 0.0035773026240073502,
+      "hot_flux_change": 0.0035773026240073502,
+      "cold_flux_change": 0.0013144346414306618
+    },
+    "dense_restart_to_sparse_restart": {
+      "time_freefall": 0.3,
+      "relative_velocity_L2": 0.2439111202457087,
+      "temperature_RMS_over_deltaT": 0.00041525662572825873,
+      "relative_pressure_L2": 1.5952872866437838e-06,
+      "relative_wall_flux": 0.004092807937701837,
+      "hot_flux_change": 0.004092807937701837,
+      "cold_flux_change": 0.0013421478221808947
+    },
+    "dense_to_refined": {
+      "time_freefall": 0.3,
+      "relative_velocity_L2": 0.34424064321153325,
+      "temperature_RMS_over_deltaT": 0.0007000052095861174,
+      "relative_pressure_L2": 1.732657340559249e-06,
+      "relative_wall_flux": 0.007260207120700857,
+      "hot_flux_change": 0.007260207120700857,
+      "cold_flux_change": -0.002825266889752154
+    }
+  }
+}

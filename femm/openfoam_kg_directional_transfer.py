@@ -66,6 +66,7 @@ def verify_endpoints(run, inventory, selected):
             expected = source.transfer_receipt(run, run, item, level, end)
             assert json.dumps(receipt, sort_keys=True) == json.dumps(expected, sort_keys=True), (
                 f"Different final {level} checkpoint receipt")
+        return final, result
 
 
 def plan(env):

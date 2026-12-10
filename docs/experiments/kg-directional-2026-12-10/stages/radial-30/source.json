@@ -1,0 +1,42 @@
+{
+  "repository": "trashchenkov/ipb-studio",
+  "run": {
+    "id": 48574087081,
+    "run_attempt": 1,
+    "head_sha": "535709ac11a394b23086f633cac95b23d7338633",
+    "event": "workflow_dispatch",
+    "name": "IPB KG directional refinement",
+    "path": ".github/workflows/kg-directional.yml",
+    "head_branch": "main",
+    "created_at": "2026-12-10T14:57:04Z",
+    "run_started_at": "2026-12-10T14:57:04Z",
+    "url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48574087081/attempts/1"
+  },
+  "artifacts": [
+    {
+      "id": 16420642658,
+      "name": "kg-directional-checkpoint-radial-30-a1",
+      "digest": "sha256:317f2f8ed2ca97ce2f36b1bb92433ba85c8af5c7ddcfa78faabc5bcb647e7844",
+      "size_in_bytes": 5855309,
+      "created_at": "2026-12-10T15:18:59Z",
+      "expires_at": "2027-01-09T15:18:58Z"
+    },
+    {
+      "id": 16420427966,
+      "name": "kg-directional-report-radial-30-a1",
+      "digest": "sha256:c8f6f08802f61512dee9346e4f7df69c3713c7a9f35240fbcde5ed5cb178e502",
+      "size_in_bytes": 480005,
+      "created_at": "2026-12-10T15:19:00Z",
+      "expires_at": "2027-02-08T15:18:59Z"
+    }
+  ],
+  "level": "radial",
+  "end_freefall": 30,
+  "job": {
+    "name": "radial / step_01 / solve",
+    "id": 149250550591,
+    "started_at": "2026-12-10T14:58:14Z",
+    "completed_at": "2026-12-10T15:19:02Z",
+    "conclusion": "success"
+  }
+}
