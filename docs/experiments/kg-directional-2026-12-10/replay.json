@@ -1,0 +1,108 @@
+{
+  "schema": "ipb-kg-directional-smoke-replay-v1",
+  "repository": "trashchenkov/ipb-studio",
+  "run": {
+    "id": 48571819666,
+    "run_attempt": 1,
+    "name": "Check both KG directional meshes in OpenFOAM",
+    "path": ".github/workflows/kg-directional-check.yml",
+    "head_sha": "3c73423b4c64d025d6ed71d6c2b700fb14e8d60c",
+    "head_branch": "main",
+    "event": "push",
+    "created_at": "2026-12-10T14:46:03Z",
+    "updated_at": "2026-12-10T14:47:29Z",
+    "status": "completed",
+    "conclusion": "success",
+    "url": "https://github.com/trashchenkov/ipb-studio/actions/runs/48571819666/attempts/1"
+  },
+  "artifact": {
+    "id": 16418845095,
+    "name": "kg-directional-smoke-1",
+    "digest": "sha256:1bca51cfb87090fc436b9f43fa76e9bb522ae67063c6c29e09c6688b2a7b0146",
+    "created_at": "2026-12-10T14:47:20Z",
+    "size_in_bytes": 11512675,
+    "expires_at": "2026-12-24T14:47:17Z"
+  },
+  "zip_sha256_verified": true,
+  "zip_size_verified": true,
+  "extracted_files": 149,
+  "smoke_sha256": "9ed831c380bc8a020829efb26f2b1e53f2c498e1482b351f51b023b63599119c",
+  "stationary_check_included": false,
+  "solver_invoked_on_replay": false,
+  "grids": {
+    "radial": {
+      "cells": 13824,
+      "dimensions": [
+        48,
+        288
+      ],
+      "check_mesh_passed": true,
+      "implementation_hashes_checked": 14,
+      "saved_times_checked": 6,
+      "max_relative_mass_error": 8.93729534823251e-14,
+      "max_Mach": 9.251318603877506e-05,
+      "restart_pressure_Pa": 104698.647795,
+      "stages": [
+        {
+          "end_freefall": 0.15,
+          "solve_log_sha256": "86ca035a610e47ad509a336e1037a1cf866c58ae0eec4b477c591531fd4da13a",
+          "steps": 22,
+          "median_dt_freefall": 0.006350472424020638,
+          "min_dt_freefall": 0.0011904761904755327,
+          "max_dt_freefall": 0.012499999999967504,
+          "max_logged_Courant": 0.0973416719978,
+          "native_max_relative_difference": 1.8098855747439302e-12,
+          "wall_balance_relative": 0.5835352394445193
+        },
+        {
+          "end_freefall": 0.3,
+          "solve_log_sha256": "04cfe874a06d22abcc77395c9b6c220ee337dab9c4c01a8cb944dfd3255e2b8a",
+          "steps": 9,
+          "median_dt_freefall": 0.01666666666670864,
+          "min_dt_freefall": 0.01666666666670864,
+          "max_dt_freefall": 0.01666666666670864,
+          "max_logged_Courant": 0.226842684819,
+          "native_max_relative_difference": 1.8494095144205858e-12,
+          "wall_balance_relative": 0.5731319224447076
+        }
+      ]
+    },
+    "angular": {
+      "cells": 13824,
+      "dimensions": [
+        24,
+        576
+      ],
+      "check_mesh_passed": true,
+      "implementation_hashes_checked": 14,
+      "saved_times_checked": 6,
+      "max_relative_mass_error": 9.681144774731365e-14,
+      "max_Mach": 0.00010223844778198306,
+      "restart_pressure_Pa": 104712.791185,
+      "stages": [
+        {
+          "end_freefall": 0.15,
+          "solve_log_sha256": "0a693a1e9f69bc2ef889dfc5e1ccc293869f36d8e6db8c8b1fb56eefa97942c5",
+          "steps": 22,
+          "median_dt_freefall": 0.006350472424020638,
+          "min_dt_freefall": 0.0011904761904755327,
+          "max_dt_freefall": 0.012499999999967504,
+          "max_logged_Courant": 0.16173468882,
+          "native_max_relative_difference": 5.557776461273534e-13,
+          "wall_balance_relative": 0.5874867791236837
+        },
+        {
+          "end_freefall": 0.3,
+          "solve_log_sha256": "a084190945d3e6b038349a52b355b7e865efa1de72a604b9316d41eed177f0fc",
+          "steps": 12,
+          "median_dt_freefall": 0.012499999999967504,
+          "min_dt_freefall": 0.012499999999967504,
+          "max_dt_freefall": 0.012499999999967504,
+          "max_logged_Courant": 0.277200348629,
+          "native_max_relative_difference": 5.877520692365579e-13,
+          "wall_balance_relative": 0.5722564783790135
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,114 @@
+{
+  "schema": "ipb-kg-courant-log-v1",
+  "diagnostic_only": true,
+  "sampling": "last logged maximum before each deltaT/Time pair",
+  "reference_Courant": 0.25,
+  "cases": {
+    "radial": {
+      "job_sha256": "e0970f8975d3e3041921948baa7e580bc813af7f875cfa2f2c7468eb2ac53066",
+      "seconds_per_freefall": 0.11723471992350477,
+      "start_freefall": 0.0,
+      "end_freefall": 0.2999999999995613,
+      "logs": [
+        {
+          "file": "solve-0.15.log",
+          "sha256": "86ca035a610e47ad509a336e1037a1cf866c58ae0eec4b477c591531fd4da13a",
+          "excluded_initial_Courant": 0.0,
+          "end_freefall": 0.14999999999978064,
+          "samples": 22,
+          "max_logged_Courant": 0.0973416719978,
+          "steps_above_reference": 0,
+          "min_dt_freefall": 0.0011904761904755327,
+          "median_dt_freefall": 0.006350472424020638,
+          "max_dt_freefall": 0.012499999999967504,
+          "final_dt_freefall": 0.012499999999967504
+        },
+        {
+          "file": "solve-0.3.log",
+          "sha256": "04cfe874a06d22abcc77395c9b6c220ee337dab9c4c01a8cb944dfd3255e2b8a",
+          "excluded_initial_Courant": 0.103450134462,
+          "end_freefall": 0.2999999999995613,
+          "samples": 9,
+          "max_logged_Courant": 0.226842684819,
+          "steps_above_reference": 0,
+          "min_dt_freefall": 0.01666666666670864,
+          "median_dt_freefall": 0.01666666666670864,
+          "max_dt_freefall": 0.01666666666670864,
+          "final_dt_freefall": 0.01666666666670864
+        }
+      ],
+      "full_history": {
+        "samples": 31,
+        "max_logged_Courant": 0.226842684819,
+        "steps_above_reference": 0,
+        "min_dt_freefall": 0.0011904761904755327,
+        "median_dt_freefall": 0.011428571428534406,
+        "max_dt_freefall": 0.01666666666670864,
+        "final_dt_freefall": 0.01666666666670864
+      },
+      "last_20_freefall": {
+        "full_window": false,
+        "samples": 31,
+        "max_logged_Courant": 0.226842684819,
+        "steps_above_reference": 0,
+        "min_dt_freefall": 0.0011904761904755327,
+        "median_dt_freefall": 0.011428571428534406,
+        "max_dt_freefall": 0.01666666666670864,
+        "final_dt_freefall": 0.01666666666670864
+      }
+    },
+    "angular": {
+      "job_sha256": "16dc754859b16aef6e513aded1dab9ae8f5e00444bfb1702bf929cd11cc92741",
+      "seconds_per_freefall": 0.11723471992350477,
+      "start_freefall": 0.0,
+      "end_freefall": 0.2999999999995613,
+      "logs": [
+        {
+          "file": "solve-0.15.log",
+          "sha256": "0a693a1e9f69bc2ef889dfc5e1ccc293869f36d8e6db8c8b1fb56eefa97942c5",
+          "excluded_initial_Courant": 0.0,
+          "end_freefall": 0.14999999999978064,
+          "samples": 22,
+          "max_logged_Courant": 0.16173468882,
+          "steps_above_reference": 0,
+          "min_dt_freefall": 0.0011904761904755327,
+          "median_dt_freefall": 0.006350472424020638,
+          "max_dt_freefall": 0.012499999999967504,
+          "final_dt_freefall": 0.012499999999967504
+        },
+        {
+          "file": "solve-0.3.log",
+          "sha256": "a084190945d3e6b038349a52b355b7e865efa1de72a604b9316d41eed177f0fc",
+          "excluded_initial_Courant": 0.17702689483,
+          "end_freefall": 0.2999999999995613,
+          "samples": 12,
+          "max_logged_Courant": 0.277200348629,
+          "steps_above_reference": 4,
+          "min_dt_freefall": 0.012499999999967504,
+          "median_dt_freefall": 0.012499999999967504,
+          "max_dt_freefall": 0.012499999999967504,
+          "final_dt_freefall": 0.012499999999967504
+        }
+      ],
+      "full_history": {
+        "samples": 34,
+        "max_logged_Courant": 0.277200348629,
+        "steps_above_reference": 4,
+        "min_dt_freefall": 0.0011904761904755327,
+        "median_dt_freefall": 0.011428571428534406,
+        "max_dt_freefall": 0.012499999999967504,
+        "final_dt_freefall": 0.012499999999967504
+      },
+      "last_20_freefall": {
+        "full_window": false,
+        "samples": 34,
+        "max_logged_Courant": 0.277200348629,
+        "steps_above_reference": 4,
+        "min_dt_freefall": 0.0011904761904755327,
+        "median_dt_freefall": 0.011428571428534406,
+        "max_dt_freefall": 0.012499999999967504,
+        "final_dt_freefall": 0.012499999999967504
+      }
+    }
+  }
+}

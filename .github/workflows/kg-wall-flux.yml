@@ -5,9 +5,11 @@ on:
     branches: [main]
     paths:
       - 'docs/experiments/kg-wall-flux-2026-12-10/**'
+      - 'docs/experiments/kg-directional-2026-12-10/**'
       - 'docs/experiments/kg-stationary-time-48159205174/result.json'
       - 'docs/experiments/kg-dimensional-grid-48167647936/summary/result.json'
       - 'femm/openfoam_gap_study.py'
+      - 'femm/kg_courant_log.py'
       - 'femm/openfoam_kg_*.py'
       - 'tests/test_kg_*.py'
       - '.github/workflows/kg-wall-flux.yml'
@@ -28,6 +30,8 @@ jobs:
           python-version: '3.12'
       - name: Reconstruct wall fluxes from committed temperatures without third-party packages
         run: python -ISB docs/experiments/kg-wall-flux-2026-12-10/replay.py > "$RUNNER_TEMP/wall-flux.json"
+      - name: Reproduce both short Courant histories offline
+        run: python -ISB docs/experiments/kg-directional-2026-12-10/verify.py
       - name: Check contributions, balances and both independent mesh refinements
         run: |
           python -m pip install numpy==2.2.6 scipy==1.15.3 triangle==20250106
@@ -35,6 +39,6 @@ jobs:
           import unittest
           suite = unittest.defaultTestLoader.discover("tests", pattern="test_kg_*.py")
           result = unittest.TextTestRunner(verbosity=2).run(suite)
-          if not result.wasSuccessful() or result.skipped or result.testsRun < 7:
+          if not result.wasSuccessful() or result.skipped or result.testsRun < 43:
               raise SystemExit("KG diagnostics were incomplete")
           PY

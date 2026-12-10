@@ -1,0 +1,326 @@
+{
+  "schema": "ipb-kg-directional-smoke-v1",
+  "stationary_check_included": false,
+  "grids": {
+    "radial": {
+      "level": "radial",
+      "job": {
+        "schema": "ipb-kg-dimensional-job-v1",
+        "case": "air-95600-variable",
+        "solver": "buoyantPimpleFoam",
+        "openfoam_version": "2512",
+        "conditions": {
+          "reference": {
+            "id": "air-95600",
+            "kind": "experiment",
+            "Ra": 95600,
+            "Pr": 0.702,
+            "keq": 3.62,
+            "delta_T_K": 69.27,
+            "mean_T_C": 55.13,
+            "source": "Table 1, p.702"
+          },
+          "Tmean_K": 328.28,
+          "Thot_K": 362.91499999999996,
+          "Tcold_K": 293.645,
+          "delta_T_K": 69.27,
+          "nominal_pressure_Pa": 101325.0,
+          "rho_mean_kg_m3": 1.0752551602086866,
+          "mu_mean_Pa_s": 1.9768618770825486e-05,
+          "k_mean_W_mK": 0.028778629803001388,
+          "nu_mean_m2_s": 1.838504896548348e-05,
+          "alpha_mean_m2_s": 2.6631309106893557e-05,
+          "Pr_mean": 0.6903546833424152,
+          "Ra_mean": 97355.22753753414,
+          "beta_deltaT": 0.2110088948458633,
+          "freefall_m_s": 0.2426755488353921,
+          "gap_m": 0.02845,
+          "radii_m": [
+            0.0178,
+            0.04625
+          ]
+        },
+        "transport": "sutherland",
+        "gas_model": "perfectGas",
+        "cp_J_kgK": 1005.0,
+        "molar_mass_kg_kmol": 28.965,
+        "gas_constant_J_kgK": 287.0520496514152,
+        "sutherland_As": 1.458e-06,
+        "sutherland_Ts_K": 110.4,
+        "radial_intervals": 48,
+        "angular_intervals": 288,
+        "radial_grading_beta": 1.5,
+        "g_m_s2": 9.81,
+        "cells": 13824,
+        "points_2d": 14112,
+        "internal_faces": 27360,
+        "patches": {
+          "hot": {
+            "start": 27360,
+            "count": 288
+          },
+          "cold": {
+            "start": 27648,
+            "count": 288
+          },
+          "frontAndBack": {
+            "start": 27936,
+            "count": 27648
+          }
+        },
+        "area_normalized": 0.005722864494719831,
+        "depth_virtual_m": 0.05,
+        "initial_pressure_Pa": 105047.34052779924,
+        "initial_mass_kg_per_m": 0.006379599976505105,
+        "reference_conduction_W_per_m": 13.117591444725292,
+        "analytic_variable_conduction_W_per_m": 13.108454361375074
+      },
+      "stages": [
+        {
+          "end_freefall": 0.15,
+          "snapshot": {
+            "time_s": 0.0175852079885,
+            "time_freefall": 0.14999999999978064,
+            "hot_W_per_m": 102.32769929404024,
+            "cold_W_per_m": 245.7055409863623,
+            "keq_hot": 7.800799386474807,
+            "keq_cold": 18.730995093246545,
+            "keq_mean": 13.265897239860676,
+            "wall_balance_relative": 0.5835352394445193,
+            "temperature_min_K": 296.645838535,
+            "temperature_max_K": 360.277877763,
+            "mass_kg_per_m": 0.0063795999765048975,
+            "mass_relative_error": 3.2529534621517087e-14,
+            "mean_pressure_Pa": 104698.60839123155,
+            "max_Mach": 5.075679414512057e-05,
+            "max_velocity_m_s": 0.019246734515942606,
+            "Ra_based_on_mean_pressure": 103946.02110071691
+          },
+          "native": {
+            "status": "compared",
+            "flux_W_per_m": {
+              "hot": 102.32769929394365,
+              "cold": 245.70554098680708
+            },
+            "max_relative_difference": 1.8101076193488552e-12,
+            "passed": true
+          },
+          "pressure_anchor": null
+        },
+        {
+          "end_freefall": 0.3,
+          "snapshot": {
+            "time_s": 0.035170415977,
+            "time_freefall": 0.2999999999995613,
+            "hot_W_per_m": 72.58500111467316,
+            "cold_W_per_m": 170.04082743870958,
+            "keq_hot": 5.533409194861019,
+            "keq_cold": 12.962808618885948,
+            "keq_mean": 9.248108906873483,
+            "wall_balance_relative": 0.5731319224447077,
+            "temperature_min_K": 295.719482807,
+            "temperature_max_K": 361.097203616,
+            "mass_kg_per_m": 0.006379599976504533,
+            "mass_relative_error": 8.959499808725013e-14,
+            "mean_pressure_Pa": 104559.33261327592,
+            "max_Mach": 9.251318603877506e-05,
+            "max_velocity_m_s": 0.03462149219888656,
+            "Ra_based_on_mean_pressure": 103669.65575026785
+          },
+          "native": {
+            "status": "compared",
+            "flux_W_per_m": {
+              "hot": 72.58500111460152,
+              "cold": 170.04082743902404
+            },
+            "max_relative_difference": 1.8494095144205858e-12,
+            "passed": true
+          },
+          "pressure_anchor": {
+            "time_s": 0.0175852079885,
+            "cell": 0,
+            "previous_reference_Pa": 105047.3405277992,
+            "saved_cell_pressure_Pa": 104698.647795,
+            "new_reference_Pa": 104698.647795
+          }
+        }
+      ],
+      "implementation_sha256": {
+        "openfoam_kg_dimensional_grid.py": "b0f89a6ab6b1fed215df0ef5f23b7f45b68fb2a93ffaf63f2163e93309b69b89",
+        "geometry_study.py": "7b3dfa3ab54f37703c9c802ecf64d81efc63efa8c5989f1aeebaa5670796d11e",
+        "openfoam_gap_study.py": "1fb66e853d2278fd728c9e881f75f8e5bd14c7df0bf3d7c4bb4f290dda415644",
+        "openfoam_kg_grid_study.py": "089b92b0f501ac1046b9284cf91af428981cc38b8e615abafec86e52f8b82477",
+        "openfoam_kg_properties.py": "1b26cdcceaa5e9d531382dc62bc7b210edb4c85c7f8bdb571a0a7bae8e3e9990",
+        "openfoam_kg_restart_validation.py": "e9884156e727343a7c4fbe823e53e9b0be7e174493056def4d8ab4ef0a1d0fdd",
+        "openfoam_kg_stationary_time.py": "8ce01b789379aae4da2a092d5878ec017751e6db64fa868757adbee7892e22cf",
+        "openfoam_topology_study.py": "2b9c46ce37b443bac4a33bffeae13b0bf057a6d8be9ddcac4d7b4ea46f70ad52",
+        "openfoam_gap_diagnostics.py": "a372b428b0040b3d42c2e3b39a55026b1c50878cce83f5c3d56b6830e027368d",
+        "openfoam_kg_validation.py": "5945b13586e3381572352bad11e640c7bda63845ce3c915b202a8952e53d2441",
+        "openfoam_kg_time_check.py": "0d4d707aef7afb74384ed5379b2c2c544c6ad3c961bc2bbb14b7838db2473500",
+        "openfoam_kg_pressure_sensitivity.py": "e293477b775d7c0769d826ecc1b80ce67fbea78d6d82966ba26d42f85deb5dc7",
+        "openfoam_kg_fine_time.py": "bb3c7a7d17407295cc30060eef6ee356886daf1d2c82de0fbc1ccc17bd55cb9d",
+        "openfoam_kg_directional.py": "6976f0f0be73e07072ec83a44fc350cd8758d65a2d75cefe3079afbffd7ff2e9"
+      }
+    },
+    "angular": {
+      "level": "angular",
+      "job": {
+        "schema": "ipb-kg-dimensional-job-v1",
+        "case": "air-95600-variable",
+        "solver": "buoyantPimpleFoam",
+        "openfoam_version": "2512",
+        "conditions": {
+          "reference": {
+            "id": "air-95600",
+            "kind": "experiment",
+            "Ra": 95600,
+            "Pr": 0.702,
+            "keq": 3.62,
+            "delta_T_K": 69.27,
+            "mean_T_C": 55.13,
+            "source": "Table 1, p.702"
+          },
+          "Tmean_K": 328.28,
+          "Thot_K": 362.91499999999996,
+          "Tcold_K": 293.645,
+          "delta_T_K": 69.27,
+          "nominal_pressure_Pa": 101325.0,
+          "rho_mean_kg_m3": 1.0752551602086866,
+          "mu_mean_Pa_s": 1.9768618770825486e-05,
+          "k_mean_W_mK": 0.028778629803001388,
+          "nu_mean_m2_s": 1.838504896548348e-05,
+          "alpha_mean_m2_s": 2.6631309106893557e-05,
+          "Pr_mean": 0.6903546833424152,
+          "Ra_mean": 97355.22753753414,
+          "beta_deltaT": 0.2110088948458633,
+          "freefall_m_s": 0.2426755488353921,
+          "gap_m": 0.02845,
+          "radii_m": [
+            0.0178,
+            0.04625
+          ]
+        },
+        "transport": "sutherland",
+        "gas_model": "perfectGas",
+        "cp_J_kgK": 1005.0,
+        "molar_mass_kg_kmol": 28.965,
+        "gas_constant_J_kgK": 287.0520496514152,
+        "sutherland_As": 1.458e-06,
+        "sutherland_Ts_K": 110.4,
+        "radial_intervals": 24,
+        "angular_intervals": 576,
+        "radial_grading_beta": 1.5,
+        "g_m_s2": 9.81,
+        "cells": 13824,
+        "points_2d": 14400,
+        "internal_faces": 27072,
+        "patches": {
+          "hot": {
+            "start": 27072,
+            "count": 576
+          },
+          "cold": {
+            "start": 27648,
+            "count": 576
+          },
+          "frontAndBack": {
+            "start": 28224,
+            "count": 27648
+          }
+        },
+        "area_normalized": 0.005722864494719832,
+        "depth_virtual_m": 0.05,
+        "initial_pressure_Pa": 105047.34052779924,
+        "initial_mass_kg_per_m": 0.006379599976505106,
+        "reference_conduction_W_per_m": 13.117591444725292,
+        "analytic_variable_conduction_W_per_m": 13.108454361375074
+      },
+      "stages": [
+        {
+          "end_freefall": 0.15,
+          "snapshot": {
+            "time_s": 0.0175852079885,
+            "time_freefall": 0.14999999999978064,
+            "hot_W_per_m": 103.59257502997475,
+            "cold_W_per_m": 251.12546649998126,
+            "keq_hot": 7.897225299819069,
+            "keq_cold": 19.144175023148872,
+            "keq_mean": 13.520700161483969,
+            "wall_balance_relative": 0.5874867791236837,
+            "temperature_min_K": 300.098921904,
+            "temperature_max_K": 357.417916426,
+            "mass_kg_per_m": 0.006379599976504573,
+            "mass_relative_error": 8.348877145181177e-14,
+            "mean_pressure_Pa": 104712.71835575004,
+            "max_Mach": 6.23973462062722e-05,
+            "max_velocity_m_s": 0.023264168545389867,
+            "Ra_based_on_mean_pressure": 103974.04006910836
+          },
+          "native": {
+            "status": "compared",
+            "flux_W_per_m": {
+              "hot": 103.59257502997984,
+              "cold": 251.12546650012087
+            },
+            "max_relative_difference": 5.559996907322784e-13,
+            "passed": true
+          },
+          "pressure_anchor": null
+        },
+        {
+          "end_freefall": 0.3,
+          "snapshot": {
+            "time_s": 0.035170415977,
+            "time_freefall": 0.2999999999995613,
+            "hot_W_per_m": 73.22231527938011,
+            "cold_W_per_m": 171.18275690510788,
+            "keq_hot": 5.581993888735077,
+            "keq_cold": 13.04986190692363,
+            "keq_mean": 9.315927897829354,
+            "wall_balance_relative": 0.5722564783790134,
+            "temperature_min_K": 298.036432447,
+            "temperature_max_K": 359.138614038,
+            "mass_kg_per_m": 0.006379599976504667,
+            "mass_relative_error": 6.88338275267597e-14,
+            "mean_pressure_Pa": 104570.87904936247,
+            "max_Mach": 0.00010223844778198306,
+            "max_velocity_m_s": 0.03836288611097943,
+            "Ra_based_on_mean_pressure": 103692.55339349511
+          },
+          "native": {
+            "status": "compared",
+            "flux_W_per_m": {
+              "hot": 73.22231527938239,
+              "cold": 171.1827569052085
+            },
+            "max_relative_difference": 5.877520692365579e-13,
+            "passed": true
+          },
+          "pressure_anchor": {
+            "time_s": 0.0175852079885,
+            "cell": 0,
+            "previous_reference_Pa": 105047.3405277992,
+            "saved_cell_pressure_Pa": 104712.791185,
+            "new_reference_Pa": 104712.791185
+          }
+        }
+      ],
+      "implementation_sha256": {
+        "openfoam_kg_dimensional_grid.py": "b0f89a6ab6b1fed215df0ef5f23b7f45b68fb2a93ffaf63f2163e93309b69b89",
+        "geometry_study.py": "7b3dfa3ab54f37703c9c802ecf64d81efc63efa8c5989f1aeebaa5670796d11e",
+        "openfoam_gap_study.py": "1fb66e853d2278fd728c9e881f75f8e5bd14c7df0bf3d7c4bb4f290dda415644",
+        "openfoam_kg_grid_study.py": "089b92b0f501ac1046b9284cf91af428981cc38b8e615abafec86e52f8b82477",
+        "openfoam_kg_properties.py": "1b26cdcceaa5e9d531382dc62bc7b210edb4c85c7f8bdb571a0a7bae8e3e9990",
+        "openfoam_kg_restart_validation.py": "e9884156e727343a7c4fbe823e53e9b0be7e174493056def4d8ab4ef0a1d0fdd",
+        "openfoam_kg_stationary_time.py": "8ce01b789379aae4da2a092d5878ec017751e6db64fa868757adbee7892e22cf",
+        "openfoam_topology_study.py": "2b9c46ce37b443bac4a33bffeae13b0bf057a6d8be9ddcac4d7b4ea46f70ad52",
+        "openfoam_gap_diagnostics.py": "a372b428b0040b3d42c2e3b39a55026b1c50878cce83f5c3d56b6830e027368d",
+        "openfoam_kg_validation.py": "5945b13586e3381572352bad11e640c7bda63845ce3c915b202a8952e53d2441",
+        "openfoam_kg_time_check.py": "0d4d707aef7afb74384ed5379b2c2c544c6ad3c961bc2bbb14b7838db2473500",
+        "openfoam_kg_pressure_sensitivity.py": "e293477b775d7c0769d826ecc1b80ce67fbea78d6d82966ba26d42f85deb5dc7",
+        "openfoam_kg_fine_time.py": "bb3c7a7d17407295cc30060eef6ee356886daf1d2c82de0fbc1ccc17bd55cb9d",
+        "openfoam_kg_directional.py": "6976f0f0be73e07072ec83a44fc350cd8758d65a2d75cefe3079afbffd7ff2e9"
+      }
+    }
+  }
+}
