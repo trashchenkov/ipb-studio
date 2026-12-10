@@ -59,7 +59,7 @@ jobs:
           study.medium()
           suite = unittest.defaultTestLoader.discover('tests', pattern='test_kg_*.py')
           result = unittest.TextTestRunner(verbosity=2).run(suite)
-          if not result.wasSuccessful() or result.skipped or result.testsRun < 36:
+          if not result.wasSuccessful() or result.skipped or result.testsRun < 43:
               raise SystemExit('Missing or failing KG tests')
           PY
   radial:
@@ -99,6 +99,7 @@ jobs:
           RECORD="$RADIAL" python femm/openfoam_kg_directional_transfer.py fetch --level radial --root cases/radial --proof radial.json
           RECORD="$ANGULAR" python femm/openfoam_kg_directional_transfer.py fetch --level angular --root cases/angular --proof angular.json
       - name: Replay all fields and withhold contrasts until both endpoints are stationary
+        id: compare
         env:
           LIMIT: ${{ inputs.stop_at }}
         run: |
@@ -113,7 +114,21 @@ jobs:
           PY
           cp radial.json angular.json comparison/
           cat comparison/REPORT.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Report logged Courant maxima separately from physical acceptance
+        run: |
+          python -ISB femm/kg_courant_log.py --root cases/radial --root cases/angular --out comparison/courant.json
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          data = json.load(open("comparison/courant.json"))
+          print("\n| Direction | Window | Steps | Max logged Co | Above 0.25 |")
+          print("|---|---|---:|---:|---:|")
+          for name, case in data["cases"].items():
+              for window in ("full_history", "last_20_freefall"):
+                  x = case[window]
+                  print(f"| {name} | {window} | {x['samples']} | {x['max_logged_Courant']:.8g} | {x['steps_above_reference']} |")
+          PY
       - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.compare.outcome == 'success' }}
         with:
           name: kg-directional-comparison-${{ github.run_attempt }}
           path: comparison/
