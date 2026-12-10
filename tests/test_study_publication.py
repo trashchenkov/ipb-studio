@@ -117,6 +117,48 @@ class StudyPublicationTests(unittest.TestCase):
                     studies.requirements("owner/repo", ["distributed-thermal"])(run, [inputs])
                 self.assertEqual(self.downloads, [100])
 
+    def test_return_pilot_uses_original_artifact_ids_but_only_canonical_archive_names(self):
+        key = "return-network-thermal"
+        run = run_meta(key, attempt=2)
+        # Include every real input, including the historical capital G.
+        files = {p.name: p.read_bytes() for p in (ROOT / "femm/return_thermal_cases").glob("*.json")}
+        available = [self.artifact(run, "return-thermal-inputs", 100, files)]
+        for filename in sorted(files):
+            for kind in ("raw", "final"):
+                name = f"return-thermal-{kind}-{Path(filename).stem}"
+                available.append(self.artifact(run, name, 100 + len(available)))
+        for case in ("circular-open-middle", "angles-one-attachment", "circular-loaded-g"):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                with patch.object(wa, "fetch_run", return_value=run), patch.object(wa, "list_artifacts", return_value=available), \
+                        patch.object(wa.subprocess, "run", side_effect=self.download):
+                    item = studies.fetch_one("owner/repo", [key], root, run_id=123, case=case)
+                source = root / item["source"]
+                original = "circular-loaded-G" if case == "circular-loaded-g" else case
+                self.assertEqual((source / "inputs" / (case + ".json")).read_bytes(), files[original + ".json"])
+                selected = studies.read(root / item["selection"])["artifacts"]
+                self.assertEqual([a["name"] for a in selected[1:]],
+                                 [f"return-thermal-{kind}-{original}-2" for kind in ("raw", "final")])
+                for kind in ("raw", "final"):
+                    self.assertTrue((source / (kind + "-" + case) / "proof.txt").is_file())
+        # The unrequested loaded-G case remains part of the completeness check.
+        with patch.object(wa.subprocess, "run", side_effect=self.download):
+            required = studies.requirements("owner/repo", [key], case="angles-one-attachment")(run, available)
+            self.assertIn("return-thermal-final-circular-loaded-G", required)
+
+    def test_pilot_alias_does_not_accept_other_capitals_or_colliding_names(self):
+        for key, cases in (("distributed-thermal", ["circular-loaded-G"]),
+                           ("return-network-thermal", ["another-G"]),
+                           ("return-network-thermal", ["circular-loaded-G", "circular-loaded-g"])):
+            with self.subTest(key=key, cases=cases), tempfile.TemporaryDirectory() as temporary:
+                folder = Path(temporary)
+                for case in cases:
+                    (folder / (case + ".json")).write_text("{}")
+                if len(list(folder.glob("*.json"))) != len(cases):
+                    continue  # A case-insensitive filesystem cannot represent this collision.
+                with self.assertRaises(AssertionError):
+                    studies.matrix_inputs(key, folder)
+
     def test_latest_distributed_source_requires_every_request_raw_and_final(self):
         newer = {**run_meta("distributed-thermal", 124), "created_at": "2026-12-09T00:01:00Z"}
         older = run_meta("distributed-thermal")

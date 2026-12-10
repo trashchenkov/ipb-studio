@@ -153,14 +153,31 @@ def matrix_cases(folder):
     return cases
 
 
+def matrix_inputs(key, folder):
+    """Map safe archive cases to the original names on the verified source ZIPs."""
+    aliases = {}
+    if key == "return-network-thermal":
+        # This pilot names its physical conductor G in the input and both
+        # artifact names. Adapt only this exact spelling in the staging tree.
+        original, canonical = "circular-loaded-G", "circular-loaded-g"
+        names = {p.stem for p in folder.glob("*.json")}
+        if original in names:
+            assert canonical not in names, "Ambiguous return thermal source case"
+            (folder / (original + ".json")).rename(folder / (canonical + ".json"))
+            aliases[canonical] = original
+    return {name: aliases.get(name, name) for name in matrix_cases(folder)}
+
+
 def artifact_plan(key, run, *, cases=()):
     spec = SOURCES[key]
     if key == "agrawal":
         return [(f"ipb-agrawal-study-{run['id']}", ".")]
     if spec["inputs"]:
         prefix = spec["inputs"]
+        names = cases if isinstance(cases, dict) else {name: name for name in cases}
         return [(prefix + "-inputs", "inputs")] + [
-            (f"{prefix}-{kind}-{case}", f"{kind}-{case}") for case in cases for kind in ("raw", "final")]
+            (f"{prefix}-{kind}-{original}", f"{kind}-{case}")
+            for case, original in names.items() for kind in ("raw", "final")]
     return spec["artifacts"]
 
 
@@ -175,7 +192,7 @@ def requirements(repo, keys, *, case=None):
             with tempfile.TemporaryDirectory(prefix="ipb-study-inputs-") as temporary:
                 destination = Path(temporary) / "inputs"
                 wa.download_attempt_artifact(run, repo, available, spec["inputs"] + "-inputs", destination)
-                cases = matrix_cases(destination)
+                cases = matrix_inputs(key, destination)
                 if case is not None and case not in cases:
                     raise wa.ArtifactUnavailable(f"Source attempt does not contain report case {case}")
         elif case is not None:
@@ -210,10 +227,10 @@ def fetch_one(repo, keys, workspace, *, event=None, run_id=None, attempt=None, c
     prefix = SOURCES[key]["inputs"]
     if prefix:
         selections.append(wa.download_attempt_artifact(run, repo, available, prefix + "-inputs", base / "source/inputs"))
-        cases = matrix_cases(base / "source/inputs")
+        cases = matrix_inputs(key, base / "source/inputs")
         if case is not None:
             assert case in cases, "Requested report case is absent from the selected source"
-            cases = [case]
+            cases = {case: cases[case]}
     for name, destination in artifact_plan(key, run, cases=cases):
         if prefix and destination == "inputs":
             continue
