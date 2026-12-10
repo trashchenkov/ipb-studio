@@ -1,0 +1,84 @@
+name: IPB bounded dimensional gap continuation
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ipb-dimensional-continuation.yml'
+      - 'femm/openfoam_ipb_dimensional_continuation.py'
+      - 'tests/test_openfoam_ipb_dimensional_continuation.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 triangle==20250106
+      - run: python -m unittest discover -s tests -p 'test_openfoam_ipb_dimensional_continuation.py' -v
+  solve:
+    needs: preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        case: [circular-bridge, circular-physical, angles-bridge, angles-physical]
+    env:
+      IPB_OPENFOAM_VERSION: '2512'
+      OPENBLAS_NUM_THREADS: '1'
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 triangle==20250106
+      - run: bash .github/scripts/openfoam-v2512-physical.sh
+      - name: Replay pinned startup and advance two bounded stages
+        run: python femm/openfoam_ipb_dimensional_continuation.py run --repo "$GITHUB_REPOSITORY" --case ${{ matrix.case }} --root case --source-report initial-report --out report
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ipb-continuation-raw-${{ matrix.case }}-${{ github.run_attempt }}
+          path: case/
+          if-no-files-found: warn
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ipb-continuation-report-${{ matrix.case }}-${{ github.run_attempt }}
+          path: report/
+          if-no-files-found: warn
+          retention-days: 60
+  summarize:
+    needs: solve
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 triangle==20250106
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ipb-continuation-report-*-${{ github.run_attempt }}
+          path: results
+      - name: Check signed face flux sums and collect real continuations
+        run: |
+          mkdir cases
+          for c in circular-bridge circular-physical angles-bridge angles-physical; do
+            mv "results/ipb-continuation-report-$c-${{ github.run_attempt }}" "cases/$c"
+          done
+          python femm/openfoam_ipb_dimensional_continuation.py summarize --root cases --out summary
+          cat summary/REPORT.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ipb-continuation-summary-${{ github.run_attempt }}
+          path: summary/
+          retention-days: 60
