@@ -109,14 +109,19 @@ def fetch_checkpoint(artifact_id, expected_digest, level, end, root, proof, *,
         guard()
         staged.rename(root)
 
-    write_new(proof, dict(
+    write_new(proof, transfer_receipt(producer, own, artifact, level, end))
+
+
+def transfer_receipt(producer, own, artifact, level, end):
+    """The same provenance is checked again when resuming a completed comparison."""
+    return dict(
         schema="ipb-kg-directional-transfer-v1", repository=REPOSITORY,
         producing_run_id=producer["id"], producing_run_attempt=producer["run_attempt"],
         producing_commit_sha=producer["head_sha"], source_url=source_url(producer),
         created_at=producer["created_at"], run_started_at=producer["run_started_at"],
         consuming_run_url=source_url(own), consuming_commit_sha=own["head_sha"],
         level=level, end_freefall=end, zip_sha256_verified=True,
-        artifact={key: artifact[key] for key in ("id", "name", "digest", "created_at", "size_in_bytes")}))
+        artifact={key: artifact[key] for key in ("id", "name", "digest", "created_at", "size_in_bytes")})
 
 
 def main():

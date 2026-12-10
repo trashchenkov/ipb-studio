@@ -39,6 +39,6 @@ jobs:
           import unittest
           suite = unittest.defaultTestLoader.discover("tests", pattern="test_kg_*.py")
           result = unittest.TextTestRunner(verbosity=2).run(suite)
-          if not result.wasSuccessful() or result.skipped or result.testsRun < 43:
+          if not result.wasSuccessful() or result.skipped or result.testsRun < 49:
               raise SystemExit("KG diagnostics were incomplete")
           PY

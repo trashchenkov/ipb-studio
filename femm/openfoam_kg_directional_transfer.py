@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import tempfile
 
 import openfoam_kg_directional_source as source
 import workflow_artifacts as artifacts
@@ -41,6 +42,32 @@ def latest(run, inventory, level, limit):
                 run=run["id"], attempt=run["run_attempt"], sha=run["head_sha"])
 
 
+def verify_endpoints(run, inventory, selected):
+    """A deleted final checkpoint must not silently turn an earlier one into the endpoint."""
+    final = artifacts.select_attempt_artifact(
+        run, source.REPOSITORY, inventory, "kg-directional-comparison", legacy_names=())
+    assert final["workflow_run"]["repository_id"] == run["head_repository"]["id"]
+    created = artifacts.timestamp(final["created_at"])
+    assert artifacts.timestamp(run["run_started_at"]) <= created <= artifacts.timestamp(run["updated_at"])
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp) / "comparison"
+        source.download_zip(final, root)
+        result = json.loads((root / "result.json").read_bytes())
+        assert result["schema"] == "ipb-kg-directional-comparison-v1"
+        for level, record in selected.items():
+            end = record["end"]
+            assert result["rows"][level]["end_freefall"] == end, f"Missing final {level} checkpoint"
+            matches = [a for a in inventory if a.get("id") == record["id"]]
+            assert len(matches) == 1, "Ambiguous checkpoint ID"
+            item = matches[0]
+            assert artifacts.timestamp(item["created_at"]) <= created, "Checkpoint postdates comparison"
+            receipt = json.loads((root / f"{level}.json").read_bytes())
+            # The producing workflow compares two artifacts of its own attempt.
+            expected = source.transfer_receipt(run, run, item, level, end)
+            assert json.dumps(receipt, sort_keys=True) == json.dumps(expected, sort_keys=True), (
+                f"Different final {level} checkpoint receipt")
+
+
 def plan(env):
     limit = number(env["LIMIT"])
     assert limit in ENDPOINTS, "Limit must be a multiple of 30 in 30..510"
@@ -65,6 +92,7 @@ def plan(env):
     inventory = artifacts.list_artifacts(source.REPOSITORY, run_id)
     selected = {level: latest(run, inventory, level, limit) for level in LEVELS}
     assert selected["radial"]["id"] != selected["angular"]["id"], "Reused checkpoint ID"
+    verify_endpoints(run, inventory, selected)
     source.check_current(own, completed=False)
     source.check_current(run, completed=True)
     return selected
