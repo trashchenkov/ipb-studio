@@ -1,0 +1,198 @@
+name: KG directional chain
+on:
+  workflow_call:
+    inputs:
+      level:
+        type: string
+        required: true
+      limit:
+        type: string
+        required: true
+      record:
+        type: string
+        required: true
+    outputs:
+      record:
+        value: ${{ jobs.finish.outputs.record }}
+permissions:
+  actions: read
+  contents: read
+jobs:
+  # One solver per runner, up to 17 intervals of 30. Stop independently
+  # when this direction is confirmed or reaches the requested endpoint.
+  step_01:
+    uses: ./.github/workflows/kg-directional-stage.yml
+    with:
+      level: ${{ inputs.level }}
+      limit: ${{ inputs.limit }}
+      record: ${{ inputs.record }}
+  step_02:
+    needs: step_01
+    if: needs.step_01.outputs.more == 'true'
+    uses: ./.github/workflows/kg-directional-stage.yml
+    with:
+      level: ${{ inputs.level }}
+      limit: ${{ inputs.limit }}
+      record: ${{ needs.step_01.outputs.record }}
+  step_03:
+    needs: step_02
+    if: needs.step_02.outputs.more == 'true'
+    uses: ./.github/workflows/kg-directional-stage.yml
+    with:
+      level: ${{ inputs.level }}
+      limit: ${{ inputs.limit }}
+      record: ${{ needs.step_02.outputs.record }}
+  step_04:
+    needs: step_03
+    if: needs.step_03.outputs.more == 'true'
+    uses: ./.github/workflows/kg-directional-stage.yml
+    with:
+      level: ${{ inputs.level }}
+      limit: ${{ inputs.limit }}
+      record: ${{ needs.step_03.outputs.record }}
+  step_05:
+    needs: step_04
+    if: needs.step_04.outputs.more == 'true'
+    uses: ./.github/workflows/kg-directional-stage.yml
+    with:
+      level: ${{ inputs.level }}
+      limit: ${{ inputs.limit }}
+      record: ${{ needs.step_04.outputs.record }}
+  step_06:
+    needs: step_05
+    if: needs.step_05.outputs.more == 'true'
+    uses: ./.github/workflows/kg-directional-stage.yml
+    with:
+      level: ${{ inputs.level }}
+      limit: ${{ inputs.limit }}
+      record: ${{ needs.step_05.outputs.record }}
+  step_07:
+    needs: step_06
+    if: needs.step_06.outputs.more == 'true'
+    uses: ./.github/workflows/kg-directional-stage.yml
+    with:
+      level: ${{ inputs.level }}
+      limit: ${{ inputs.limit }}
+      record: ${{ needs.step_06.outputs.record }}
+  step_08:
+    needs: step_07
+    if: needs.step_07.outputs.more == 'true'
+    uses: ./.github/workflows/kg-directional-stage.yml
+    with:
+      level: ${{ inputs.level }}
+      limit: ${{ inputs.limit }}
+      record: ${{ needs.step_07.outputs.record }}
+  step_09:
+    needs: step_08
+    if: needs.step_08.outputs.more == 'true'
+    uses: ./.github/workflows/kg-directional-stage.yml
+    with:
+      level: ${{ inputs.level }}
+      limit: ${{ inputs.limit }}
+      record: ${{ needs.step_08.outputs.record }}
+  step_10:
+    needs: step_09
+    if: needs.step_09.outputs.more == 'true'
+    uses: ./.github/workflows/kg-directional-stage.yml
+    with:
+      level: ${{ inputs.level }}
+      limit: ${{ inputs.limit }}
+      record: ${{ needs.step_09.outputs.record }}
+  step_11:
+    needs: step_10
+    if: needs.step_10.outputs.more == 'true'
+    uses: ./.github/workflows/kg-directional-stage.yml
+    with:
+      level: ${{ inputs.level }}
+      limit: ${{ inputs.limit }}
+      record: ${{ needs.step_10.outputs.record }}
+  step_12:
+    needs: step_11
+    if: needs.step_11.outputs.more == 'true'
+    uses: ./.github/workflows/kg-directional-stage.yml
+    with:
+      level: ${{ inputs.level }}
+      limit: ${{ inputs.limit }}
+      record: ${{ needs.step_11.outputs.record }}
+  step_13:
+    needs: step_12
+    if: needs.step_12.outputs.more == 'true'
+    uses: ./.github/workflows/kg-directional-stage.yml
+    with:
+      level: ${{ inputs.level }}
+      limit: ${{ inputs.limit }}
+      record: ${{ needs.step_12.outputs.record }}
+  step_14:
+    needs: step_13
+    if: needs.step_13.outputs.more == 'true'
+    uses: ./.github/workflows/kg-directional-stage.yml
+    with:
+      level: ${{ inputs.level }}
+      limit: ${{ inputs.limit }}
+      record: ${{ needs.step_13.outputs.record }}
+  step_15:
+    needs: step_14
+    if: needs.step_14.outputs.more == 'true'
+    uses: ./.github/workflows/kg-directional-stage.yml
+    with:
+      level: ${{ inputs.level }}
+      limit: ${{ inputs.limit }}
+      record: ${{ needs.step_14.outputs.record }}
+  step_16:
+    needs: step_15
+    if: needs.step_15.outputs.more == 'true'
+    uses: ./.github/workflows/kg-directional-stage.yml
+    with:
+      level: ${{ inputs.level }}
+      limit: ${{ inputs.limit }}
+      record: ${{ needs.step_15.outputs.record }}
+  step_17:
+    needs: step_16
+    if: needs.step_16.outputs.more == 'true'
+    uses: ./.github/workflows/kg-directional-stage.yml
+    with:
+      level: ${{ inputs.level }}
+      limit: ${{ inputs.limit }}
+      record: ${{ needs.step_16.outputs.record }}
+  finish:
+    needs: [step_01, step_02, step_03, step_04, step_05, step_06, step_07, step_08, step_09, step_10, step_11, step_12, step_13, step_14, step_15, step_16, step_17]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      record: ${{ steps.last.outputs.record }}
+    steps:
+      - name: Require an uninterrupted chain and exact stop condition
+        id: last
+        env:
+          STAGES: ${{ toJSON(needs) }}
+          GRID: ${{ inputs.level }}
+          LIMIT: ${{ inputs.limit }}
+          START: ${{ inputs.record }}
+        run: |
+          python - <<'PY'
+          import os, json
+          jobs = json.loads(os.environ["STAGES"])
+          previous = json.loads(os.environ["START"])
+          more = True
+          for index in range(1, 18):
+              job = jobs[f"step_{index:02d}"]
+              if not more:
+                  assert job["result"] == "skipped", job["result"]
+                  continue
+              assert job["result"] == "success", job["result"]
+              outputs = job["outputs"]
+              record = json.loads(outputs["record"])
+              assert record["level"] == os.environ["GRID"]
+              assert record["attempt"] == int(os.environ["GITHUB_RUN_ATTEMPT"])
+              assert record["run"] == int(os.environ["GITHUB_RUN_ID"])
+              assert record["sha"] == os.environ["GITHUB_SHA"]
+              assert record["end"] > 0 and record["end"] <= int(os.environ["LIMIT"])
+              assert record["end"] == previous["end"] + 30 or (index == 1 and record["end"] == previous["end"])
+              assert outputs["more"] in ("true", "false")
+              more = outputs["more"] == "true"
+              previous = record
+          assert not more, "Incomplete chain"
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              print("record=" + json.dumps(previous, separators=(",", ":")), file=output)
+          PY

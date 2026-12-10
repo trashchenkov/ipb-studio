@@ -1,0 +1,132 @@
+name: Advance one KG directional interval
+on:
+  workflow_call:
+    inputs:
+      level:
+        required: true
+        type: string
+      limit:
+        required: true
+        type: string
+      record:
+        required: true
+        type: string
+    outputs:
+      record:
+        value: ${{ jobs.solve.outputs.record }}
+      more:
+        value: ${{ jobs.solve.outputs.more }}
+permissions:
+  actions: read
+  contents: read
+jobs:
+  solve:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    outputs:
+      record: ${{ steps.receipt.outputs.record }}
+      more: ${{ steps.receipt.outputs.more }}
+    env:
+      GRID: ${{ inputs.level }}
+      LIMIT: ${{ inputs.limit }}
+      RECORD: ${{ inputs.record }}
+      OPENBLAS_NUM_THREADS: '1'
+      IPB_OPENFOAM_VERSION: '2512'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 triangle==20250106
+      - name: Fetch the preceding archive by immutable ID
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python femm/openfoam_kg_directional_transfer.py fetch --level "$GRID" --root case --proof input.json
+      - name: Decide whether to advance or carry forward a verified endpoint
+        id: next
+        run: |
+          python - <<'PY'
+          import json, os, shutil, sys
+          from pathlib import Path
+          sys.path.insert(0, 'femm')
+          import openfoam_kg_directional as study
+          old = json.loads(os.environ["RECORD"])["end"]
+          limit = int(os.environ["LIMIT"])
+          assert old <= limit and limit in range(30, 511, 30)
+          done = False
+          if old:
+              r = study.replay(Path("case"))
+              assert r["level"] == os.environ["GRID"] and r["end_freefall"] == old
+              done = r["complete"] or old == limit
+              if done:
+                  Path("report").mkdir()
+                  study.gs.dump(Path("report/result.json"), r)
+                  shutil.copyfile("case/checkpoint-field.npz", "report/field.npz")
+                  Path("report/REPORT.md").write_text(study.grid.stage_report(r))
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              print("solve=" + str(not done).lower(), file=output)
+              print("end=" + str(old if done else old + 30), file=output)
+          PY
+      - if: steps.next.outputs.solve == 'true'
+        run: bash .github/scripts/openfoam-v2512-physical.sh
+      - name: Advance from rest or the exact pressure-preserving restart
+        if: steps.next.outputs.solve == 'true'
+        timeout-minutes: 270
+        env:
+          END: ${{ steps.next.outputs.end }}
+        run: python femm/openfoam_kg_directional.py advance --level "$GRID" --end "$END" --root case --out report
+      - name: Preserve the input receipt and numerical state
+        run: |
+          if [ -f input.json ]; then cp input.json report/; fi
+          cat report/REPORT.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        id: checkpoint
+        with:
+          name: kg-directional-checkpoint-${{ inputs.level }}-${{ steps.next.outputs.end }}-a${{ github.run_attempt }}
+          path: case/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+      - name: Bind the next job to this attempt, endpoint and ZIP
+        id: receipt
+        env:
+          END: ${{ steps.next.outputs.end }}
+          ARTIFACT_ID: ${{ steps.checkpoint.outputs.artifact-id }}
+          DIGEST: ${{ steps.checkpoint.outputs.artifact-digest }}
+          SOLVED: ${{ steps.next.outputs.solve }}
+        run: |
+          python - <<'PY'
+          import json, os, re
+          env = os.environ
+          r = json.load(open("report/result.json"))
+          assert r["level"] == env["GRID"] and r["end_freefall"] == int(env["END"])
+          assert re.fullmatch("[a-f0-9]{64}", env["DIGEST"])
+          record = dict(level=r["level"], end=r["end_freefall"], run=int(env["GITHUB_RUN_ID"]),
+                        attempt=int(env["GITHUB_RUN_ATTEMPT"]), sha=env["GITHUB_SHA"],
+                        id=int(env["ARTIFACT_ID"]), digest="sha256:" + env["DIGEST"])
+          more = r["state"] == "running" and r["end_freefall"] < int(env["LIMIT"])
+          with open("report/receipt.json", "w") as stream:
+              json.dump(dict(checkpoint=record, previous=json.loads(env["RECORD"]),
+                             advanced=env["SOLVED"] == "true"), stream, indent=2)
+          with open(env["GITHUB_OUTPUT"], "a") as output:
+              print("record=" + json.dumps(record, separators=(",", ":")), file=output)
+              print("more=" + str(more).lower(), file=output)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kg-directional-report-${{ inputs.level }}-${{ steps.next.outputs.end }}-a${{ github.run_attempt }}
+          path: report/
+          if-no-files-found: error
+          retention-days: 60
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: kg-directional-diagnostics-${{ inputs.level }}-${{ steps.next.outputs.end }}-a${{ github.run_attempt }}
+          path: |
+            case/*.log
+            report/
+            input.json
+          if-no-files-found: warn
+          retention-days: 14
