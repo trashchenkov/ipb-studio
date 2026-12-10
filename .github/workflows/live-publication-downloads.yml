@@ -36,7 +36,7 @@ jobs:
         run: |
           npm install --no-save playwright@1.56.1
           npx playwright install --with-deps chromium
-      - name: Download JSON and PDF from six real publications
+      - name: Download JSON and PDF from eight real publications
         env:
           EXPECTED_GENERATOR_SHA: ${{ github.event.workflow_run.head_sha || inputs.generator_sha || '' }}
         run: node tests/live-publication-downloads.cjs browser/live-downloads
