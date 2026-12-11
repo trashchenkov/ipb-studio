@@ -84,3 +84,23 @@ test('summary refuses mismatched FEMM source and does not call a nonconverged th
  const t=catalog.sources.find(s=>s.key==='thermal'),r=catalog.row(t,read(t.path).entries[0],archive),v=read(r.sourcePath);
  assert.throws(()=>catalog.summarizeResult(r,{...v,result:{...v.result,converged:false}}),/Неверное/);
 });
+
+test('new catalog enforces source identity and complete modern thermal manifests like the specialized archive',()=>{
+ const s=catalog.sources.find(s=>s.key==='thermal'),e=read(s.path).entries.find(e=>e.source_provenance_version===2);
+ const r=catalog.row(s,e,archive),obj=read(r.sourcePath);
+ assert(catalog.summarizeResult(r,obj));
+ for(const change of [{source_provenance_version:1},{source_commit_sha:'c'.repeat(40)},{run_url:obj.provenance.run_url+'/extra'},{created_at:'2026-02-31T00:00:00Z'},{repository:'other/repo'},{workflow_run_attempt:2},{final_field_replay_max_K:.1}]){
+  assert.throws(()=>catalog.summarizeResult(r,{...obj,provenance:{...obj.provenance,...change}}));
+ }
+ assert.throws(()=>catalog.row(s,{...e,files_sha256:{}},archive),/манифест/);
+ assert.throws(()=>catalog.row(s,{...e,repository:'other/repo'},archive),/репозиторий/);
+ const f=catalog.sources[0],fe=read(f.path).runs[0],fr=catalog.row(f,fe,archive),v=read(fr.sourcePath);
+ for(const patch of [{repository:'other/repo'},{workflow_run_attempt:2},{source_run_url:'https://example.org'},{created_at:'2026-02-29T00:00:00Z'}])
+  assert.throws(()=>catalog.summarizeResult(fr,{...v,provenance:{...v.provenance,...patch}}));
+});
+test('network summary rejects a payload inconsistent with its exact indexed kind, length or loss',()=>{
+ const s=catalog.sources.find(s=>s.key==='network'),e=read(s.path).entries[0],r=catalog.row(s,e,archive),obj=read(r.sourcePath);
+ for(const patch of [{kind:e.kind==='return'?'shell':'return'},{length_m:e.length_m+1},{total_losses_W:e.total_losses_W+1}]){
+  assert.throws(()=>catalog.summarizeResult(catalog.row(s,{...e,...patch},archive),obj));
+ }
+});

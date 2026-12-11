@@ -9,6 +9,7 @@ const sources=[
  {key:'network',title:'Продольные электрические сети',path:'studies/networks/index.json',schema:'ipb-network-index-v1',list:'entries',page:'network-results.html'},
  {key:'network-thermal',title:'Продольные электротепловые сети',path:'studies/shell-network-thermal/index.json',schema:'ipb-shell-network-thermal-index-v1',list:'entries',page:'shell-network-thermal.html'}
 ];
+const Archive=root.IPBStudyArchive||(typeof require==='function'?require('./study_archive_ui.js'):null);
 const positive=n=>Number.isSafeInteger(n)&&n>0;
 const validHash=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
 const validCommit=v=>typeof v==='string'&&/^[a-f0-9]{40}$/.test(v);
@@ -25,14 +26,14 @@ function row(src,r,archive){
   requireValue(r.path==='results/run-'+run+'.json','Некорректный адрес FEMM');
   return {key:src.key,id:'run-'+run,run,attempt,runLabel,title:'FEMM · сохранённое сечение',
     description:[mode(r.mode),Number.isFinite(r.mesh_mm)?'сетка '+fmt(r.mesh_mm)+' мм':''].filter(Boolean).join(' · '),
-    href:'./index.html?run='+run+'#results',sourceURL:archive.sourceURL(r),sourcePath:r.path};
+    href:'./index.html?run='+run+'#results',sourceURL:archive.sourceURL(r),sourcePath:r.path,indexEntry:r};
  }
  requireValue(typeof r.case==='string'&&/^[a-z0-9-]{1,80}$/.test(r.case),'Некорректное имя расчёта');
  const legacy='run-'+run+'/'+r.case,modern='run-'+run+'/attempt-'+attempt+'/'+r.case;
  requireValue((r.id===legacy||attempt!==null&&r.id===modern)&&r.path===r.id+'/result.json','Путь не соответствует запуску');
  let title,description;
  if(src.key==='thermal'){
-  archive.caseEntry(r);
+  archive.caseEntry(r);archive.thermalIntegrity(r);
   title='Распределённый нагрев';
   description=[shape(r.shape),mode(r.mode),Number.isFinite(r.current_rms_A)?fmt(r.current_rms_A/1000)+' кА RMS':''].filter(Boolean).join(' · ');
  }else{
@@ -44,7 +45,7 @@ function row(src,r,archive){
   description=[positive(r.section_count)?'участков: '+r.section_count:'',Number.isFinite(r.length_m)?fmt(r.length_m)+' м':''].filter(Boolean).join(' · ');
  }
  return {key:src.key,id:r.id,run,attempt,runLabel,title,description,caseName:r.case,
-    date:text(r.created_at),href:'./'+src.page+'?id='+encodeURIComponent(r.id),
+    indexEntry:r,date:text(r.created_at),href:'./'+src.page+'?id='+encodeURIComponent(r.id),
     sourcePath:src.path.slice(0,-'index.json'.length)+r.path,
     sourceHash:src.key==='network'?r.result_sha256:r.files_sha256?.['result.json'],
     storedPdfHash:src.key==='network-thermal'?r.files_sha256?.['report.pdf']:undefined,
@@ -109,6 +110,7 @@ function summarizeResult(entry,obj){
  if(entry.key==='femm'){
   check(obj.schema==='ipb-femm-result-v2'&&obj.provenance?.status==='validated','Неверный результат FEMM');
   identity(obj.provenance,'workflow_run_id','workflow_run_attempt');
+  Archive.femmMatches(entry.indexEntry,obj);
   job=obj.job;const r=obj.result;
   check(Array.isArray(r?.regions)&&r.regions.length===6&&new Set(r.regions.map(v=>v.phase+':'+v.region)).size===6,'Неполные металлические области');
   const t=r.thermal;
@@ -135,6 +137,8 @@ function summarizeResult(entry,obj){
  }else if(entry.key==='thermal'){
   check(obj.schema==='ipb-distributed-thermal-publication-v1'&&obj.result?.converged===true,'Неверное распределённое решение');
   identity(obj.provenance,'run_id','run_attempt');check(obj.provenance.id===entry.id,'Другой идентификатор температурного поля');
+  Archive.thermalMatches(entry.indexEntry,obj.provenance);
+  check(obj.result.schema==='ipb-distributed-thermal-result-v1','Неверный тип теплового результата');
   const r=obj.result,h=r.history.at(-1);job=r.final_job;kind='distributed';title='Распределённый связанный нагрев';
   limit='Максимумы дискретного температурного поля; эффективный k зазора, без CFD и осевого переноса.';
   metric('loss_W_per_m','Суммарные потери трёх фаз',h.total_loss_W_per_m,'Вт/м');
@@ -147,6 +151,8 @@ function summarizeResult(entry,obj){
   const ret=heated?'ipb-return-network-thermal-result-v1':'ipb-return-network-result-v1';
   check([abc,ret].includes(obj.schema),'Неверный тип продольной сети');
   const hasG=obj.schema===ret,req=heated?obj.requested_job.network:obj.requested_job;
+  const indexKind=heated?(hasG?'femm_return_network_thermal':'femm_shell_network_thermal'):(hasG?'return':'shell');
+  check(entry.indexEntry.kind===indexKind,'Тип сети не соответствует записи архива');
   check(req.schema===(hasG?'ipb-return-network-job-v1':'ipb-shell-network-job-v1'),'Неверный тип задания сети');
   job=req.electromagnetic_job;kind=heated?(hasG?'return-thermal':'network-thermal'):(hasG?'return-network':'network');
   title=(heated?'Электротепловая сеть ':'Электрическая сеть ')+(hasG?'ABC + G':'ABC');
@@ -158,6 +164,8 @@ function summarizeResult(entry,obj){
   check(sections.every((s,i)=>s.index===i+1&&s.length_m===lengths[i]),'Длины участков не совпадают');
   input('length_m','Физическая длина',lengths.reduce((a,b)=>a+b,0),'м');input('sections','Участков',sections.length);
   const c=final.checks;
+  const near=(a,b)=>finite(a)&&finite(b)&&Math.abs(a-b)<=1e-7*Math.max(1,Math.abs(a),Math.abs(b));
+  check(sections.length===entry.indexEntry.section_count&&near(lengths.reduce((a,b)=>a+b,0),entry.indexEntry.length_m)&&near(c.total_losses_W,entry.indexEntry.total_losses_W),'Потери или длина не соответствуют записи архива');
   metric('total_losses_W','Полные электрические потери',c.total_losses_W,'Вт');
   metric('metal_losses_W','Потери в металлах',c.metal_losses_W,'Вт');
   const links=c.link_losses_W??c.contact_losses_W;

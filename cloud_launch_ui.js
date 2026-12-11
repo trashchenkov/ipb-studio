@@ -1,7 +1,7 @@
 /* Local cloud launch receipt. It is a tracking hint, not server-side proof. */
 (function(root,factory){
- const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;root.IPBCloudLaunch=api;
-})(globalThis,function(){
+ const api=factory(root.IPBStudyArchive||(typeof require==='function'?require('./study_archive_ui.js'):null));if(typeof module==='object'&&module.exports)module.exports=api;root.IPBCloudLaunch=api;
+})(globalThis,function(Archive){
 'use strict';
 const REPO='trashchenkov/ipb-studio',WORKFLOW='unified-calculation.yml';
 const URL='https://github.com/'+REPO+'/actions/runs/';
@@ -14,8 +14,9 @@ function parseReceipt(r){
     !Number.isSafeInteger(r.run_id)||r.run_id<=0||r.run_url!==URL+r.run_id||!KINDS.includes(r.kind)||
     typeof r.publish_result!=='boolean'||typeof r.request_sha256!=='string'||!/^[a-f0-9]{64}$/.test(r.request_sha256)||
     !Number.isSafeInteger(r.request_bytes)||r.request_bytes<=0||r.request_bytes>60000||
-    typeof r.submitted_at!=='string'||!Number.isFinite(Date.parse(r.submitted_at)))
+    typeof r.submitted_at!=='string')
   throw Error('Некорректная квитанция запуска. Неподтверждённый или чужой запуск не принят.');
+ Archive.sourceTime(r.submitted_at);
  return {...r};
 }
 function exactRun(r,id){
