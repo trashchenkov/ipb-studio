@@ -75,10 +75,10 @@ async function boot(){
   const matches=all.filter(r=>(select.value==='all'||select.value===r.key)&&tokens.every(t=>[r.title,r.description,r.runLabel,r.id,r.date].join(' ').toLocaleLowerCase('ru').includes(t)));
   host.replaceChildren();
   for(const r of matches){
-   const tr=node('tr',null);
+   const tr=node('tr',null,{'data-catalog-id':r.id,'data-catalog-source':r.key});
    const cell=node('td',null);
    cell.append(node('strong',r.title),node('div',r.description,{class:'muted'}));
-   const ident=node('td',null);ident.append(node('div',r.runLabel),node('small',r.caseName||r.id,{class:'muted'}));
+   const ident=node('td',null);ident.append(node('div',r.runLabel),node('small',r.id,{class:'muted'}));
    if(r.date)ident.append(node('div',r.date.slice(0,10),{class:'muted'}));
    const actions=node('td',null,{class:'catalog-actions'});
    actions.append(link('Открыть расчёт',r.href));

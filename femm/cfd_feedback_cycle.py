@@ -151,6 +151,45 @@ def load_case(repo,shape,root):
         target=target,specs=specs,solve=solve,S=S,labels=labels[sl])
 
 
+def canonical_restart_folder(root,job):
+    """Normalize only the branch directory name to its OpenFOAM time format.
+
+    A copied latestTime directory can have more significant digits than
+    timePrecision. OpenFOAM reconstructs the name using controlDict, rather
+    than necessarily using the literal directory name returned by Python.
+    Do not edit any stored field or uniform/time metadata.
+    """
+    times=of.time_dirs(root)
+    require(len(times)==1,"Expected a single copied positive-time checkpoint")
+    t,folder=times[0]
+    text=of.strip((root/"system/controlDict").read_text())
+    formats=re.findall(r"\btimeFormat\s+(\w+)\s*;",text)
+    precisions=re.findall(r"\btimePrecision\s+(\d+)\s*;",text)
+    require(formats==["general"] and len(precisions)==1,"Unsupported time naming format")
+    precision=int(precisions[0])
+    require(10<=precision<=17 and math.isfinite(t) and t>0,"Invalid restart time precision")
+    # Python's general formatting agrees with the observed OpenFOAM
+    # timeName for the physical time range of this diagnostic.
+    name=format(t,f".{precision}g")
+    new=root/name
+    shift=abs(float(name)-t)
+    unit=job["conditions"]["freefall_time_s"]
+    require(math.isfinite(unit) and unit>0 and shift/unit<1e-9,"Restart name would shift physical time")
+    required=("p","p_rgh","T","U","uniform/time")
+    require(all((folder/p).is_file() for p in required),"Incomplete copied restart fields")
+    before={p.relative_to(folder).as_posix():temporal.file_hash(p) for p in folder.rglob("*") if p.is_file()}
+    old_name=folder.name
+    if new!=folder:
+        require(not new.exists(),"Canonical time folder already exists")
+        folder.rename(new)
+    after={p.relative_to(new).as_posix():temporal.file_hash(p) for p in new.rglob("*") if p.is_file()}
+    require(before==after,"Restart field bytes changed while normalizing name")
+    receipt=dict(source_time_name=old_name,branch_time_name=new.name,time_precision=precision,
+                 time_shift_s=shift,time_shift_freefall=shift/unit,checkpoint_files_preserved=True)
+    print("Canonical branch restart",receipt,flush=True)
+    return new,receipt
+
+
 def configure(root,job):
     p=root/"system/controlDict"
     text=p.read_text()
@@ -211,7 +250,7 @@ def advance(case,root,name,relax):
     job=case["job"];source=case["raw"]
     restart.copy_case(source,case["folder"],root)
     shutil.copytree(source/"0",root/"0")
-    folder=root/case["folder"].name
+    folder,checkpoint_name=canonical_restart_folder(root,job)
     values=face_temperature_map(job,case["faces"],case["feedback"],relax)
     original={p.relative_to(folder).as_posix():temporal.file_hash(p) for p in folder.rglob("*") if p.is_file()}
     if relax:
@@ -264,7 +303,7 @@ def advance(case,root,name,relax):
         native_owner_flux_1pct=max(last["native_owner_relative_difference"].values())<=.01)
     steps=timecheck.read_steps(root,window=(END-START)*job["conditions"]["freefall_time_s"])
     require(math.isclose(steps["end_time"]/job["conditions"]["freefall_time_s"],END,abs_tol=1e-6),"Actual time mismatch")
-    return dict(name=name,relaxation=relax,wall_temperature_range_K={p:[float(v.min()),float(v.max())] for p,v in values.items()},
+    return dict(name=name,relaxation=relax,checkpoint_name=checkpoint_name,wall_temperature_range_K={p:[float(v.min()),float(v.max())] for p,v in values.items()},
         pressure_anchor=anchor,snapshots=rows,energy_balance=energy,actual_steps=steps,
         checks=checks,transient_screen_passed=all(checks.values()),
         static_sha256=static,saved_sha256=start.all_saved_hashes(root)),wall_rows,fields

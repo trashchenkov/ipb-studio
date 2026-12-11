@@ -51,7 +51,7 @@ const read=p=>JSON.parse(fs.readFileSync(path.join(root,p),'utf8'));
  await p.locator('#catalogType').selectOption('network-thermal');const entries=read('studies/shell-network-thermal/index.json').entries;
  assert.equal(await p.locator('#catalogRows tr').count(),entries.length);
  const chosen=entries[0];await p.locator('#catalogSearch').fill(String(chosen.run_id));
- const target=p.locator('#catalogRows tr').filter({hasText:chosen.id});assert.equal(await target.count(),1);
+ const target=p.locator('#catalogRows tr[data-catalog-id="'+chosen.id+'"][data-catalog-source="network-thermal"]');assert.equal(await target.count(),1);assert.match(await target.textContent(),new RegExp(chosen.id));
  const expected='./shell-network-thermal.html?id='+encodeURIComponent(chosen.id);
  assert.equal(await target.getByRole('link',{name:'Открыть расчёт',exact:true}).getAttribute('href'),expected);
  assert.equal(await target.getByRole('link',{name:'Восстановить задание',exact:true}).getAttribute('href'),'./index.html?restore=network-thermal:'+encodeURIComponent(chosen.id)+'#calculate');

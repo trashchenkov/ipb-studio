@@ -57,3 +57,29 @@ boundaryField
         np.testing.assert_array_equal(f.of.boundary_values(actual,"hot",2,1)[:,0],v["hot"])
         self.assertIn("frontAndBack\n    {\n        type empty;",actual)
         with self.assertRaises(ValueError):f.rewrite_temperature(text.replace("fixedValue","zeroGradient"),j,v)
+
+
+    def test_canonical_checkpoint_name_preserves_bytes(self):
+        import tempfile
+        import cfd_feedback_cycle as f
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            (root/"system").mkdir()
+            (root/"system/controlDict").write_text("timeFormat general;\ntimePrecision 12;\n")
+            old=root/"1.627920399838085"
+            old.mkdir();(old/"uniform").mkdir()
+            fields={"p":b"p bytes","p_rgh":b"p_rgh bytes","U":b"U bytes",
+                    "T":b"T bytes","uniform/time":b"time bytes","grad(T)":b"gradient"}
+            for key,value in fields.items():(old/key).write_bytes(value)
+            job={"conditions":{"freefall_time_s":1.627920399838085/3}}
+            new,receipt=f.canonical_restart_folder(root,job)
+            self.assertEqual(new.name,"1.62792039984")
+            self.assertFalse(old.exists())
+            self.assertTrue(receipt["checkpoint_files_preserved"])
+            self.assertLess(receipt["time_shift_freefall"],1e-9)
+            self.assertEqual({k:(new/k).read_bytes() for k in fields},fields)
+            same,second=f.canonical_restart_folder(root,job)
+            self.assertEqual(same,new)
+            self.assertEqual(second["time_shift_s"],0)
+            (new/"p").unlink()
+            with self.assertRaisesRegex(ValueError,"Incomplete"):f.canonical_restart_folder(root,job)
