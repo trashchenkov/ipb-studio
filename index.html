@@ -203,6 +203,7 @@ renderParametric();
 </script>
 <script src="./thermal.js"></script><script src="./electrothermal.js"></script><script src="./network_editor.js"></script>
 <script src="./study_archive_ui.js"></script>
+<script src="./cloud_launch_ui.js"></script>
 <script>(()=>{
 'use strict';
 const $=id=>document.getElementById(id);
@@ -790,7 +791,8 @@ $('copyJobGitHub').onclick=async()=>{
   try{box.value=JSON.stringify(buildUnifiedRequest(),null,2);}
   catch(e){$('githubRunHelp').textContent='Задание не подготовлено: '+e.message;return;}
   trackedRunId=null;localLaunchReceipt=null;lastRuns=[];lastPublished=[];lastExtendedPublished=[];
-  try{localStorage.removeItem('ipb_studio_tracked_run');}catch(e){}
+  try{IPBCloudLaunch.saveTracking(localStorage,null);}catch(e){}
+  $('localLaunchStatus').textContent='Подготовлено новое задание. Прежняя квитанция больше не отслеживается.';
   $('githubRunState').textContent='Задание подготовлено. После запуска в GitHub нажмите «Проверить состояние и результаты» и выберите новый запуск из списка.';
   $('githubQuickStatus').textContent='Задание подготовлено, но не отправлено. Запустите его через GitHub.';
   try{
@@ -825,18 +827,23 @@ $('importCloudReceipt').onchange=async e=>{
    try{
     const bytes=new TextEncoder().encode(IPBCloudLaunch.requestText(buildUnifiedRequest()));
     const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).map(x=>x.toString(16).padStart(2,'0')).join('');
-    relation=digest===receipt.request_sha256?'Текущий JSON совпадает с хешем квитанции.':'Текущий JSON отличается от квитанции; редактор не изменён.';
+    relation=digest===receipt.request_sha256&&bytes.length===receipt.request_bytes?'Текущий JSON совпадает с хешем квитанции.':'Текущий JSON отличается от квитанции; редактор не изменён.';
    }catch(err){relation='Текущий редактор не готов к сравнению с отправленным файлом.';}
   }
   localLaunchReceipt=receipt;trackedRunId=receipt.run_id;
-  try{localStorage.setItem('ipb_studio_tracked_run',String(trackedRunId));}catch(err){}
-  status.textContent='Выбран запуск #'+receipt.run_id+'. '+relation+' Квитанция локальная; исходные данные сервера проверяются после расчёта.';
+  let stored=false;try{stored=IPBCloudLaunch.saveTracking(localStorage,trackedRunId,receipt);}catch(err){}
+  status.textContent='Выбран запуск #'+receipt.run_id+'. '+relation+' Квитанция локальная; исходные данные сервера проверяются после расчёта.'+(stored?' Отслеживание сохранено в этом браузере.':' Не удалось сохранить отслеживание между посещениями.');
   await checkRunAndResults();
  }catch(err){status.textContent='Квитанция отклонена: '+err.message;}
  finally{e.target.value='';}
 };
 $('refreshGitHubResults').onclick=checkRunAndResults;
-$('githubRunSelect').onchange=()=>{trackedRunId=Number($('githubRunSelect').value)||null;if(localLaunchReceipt?.run_id!==trackedRunId)localLaunchReceipt=null;try{if(trackedRunId)localStorage.setItem('ipb_studio_tracked_run',String(trackedRunId));else localStorage.removeItem('ipb_studio_tracked_run');}catch(e){}renderTrackedRun(lastRuns,[...lastPublished,...lastExtendedPublished]);};
+$('githubRunSelect').onchange=()=>{
+ trackedRunId=Number($('githubRunSelect').value)||null;
+ if(localLaunchReceipt&&localLaunchReceipt.run_id!==trackedRunId){localLaunchReceipt=null;$('localLaunchStatus').textContent='Выбран другой запуск. Прежняя квитанция больше не отслеживается.';}
+ try{IPBCloudLaunch.saveTracking(localStorage,trackedRunId,localLaunchReceipt);}catch(e){}
+ renderTrackedRun(lastRuns,[...lastPublished,...lastExtendedPublished],localLaunchReceipt&&trackedRunId===localLaunchReceipt.run_id?localLaunchExactError:'');
+};
 
 $('exportLua').onclick=()=>{const j=job();if(validate(j).length)return;try{download('case_'+j.electrical.mode+'.lua',luaFromJob(j),'text/plain');}catch(error){alert(error.message);}};
 $('singlePassJob').onclick=()=>{delete preservedJob.thermal;delete preservedJob.fault_case;if(preservedJob.electrical)delete preservedJob.electrical.fault_phasors_rms_A;workflowUpdated();};
@@ -853,8 +860,18 @@ loadSaved();refreshSelects();updateDrafts();workflowUpdated();window.IPBNetworkE
 
 // GitHub status is public, read-only; no credentials are stored in IPB Studio.
 const WORKFLOW_APIS=['unified-calculation.yml','femm.yml'].map(name=>'https://api.github.com/repos/trashchenkov/ipb-studio/actions/workflows/'+name+'/runs?event=workflow_dispatch&per_page=15');
-let lastRuns=[],lastPublished=[],lastExtendedPublished=[],trackedRunId=null,localLaunchReceipt=null;
-try{const n=Number(localStorage.getItem('ipb_studio_tracked_run'));if(Number.isSafeInteger(n)&&n>0)trackedRunId=n;}catch(e){}
+let lastRuns=[],lastPublished=[],lastExtendedPublished=[],trackedRunId=null,localLaunchReceipt=null,localLaunchExactError='',runRefreshGeneration=0;
+try{
+ const saved=IPBCloudLaunch.loadTracking(localStorage);
+ trackedRunId=saved.run;localLaunchReceipt=saved.receipt;
+ if(localLaunchReceipt){
+  const select=$('githubRunSelect');select.replaceChildren(new Option('Сохранённый запуск #'+trackedRunId,String(trackedRunId)));
+  select.value=String(trackedRunId);
+  $('localLaunchStatus').textContent='Восстановлена локальная квитанция #'+trackedRunId+'. Текущий редактор не изменён и не сравнивался с отправленным файлом. Нажмите «Проверить состояние и результаты».';
+  $('githubRunState').textContent='Сохранён запуск #'+trackedRunId+'. Статус ещё не запрошен.';
+  $('githubQuickStatus').textContent=$('githubRunState').textContent;
+ }
+}catch(e){}
 function knownRunAttempt(value){return Number.isSafeInteger(value)&&value>0?value:null;}
 function runDescription(r){
   const attempt=knownRunAttempt(r.run_attempt);
@@ -881,7 +898,8 @@ function renderTrackedRun(runs,published,apiError=''){
   };
   if(apiError){
     report('Не удалось получить статус GitHub Actions: '+apiError+'. Проверьте доступ к GitHub и повторите запрос.');
-    addLink('https://github.com/trashchenkov/ipb-studio/actions/workflows/unified-calculation.yml','Открыть GitHub Actions');
+    if(previous)addLink('https://github.com/trashchenkov/ipb-studio/actions/runs/'+previous,'Открыть выбранный запуск #'+previous);
+    else addLink('https://github.com/trashchenkov/ipb-studio/actions/workflows/unified-calculation.yml','Открыть GitHub Actions');
     return;
   }
   if(!runs.length){
@@ -938,43 +956,58 @@ function renderTrackedRun(runs,published,apiError=''){
   }
 }
 async function checkRunAndResults(){
-  const b=$('refreshGitHubResults'), quick=$('githubQuickStatus');
+  const generation=++runRefreshGeneration,b=$('refreshGitHubResults'),quick=$('githubQuickStatus');
+  const receipt=localLaunchReceipt,chosen=receipt&&trackedRunId===receipt.run_id?receipt.run_id:null;
   b.disabled=true;
   const previousLabel='3. Проверить состояние и результаты';
   b.textContent='Проверяем GitHub…';
   quick.textContent='Запрос отправлен. Проверяем состояние FEMM и опубликованные файлы…';
   $('githubRunState').textContent='Проверка GitHub Actions…';
   let apiError='';
+  // The exact receipt lookup is independent of the two public list
+  // requests. Never use a list entry as proof of a receipt after failure.
+  const list=Promise.allSettled(WORKFLOW_APIS.map(async(url,i)=>{
+    const response=await fetch(url,{cache:'no-store',headers:{Accept:'application/vnd.github+json'}});
+    if(!response.ok){if(response.status===403||response.status===429)throw Error('лимит публичного GitHub API');throw Error('HTTP '+response.status);}
+    const body=await response.json();
+    if(!Array.isArray(body.workflow_runs))throw Error('неожиданный ответ API GitHub');
+    return body.workflow_runs.filter(r=>Number.isSafeInteger(r.id)&&r.id>0).map(r=>({id:r.id,run_number:r.run_number,run_attempt:r.run_attempt,status:r.status,conclusion:r.conclusion,created_at:r.created_at,workflow:i===0?'unified':'legacy'}));
+  }));
+  const exact=chosen===null?Promise.resolve(null):fetch('https://api.github.com/repos/trashchenkov/ipb-studio/actions/runs/'+chosen,{cache:'no-store',headers:{Accept:'application/vnd.github+json'}}).then(async response=>{
+    if(!response.ok)throw Error('точный запуск #'+chosen+': HTTP '+response.status);
+    return IPBCloudLaunch.exactRun(await response.json(),chosen);
+  });
   try{
-    const responses=await Promise.allSettled(WORKFLOW_APIS.map(async(url,i)=>{
-      const response=await fetch(url,{cache:'no-store',headers:{Accept:'application/vnd.github+json'}});
-      if(!response.ok){if(response.status===403||response.status===429)throw Error('лимит публичного GitHub API');throw Error('HTTP '+response.status);}
-      const body=await response.json();
-      if(!Array.isArray(body.workflow_runs))throw Error('неожиданный ответ API GitHub');
-      return body.workflow_runs.filter(r=>Number.isSafeInteger(r.id)&&r.id>0).map(r=>({id:r.id,run_number:r.run_number,run_attempt:r.run_attempt,status:r.status,conclusion:r.conclusion,created_at:r.created_at,workflow:i===0?'unified':'legacy'}));
-    }));
+    const [listed,confirmed]=await Promise.allSettled([list,exact]);
+    if(generation!==runRefreshGeneration)return;
+    const responses=listed.status==='fulfilled'?listed.value:[listed];
     const good=responses.filter(r=>r.status==='fulfilled');
-    if(!good.length)throw Error(responses[0].reason?.message||'API недоступен');
-    lastRuns=good.flatMap(r=>r.value).sort((a,b)=>b.id-a.id).slice(0,30);
-    // A receipt selects an exact run, not the latest 30 public records.
-    // Fetch the exact unified workflow identity even if it is listed.
-    if(localLaunchReceipt&&trackedRunId===localLaunchReceipt.run_id){
-      const chosen=trackedRunId;
-      const response=await fetch('https://api.github.com/repos/trashchenkov/ipb-studio/actions/runs/'+chosen,{cache:'no-store',headers:{Accept:'application/vnd.github+json'}});
-      if(!response.ok)throw Error('точный запуск #'+chosen+': HTTP '+response.status);
-      const exact=IPBCloudLaunch.exactRun(await response.json(),chosen);
-      if(trackedRunId===chosen)lastRuns=[exact,...lastRuns.filter(r=>r.id!==chosen)];
-    }
-  }catch(e){apiError=e.message||String(e);}
-  try{
+    const rows=good.flatMap(r=>r.value).sort((a,b)=>b.id-a.id).slice(0,30);
+    apiError=good.length?'':(responses[0]?.reason?.message||'API недоступен');
+    if(chosen!==null&&localLaunchReceipt===receipt&&trackedRunId===chosen){
+      if(confirmed.status==='fulfilled'){
+        lastRuns=[confirmed.value,...rows.filter(r=>r.id!==chosen)];
+        localLaunchExactError='';apiError='';
+      }else{
+        lastRuns=rows.filter(r=>r.id!==chosen);
+        localLaunchExactError=confirmed.reason?.message||'Точный запуск не подтверждён';
+        apiError=localLaunchExactError;
+      }
+    }else lastRuns=rows;
     await loadPublished();
-    lastExtendedPublished=await loadExtendedArchives();
+    const extended=await loadExtendedArchives();
+    if(generation!==runRefreshGeneration)return;
+    lastExtendedPublished=extended;
+    // A selection change while metadata was loading must not claim a
+    // confirmation for a different newly selected receipt.
+    if(localLaunchReceipt&&localLaunchReceipt!==receipt)apiError='Проверьте состояние нового выбранного запуска';
     renderTrackedRun(lastRuns,[...lastPublished,...lastExtendedPublished],apiError);
   }catch(e){
+    if(generation!==runRefreshGeneration)return;
     const message='Не удалось обновить результаты: '+(e.message||String(e));
     quick.textContent=message;$('githubRunState').textContent=message;
   }finally{
-    b.disabled=false;b.textContent=previousLabel;
+    if(generation===runRefreshGeneration){b.disabled=false;b.textContent=previousLabel;}
   }
 }
 async function loadExtendedArchives(){
@@ -1026,4 +1059,4 @@ async function loadPublished(){
 
 loadPublished();
 })();
-</script><script src="./circuit.js" defer></script><script src="./fault.js" defer></script><script src="./thermal_ui.js" defer></script><script src="./help_ui.js" defer></script><script src="./task_ui.js" defer></script><script src="./cloud_launch_ui.js" defer></script></body></html>
+</script><script src="./circuit.js" defer></script><script src="./fault.js" defer></script><script src="./thermal_ui.js" defer></script><script src="./help_ui.js" defer></script><script src="./task_ui.js" defer></script></body></html>

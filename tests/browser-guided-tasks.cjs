@@ -65,6 +65,26 @@ const read=p=>JSON.parse(fs.readFileSync(path.join(root,p),'utf8'));
  await p.waitForFunction(()=>document.getElementById('localLaunchStatus').textContent.includes('отклонена'));
  assert.equal(exactRequests,1);
  assert.equal(await p.locator('#githubRunSelect').inputValue(),'123456789');
+ // Browser reload keeps the exact receipt, not the editor, and exact
+ // metadata lookup remains useful if both public workflow lists fail.
+ await p.route('https://api.github.com/repos/trashchenkov/ipb-studio/actions/workflows/**',r=>r.fulfill({status:503,body:'list unavailable'}));
+ await p.reload();
+ await p.waitForFunction(()=>document.getElementById('localLaunchStatus').textContent.includes('Восстановлена локальная квитанция #123456789'));
+ assert.equal(await p.locator('#githubRunSelect').inputValue(),'123456789');
+ await p.locator('#refreshGitHubResults').click();
+ await p.waitForFunction(()=>document.getElementById('githubRunState').textContent.includes('Выбранный расчёт #123456789'));
+ assert.equal(exactRequests,2);
+ assert.match(await p.locator('#githubRunState').textContent(),/выполняется/);
+ // A failed exact fetch must never imply success from a public list.
+ await p.unroute('https://api.github.com/repos/trashchenkov/ipb-studio/actions/runs/123456789');
+ await p.route('https://api.github.com/repos/trashchenkov/ipb-studio/actions/runs/123456789',r=>r.fulfill({status:403,body:'rate limited'}));
+ await p.locator('#refreshGitHubResults').click();
+ await p.waitForFunction(()=>document.getElementById('githubRunState').textContent.includes('точный запуск #123456789: HTTP 403'));
+ assert.equal(await p.locator('#githubRunSelect').inputValue(),'123456789');
+ assert.equal(await p.locator('#githubRunLink a').first().getAttribute('href'),localReceipt.run_url);
+ await p.locator('#copyJobGitHub').click();
+ assert.equal(await p.evaluate(()=>localStorage.getItem('ipb_studio_local_launch_receipt_v1')),null);
+ await p.unroute('https://api.github.com/repos/trashchenkov/ipb-studio/actions/workflows/**');
  await p.screenshot({path:path.join(out,'tasks-desktop.png')});
  // All four indexes, exact selected attempt, real archive and request restoration.
  await p.goto(base+'calculations.html');

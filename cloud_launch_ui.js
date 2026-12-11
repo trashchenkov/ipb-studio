@@ -19,10 +19,38 @@ function parseReceipt(r){
  Archive.sourceTime(r.submitted_at);
  return {...r};
 }
+const TRACKED_KEY='ipb_studio_tracked_run',RECEIPT_KEY='ipb_studio_local_launch_receipt_v1';
+function loadTracking(storage){
+ let run=null,receipt=null;
+ try{
+  const raw=storage.getItem(TRACKED_KEY);
+  const n=Number(raw);
+  if(raw!==null&&/^[1-9]\d*$/.test(raw)&&Number.isSafeInteger(n)&&n>0)run=n;
+  const saved=storage.getItem(RECEIPT_KEY);
+  if(saved!==null){
+   try{const r=parseReceipt(JSON.parse(saved));if(r.run_id!==run)throw Error('Different tracked run');receipt=r;}
+   catch(e){storage.removeItem(RECEIPT_KEY);}
+  }
+ }catch(e){}
+ return {run,receipt};
+}
+function saveTracking(storage,run,receipt=null){
+ if(run!==null&&(!Number.isSafeInteger(run)||run<=0))throw Error('Неверный номер отслеживаемого запуска');
+ if(receipt!==null){receipt=parseReceipt(receipt);if(receipt.run_id!==run)throw Error('Квитанция другого запуска');}
+ try{
+  // Remove stale receipt first; interruption leaves at most a run number.
+  storage.removeItem(RECEIPT_KEY);
+  if(run===null)storage.removeItem(TRACKED_KEY);
+  else storage.setItem(TRACKED_KEY,String(run));
+  if(receipt!==null)storage.setItem(RECEIPT_KEY,JSON.stringify(receipt));
+  return true;
+ }catch(e){return false;}
+}
 function exactRun(r,id){
  if(!r||r.id!==id||r.path!=='.github/workflows/'+WORKFLOW||r.event!=='workflow_dispatch'||
-    r.head_branch!=='main'||r.head_repository?.full_name!==REPO)
+    r.head_branch!=='main'||r.head_repository?.full_name!==REPO||!Number.isSafeInteger(r.run_attempt)||r.run_attempt<=0)
   throw Error('GitHub не подтвердил тип и идентификатор запуска');
+ Archive.sourceTime(r.created_at);
  return {id:r.id,run_number:r.run_number,run_attempt:r.run_attempt,status:r.status,conclusion:r.conclusion,
          created_at:r.created_at,workflow:'unified'};
 }
@@ -31,5 +59,5 @@ function requestText(obj){
  if(typeof s!=='string'||new TextEncoder().encode(s).length>60000)throw Error('Размер задания превышает 60 000 байт.');
  return s;
 }
-return {parseReceipt,exactRun,requestText,REPO,WORKFLOW,KINDS};
+return {parseReceipt,exactRun,requestText,loadTracking,saveTracking,TRACKED_KEY,RECEIPT_KEY,REPO,WORKFLOW,KINDS};
 });
