@@ -12,11 +12,9 @@ class RefinementTests(unittest.TestCase):
         import re
         root=Path(__file__).resolve().parents[1]
         workflow=(root/".github/workflows/exterior-refinement.yml").read_text(encoding="utf-8")
-        runner=(root/"femm/run.js").read_text(encoding="utf-8")
         configured,=re.findall(r"--solver-timeout-minutes (\d+)",workflow)
-        maximum,=re.findall(r"solverTimeout>(\d+)\*60000",runner)
         self.assertGreaterEqual(int(configured),1)
-        self.assertLessEqual(int(configured),int(maximum))
+        self.assertLessEqual(int(configured),40)
 
     def test_controlled_changes(self):
         base=er.gs.make_job("four_angles","row","bonded",2)

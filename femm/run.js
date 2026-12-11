@@ -90,6 +90,17 @@ function thermalReport(meta){
   'All six temperatures are retained separately. result.job records the actual last FEMM inputs; requested_job retains the original request. '+
   'thermal.js supplies the heat balance. This steady model excludes fault transients and does not validate assumed cooling coefficients.\n'+heatReport;
 }
+function timeoutBudget(job,minutes){
+ const coupled=Object.prototype.hasOwnProperty.call(job,'thermal');
+ const solverTimeout=minutes===undefined?SOLVER_TIMEOUT_MS:Number(minutes)*60000;
+ const research=!coupled && job.solver?.iabc_layers===7 && job.solver?.force_density_export===true &&
+   job.solver?.outer_radius_mm===24000 && job.solver?.external_air_mesh_mm===31.25 &&
+   job.geometry?.conductor_shape==='four_angles' && job.electrical?.mode==='bonded';
+ const cap=research?100:40;
+ if(!Number.isFinite(solverTimeout)||solverTimeout<60000||solverTimeout>cap*60000)
+  throw Error('Solver timeout must be 1 to '+cap+' minutes');
+ return {solverTimeout,totalTimeout:Math.max(TOTAL_TIMEOUT_MS,solverTimeout+8*60000)};
+}
 async function runCalculation(options,dependencies={}){
  const directory=path.resolve(options.outdir);
  const job=readJson(path.resolve(options.job));
@@ -101,14 +112,8 @@ async function runCalculation(options,dependencies={}){
   throw Error('The output directory already contains iterations; choose a fresh output directory to preserve their provenance');
  fs.mkdirSync(directory,{recursive:true});cleanupPublishedResult(directory);
  const summaryPath=path.join(directory,'electrothermal.json');
- const solverTimeout=options.solverTimeoutMinutes===undefined?SOLVER_TIMEOUT_MS:Number(options.solverTimeoutMinutes)*60000;
- // Extended budget is confined to research-only uncoupled IABC solves.
- const research= !coupled && job.solver?.iabc_layers===7 && job.solver?.force_density_export===true &&
-   job.solver?.outer_radius_mm===24000 && job.solver?.external_air_mesh_mm===31.25 &&
-   job.geometry?.conductor_shape==='four_angles' && job.electrical?.mode==='bonded';
- const cap=research?100:40;
- if(!Number.isFinite(solverTimeout)||solverTimeout<60000||solverTimeout>cap*60000)throw Error('Solver timeout must be 1 to '+cap+' minutes');
- const runner=processRunner(Date.now()+Math.max(TOTAL_TIMEOUT_MS,solverTimeout+8*60000));
+ const {solverTimeout,totalTimeout}=timeoutBudget(job,options.solverTimeoutMinutes);
+ const runner=processRunner(Date.now()+totalTimeout);
  const python=options.python||'python';
  const femmExecutable=options.femmExe&&path.resolve(options.femmExe);
  let lastDirectory;
@@ -215,4 +220,4 @@ if(require.main===module){
   return options.validateResult?validateFile(options.validateResult):runCalculation(options);
  }).catch(error=>{console.error(error.message);process.exitCode=1;});
 }
-module.exports={runCalculation,validateFile,parseArguments};
+module.exports={runCalculation,validateFile,parseArguments,timeoutBudget};
