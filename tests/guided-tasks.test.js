@@ -144,3 +144,24 @@ test('guided panel scope separates thermal, network, and fault modules',()=>{
  assert.equal(panelsFor('return-thermal').coupledNetworkPanel,true);
  assert.equal(panelsFor('fault').faultModule,true);
 });
+
+test('project result matching uses complete request, not a geometry-only match',()=>{
+ const a={schema:'ipb-femm-job-v1',geometry:{d:2},electrical:{current:5},solver:{mesh:1}};
+ assert(catalog.requestMatches(a,{solver:{mesh:1},electrical:{current:5},geometry:{d:2},schema:a.schema}));
+ assert(!catalog.requestMatches(a,{...a,solver:{mesh:2}}));
+ assert(!catalog.requestMatches(a,{...a,thermal:{}}));
+ assert(!catalog.requestMatches({a:[1,2]},{a:[2,1]}));
+});
+test('project finds a real stored network thermal result by verified exact request',async()=>{
+ const crypto=require('node:crypto').webcrypto;
+ const src=catalog.sources.find(s=>s.key==='network-thermal'),entry=read(src.path).entries[0];
+ const request=read('studies/shell-network-thermal/'+entry.path).requested_job;
+ const fetcher=async url=>{
+  const bytes=fs.readFileSync(path.join(root,url.slice(2)));
+  return {ok:true,json:async()=>JSON.parse(bytes),arrayBuffer:async()=>bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)};
+ };
+ const found=await catalog.findProjectResults(request,fetcher,crypto.subtle);
+ assert(found.matches.some(m=>m.row.id===entry.id));assert.equal(found.issues.length,0);
+ const changed=JSON.parse(JSON.stringify(request));changed.network.electromagnetic_job.electrical.phase_current_rms_A+=1;
+ assert.equal((await catalog.findProjectResults(changed,fetcher,crypto.subtle)).matches.length,0);
+});

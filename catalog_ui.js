@@ -256,7 +256,46 @@ function compareSummaries(a,b){
  return {metrics,differences,requestsAvailable:a.request!==null&&b.request!==null,
   requestsExplicit:a.requestExplicit&&b.requestExplicit};
 }
-const api={sources,normalize,row,filesFor,summarizeResult,verifiedBytes,compareSummaries};
+function requestMatches(a,b){
+ if(a===b)return true;
+ if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;
+ const x=Object.keys(a),y=Object.keys(b);
+ return x.length===y.length&&x.every(k=>Object.hasOwn(b,k)&&requestMatches(a[k],b[k]));
+}
+async function findProjectResults(request,fetcher=root.fetch,subtle=root.crypto?.subtle){
+ const issues=[],matches=[];
+ const keys={
+  'ipb-femm-job-v1':'femm','ipb-distributed-thermal-job-v1':'thermal',
+  'ipb-shell-network-job-v1':'network','ipb-return-network-job-v1':'network',
+  'ipb-shell-network-thermal-job-v1':'network-thermal','ipb-return-network-thermal-job-v1':'network-thermal'
+ };
+ requireValue(Object.hasOwn(keys,request?.schema),'Неизвестная схема задания');
+ const src=sources.find(s=>s.key===keys[request.schema]);
+ async function json(path){
+  const r=await fetcher('./'+path,{cache:'no-cache'});
+  requireValue(r.ok,'HTTP '+r.status+' · '+path);return r.json();
+ }
+ const normalized=normalize(src,await json(src.path),Archive);issues.push(...normalized.issues);
+ let manifest=null;
+ if(src.key!=='network-thermal')manifest=await json('reports/index.json');
+ for(let i=0;i<normalized.rows.length;i+=4){
+  await Promise.all(normalized.rows.slice(i,i+4).map(async row=>{
+   try{
+    const files=filesFor(row,manifest),spec=files.find(f=>f.kind==='result');
+    requireValue(spec,'Нет проверяемого JSON');
+    const obj=JSON.parse(new TextDecoder().decode(await verifiedBytes(spec,fetcher,subtle)));
+    const summary=summarizeResult(row,obj);
+    // A coupled result's final job is NOT the requested job.
+    if(summary.kind==='coupled'&&!summary.requestExplicit)throw Error('Нет исходного задания связанного расчёта');
+    if(requestMatches(request,summary.request))matches.push({row,summary,files});
+   }catch(e){issues.push(row.id+': '+e.message);}
+  }));
+ }
+ matches.sort((a,b)=>b.row.run-a.row.run||a.row.id.localeCompare(b.row.id));
+ return {matches,issues,checked:normalized.rows.length};
+}
+const api={sources,normalize,row,filesFor,summarizeResult,verifiedBytes,compareSummaries,requestMatches,findProjectResults};
+root.IPBCatalog=api;
 if(!root.document)return api;
 const doc=root.document,$=id=>doc.getElementById(id);
 function node(tag,content,attrs={}){

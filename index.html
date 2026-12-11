@@ -203,7 +203,7 @@ mdl.addEventListener('dblclick',()=>{mResetCamera();renderParametric();});
 renderParametric();
 </script>
 <script src="./thermal.js"></script><script src="./electrothermal.js"></script><script src="./network_editor.js"></script>
-<script src="./study_archive_ui.js"></script>
+<script src="./study_archive_ui.js"></script><script src="./catalog_ui.js"></script>
 <script src="./cloud_launch_ui.js"></script>
 <script>(()=>{
 'use strict';
@@ -333,7 +333,31 @@ function renderProjectRequests(){
   restore.onclick=()=>{try{restoreCalculationRequest(copy(r.request));$('projectRequestStatus').textContent='Восстановлено: '+r.name;}catch(e){$('projectStatus').textContent='Задание не восстановлено: '+e.message;}};
   const remove=document.createElement('button');remove.type='button';remove.textContent='Удалить';
   remove.onclick=()=>{if(!confirm('Удалить сохранённое задание «'+r.name+'»?'))return;projectRequests=projectRequests.filter(v=>v.id!==r.id);renderProjectRequests();persistProject();};
-  row.append(name,restore,remove);place.append(row);
+  const find=document.createElement('button');find.type='button';find.textContent='Найти результаты и PDF';
+  const results=document.createElement('div');results.className='note';results.style.cssText='flex-basis:100%;overflow-wrap:anywhere';results.setAttribute('role','status');
+  find.onclick=async()=>{
+   find.disabled=true;results.textContent='Проверяются опубликованные результаты…';
+   try{
+    const found=await IPBCatalog.findProjectResults(r.request);
+    if(!row.isConnected)return;
+    results.replaceChildren();
+    const msg=document.createElement('p');msg.textContent='Точных совпадений: '+found.matches.length+'. Проверено записей: '+found.checked+'.'+(found.issues.length?' Не удалось проверить: '+found.issues.length+'.':'');
+    results.append(msg);
+    if(found.issues.length){const d=document.createElement('details'),s=document.createElement('summary');s.textContent='Причины отклонений';d.append(s);for(const issue of found.issues){const p=document.createElement('p');p.textContent=issue;d.append(p);}results.append(d);}
+    for(const match of found.matches){
+     const line=document.createElement('div');line.className='row';
+     const link=document.createElement('a');link.href=match.row.href;link.textContent=match.row.runLabel+' · '+match.summary.title;link.style.color='#a9e8eb';line.append(link);
+     const pdf=match.files.find(f=>f.kind==='report');
+     if(pdf){const b=document.createElement('button');b.type='button';b.textContent='PDF';b.onclick=async()=>{
+      b.disabled=true;try{const bytes=await IPBCatalog.verifiedBytes(pdf);if(new TextDecoder().decode(bytes.slice(0,5))!=='%PDF-')throw Error('Некорректный PDF');download(pdf.filename,bytes,'application/pdf');}
+      catch(e){msg.textContent='PDF не принят: '+e.message;}finally{b.disabled=false;}
+     };line.append(b);}
+     results.append(line);
+    }
+   }catch(e){results.textContent='Поиск не выполнен: '+e.message;}
+   finally{find.disabled=false;}
+  };
+  row.append(name,restore,remove,find,results);place.append(row);
  }
 }
 function updateDrafts(){const place=$('draftList');if(!drafts.length){place.textContent='Пока нет сохранённых вариантов';return;}place.replaceChildren();for(let i=0;i<drafts.length;i++){const x=document.createElement('div');x.className='row';x.style.margin='5px 0';const txt=document.createElement('span');txt.textContent=`Вариант ${i+1}: Ø оболочки ${fmt(drafts[i].geometry.shell_outer_diameter_mm,1)} мм · ${drafts[i].electrical.mode}${drafts[i].thermal?' · самосогласованный нагрев':''}`;const b=document.createElement('button');b.textContent='Восстановить';b.onclick=()=>restoreJob(drafts[i]);x.append(txt,b);place.append(x)}}
