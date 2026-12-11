@@ -43,6 +43,21 @@ const read=p=>JSON.parse(fs.readFileSync(path.join(root,p),'utf8'));
  await action('Оставить прежнее задание').click();assert.equal(await p.locator('#githubJobJson').inputValue(),restored);
  await card('harmonic').click();await action('Вернуться к номинальному заданию').click();assert.equal(await p.evaluate(()=>IPBTaskContext().special),null);
  await p.locator('#copyJobGitHub').click();assert(!JSON.parse(await p.locator('#githubJobJson').inputValue()).fault_case);
+ // Save a real archived network request, reload, restore it exactly, then
+ // return to the previous nominal editor for the existing launch checks.
+ const savedNominal=JSON.parse(await p.locator('#githubJobJson').inputValue());
+ const networkEntry=read('studies/shell-network-thermal/index.json').entries[0];
+ const networkRequest=read('studies/shell-network-thermal/'+networkEntry.path).requested_job;
+ await p.locator('#importCalculationJob').setInputFiles({name:'network-request.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(networkRequest))});
+ await p.waitForFunction(()=>document.getElementById('restoreCalculationStatus').textContent.includes('Исходное задание восстановлено'));
+ await p.locator('#projectRequestName').fill('Проверка сети');await p.locator('#saveProjectRequest').click();
+ assert.match(await p.locator('#projectRequestStatus').textContent(),/Сохранено/);
+ await p.reload();await p.locator('[data-page="design"]').click();
+ const savedRequest=p.locator('[data-project-request]');assert.equal(await savedRequest.count(),1);
+ await savedRequest.getByRole('button',{name:'Восстановить задание'}).click();
+ await p.locator('#copyJobGitHub').click();assert.deepEqual(JSON.parse(await p.locator('#githubJobJson').inputValue()),networkRequest);
+ await p.locator('#importCalculationJob').setInputFiles({name:'nominal.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(savedNominal))});
+ await p.waitForFunction(()=>IPBTaskContext().kind==='femm');
  // Current editor, not stale JSON; native export must preserve exact bytes.
  await p.locator('#localLaunchPanel > summary').click();
  const [jobDownload]=await Promise.all([p.waitForEvent('download'),p.locator('#downloadCloudJob').click()]);
