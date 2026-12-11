@@ -11,6 +11,7 @@ on:
       - 'help.html'
       - 'help_ui.js'
       - 'task_ui.js'
+      - 'cloud_launch_ui.js'
       - 'calculations.html'
       - 'catalog_ui.js'
       - 'fault.js'

@@ -43,6 +43,28 @@ const read=p=>JSON.parse(fs.readFileSync(path.join(root,p),'utf8'));
  await action('Оставить прежнее задание').click();assert.equal(await p.locator('#githubJobJson').inputValue(),restored);
  await card('harmonic').click();await action('Вернуться к номинальному заданию').click();assert.equal(await p.evaluate(()=>IPBTaskContext().special),null);
  await p.locator('#copyJobGitHub').click();assert(!JSON.parse(await p.locator('#githubJobJson').inputValue()).fault_case);
+ // Current editor, not stale JSON; native export must preserve exact bytes.
+ await p.locator('#localLaunchPanel > summary').click();
+ const [jobDownload]=await Promise.all([p.waitForEvent('download'),p.locator('#downloadCloudJob').click()]);
+ assert.equal(jobDownload.suggestedFilename(),'ipb-job.json');
+ const jobBytes=fs.readFileSync(await jobDownload.path());
+ assert.equal(jobBytes.toString('utf8'),await p.locator('#githubJobJson').inputValue());
+ const localReceipt={schema:'ipb-cloud-dispatch-receipt-v1',repository:'trashchenkov/ipb-studio',workflow:'unified-calculation.yml',ref:'main',api_version:'2026-03-10',run_id:123456789,run_url:'https://github.com/trashchenkov/ipb-studio/actions/runs/123456789',kind:'femm_harmonic',publish_result:false,request_sha256:crypto.createHash('sha256').update(jobBytes).digest('hex'),request_bytes:jobBytes.length,submitted_at:'2026-12-11T00:00:00Z',status:'dispatch_accepted'};
+ // Only the external status transport is stubbed. No POST or real dispatch.
+ let exactRequests=0;
+ await p.route('https://api.github.com/repos/trashchenkov/ipb-studio/actions/runs/123456789',r=>{
+  exactRequests++;assert.equal(r.request().method(),'GET');
+  return r.fulfill({json:{id:123456789,path:'.github/workflows/unified-calculation.yml',event:'workflow_dispatch',head_branch:'main',head_repository:{full_name:'trashchenkov/ipb-studio'},run_number:42,run_attempt:1,status:'in_progress',conclusion:null,created_at:'2026-12-11T00:00:00Z'}});
+ });
+ await p.locator('#importCloudReceipt').setInputFiles({name:'receipt.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(localReceipt))});
+ await p.waitForFunction(()=>document.getElementById('githubRunSelect').value==='123456789');
+ assert.equal(exactRequests,1);
+ assert.match(await p.locator('#localLaunchStatus').textContent(),/совпадает с хешем/);
+ assert.equal(await p.locator('#githubJobJson').inputValue(),jobBytes.toString('utf8'));
+ await p.locator('#importCloudReceipt').setInputFiles({name:'bad.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...localReceipt,run_url:'https://example.org/'}))});
+ await p.waitForFunction(()=>document.getElementById('localLaunchStatus').textContent.includes('отклонена'));
+ assert.equal(exactRequests,1);
+ assert.equal(await p.locator('#githubRunSelect').inputValue(),'123456789');
  await p.screenshot({path:path.join(out,'tasks-desktop.png')});
  // All four indexes, exact selected attempt, real archive and request restoration.
  await p.goto(base+'calculations.html');

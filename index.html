@@ -73,7 +73,7 @@
 <p class="note"><strong>Не вводите закрытые данные:</strong> репозиторий и материалы GitHub Actions публичны. Отсутствие отметки публикации не делает их конфиденциальными.</p>
 <div class="controls"><button class="primary" id="copyJobGitHub">1. Скопировать JSON</button><a href="https://github.com/trashchenkov/ipb-studio/actions/workflows/unified-calculation.yml" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:10px 15px;color:#d1eef7;border:1px solid #446177;border-radius:8px;text-decoration:none;background:#223a50">2. Открыть запуск в GitHub ↗</a><button id="refreshGitHubResults">3. Проверить состояние и результаты</button></div><div id="githubQuickStatus" class="statusline" role="status" aria-live="polite" style="margin-top:10px;border:1px solid #3f6277;border-radius:8px;padding:11px;background:#1b3448">Здесь можно проверить статус выбранного запуска.</div>
 <label class="field" for="githubJobJson">Полный JSON текущего задания — можно выделить и скопировать вручную<textarea id="githubJobJson" readonly spellcheck="false" style="display:block;background:#1c3248;color:#edf8ff;border:1px solid #48647a;border-radius:7px;padding:10px;margin-top:6px;width:100%;min-height:140px;resize:vertical;font:12px/1.45 monospace"></textarea></label>
-<div class="statusline" id="githubRunHelp" aria-live="polite">После копирования откройте GitHub Actions. Сайт не отправляет задание самостоятельно.</div><div class="card" style="margin-top:14px;background:#172d40;border-color:#3f6277"><h3>Состояние расчёта в GitHub</h3><p class="note">Это общедоступные запуски репозитория, не обязательно ваши. Если выполняются несколько заданий, выберите нужный запуск по номеру. Точный состав исходных данных подтверждается только после публикации результата.</p><label class="field">Отслеживаемый запуск GitHub Actions<select id="githubRunSelect"><option value="">Последние запуски ещё не загружены</option></select></label><div id="githubRunState" class="statusline" role="status" aria-live="polite">Нажмите «Проверить состояние», чтобы получить сведения о расчётах.</div><div id="githubRunLink" class="note"></div></div>
+<div class="statusline" id="githubRunHelp" aria-live="polite">После копирования откройте GitHub Actions. Сайт не отправляет задание самостоятельно.</div><details class="card" style="margin-top:14px;background:#172d40;border-color:#3f6277" id="localLaunchPanel"><summary>Запуск без ручной вставки JSON — через локальный GitHub CLI</summary><p class="note">Не требуется передавать токен сайту. Нужны локальная копия IPB Studio, Python 3.12, Node.js и GitHub CLI с правами записи. Это подготовка задания и отслеживание, а не запуск с публичного сайта.</p><div class="controls"><button id="downloadCloudJob">Скачать текущее задание JSON</button><a href="./help.html#local-launch" class="ipb-help-link">Инструкция локального запуска ↗</a></div><p class="note">Сохраните файл ipb-job.json в корневой папке репозитория. Проверка без отправки:</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere">python femm/cloud_launch.py ipb-job.json</pre><p class="note">Отправка одного расчёта (без публикации в архиве; файлы Actions всё равно публичны):</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere">python femm/cloud_launch.py ipb-job.json --submit --public-data-confirmed --receipt ipb-launch-receipt.json</pre><p class="note">Для публикации проверенного результата добавьте --publish. Не повторяйте запуск при неизвестном исходе отправки. Импортируйте квитанцию успешного запуска, чтобы отслеживать его точный номер.</p><label class="field">Квитанция локального запуска<input id="importCloudReceipt" type="file" accept=".json,application/json"></label><p id="localLaunchStatus" role="status" class="note">Задание ещё не скачано и не отправлено.</p></details><div class="card" style="margin-top:14px;background:#172d40;border-color:#3f6277"><h3>Состояние расчёта в GitHub</h3><p class="note">Это общедоступные запуски репозитория, не обязательно ваши. Если выполняются несколько заданий, выберите нужный запуск по номеру. Точный состав исходных данных подтверждается только после публикации результата.</p><label class="field">Отслеживаемый запуск GitHub Actions<select id="githubRunSelect"><option value="">Последние запуски ещё не загружены</option></select></label><div id="githubRunState" class="statusline" role="status" aria-live="polite">Нажмите «Проверить состояние», чтобы получить сведения о расчётах.</div><div id="githubRunLink" class="note"></div></div>
 <p class="note">Расчёты выполняются на GitHub-hosted Windows runner с FEMM 4.2. Двумерная гармоническая постановка не рассчитывает переходные процессы короткого замыкания и механические деформации. Самосогласованный номинальный нагрев подготавливается из тепловой панели выбранного результата. Программа определяет один из восьми режимов по исходному JSON. Публикация на сайте — отдельная операция после успешной проверки.</p>
 </div><div class="grid2"><div class="card" id="jobBaseParameters"><h3>Общие электрические параметры</h3>
 <label class="field">Схема оболочек<select id="runShellMode"><option value="bonded">Соединены на концах (bonded)</option><option value="isolated">Нулевой продольный ток каждой оболочки (isolated)</option></select></label>
@@ -789,7 +789,7 @@ $('copyJobGitHub').onclick=async()=>{
   const box=$('githubJobJson');box.value='';
   try{box.value=JSON.stringify(buildUnifiedRequest(),null,2);}
   catch(e){$('githubRunHelp').textContent='Задание не подготовлено: '+e.message;return;}
-  trackedRunId=null;lastRuns=[];lastPublished=[];lastExtendedPublished=[];
+  trackedRunId=null;localLaunchReceipt=null;lastRuns=[];lastPublished=[];lastExtendedPublished=[];
   try{localStorage.removeItem('ipb_studio_tracked_run');}catch(e){}
   $('githubRunState').textContent='Задание подготовлено. После запуска в GitHub нажмите «Проверить состояние и результаты» и выберите новый запуск из списка.';
   $('githubQuickStatus').textContent='Задание подготовлено, но не отправлено. Запустите его через GitHub.';
@@ -803,8 +803,40 @@ $('copyJobGitHub').onclick=async()=>{
     $('githubRunHelp').textContent=ok?'JSON скопирован. Откройте GitHub Actions и вставьте его в job_json.':'Выделен текст задания. Скопируйте его Ctrl+C (на macOS — ⌘C), затем откройте GitHub Actions.';
   }
 };
+$('downloadCloudJob').onclick=()=>{
+ const status=$('localLaunchStatus');
+ try{
+  const value=IPBCloudLaunch.requestText(buildUnifiedRequest());
+  $('githubJobJson').value=value;
+  download('ipb-job.json',value);
+  status.textContent='Текущее задание сохранено. Оно не отправлено и не запущено. Локальная команда повторно проверит его.';
+ }catch(e){status.textContent='Задание не сохранено: '+e.message;}
+};
+$('importCloudReceipt').onchange=async e=>{
+ const file=e.target.files[0],status=$('localLaunchStatus');
+ if(!file)return;
+ try{
+  if(file.size>16384)throw Error('Слишком большой файл квитанции');
+  const receipt=IPBCloudLaunch.parseReceipt(JSON.parse(await file.text()));
+  // A local receipt is only an explicit tracking selection. Its digest
+  // identifies local bytes; never assert the server input was verified.
+  let relation='Текущий редактор не сравнивался с отправленным файлом.';
+  if(globalThis.crypto?.subtle){
+   try{
+    const bytes=new TextEncoder().encode(IPBCloudLaunch.requestText(buildUnifiedRequest()));
+    const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).map(x=>x.toString(16).padStart(2,'0')).join('');
+    relation=digest===receipt.request_sha256?'Текущий JSON совпадает с хешем квитанции.':'Текущий JSON отличается от квитанции; редактор не изменён.';
+   }catch(err){relation='Текущий редактор не готов к сравнению с отправленным файлом.';}
+  }
+  localLaunchReceipt=receipt;trackedRunId=receipt.run_id;
+  try{localStorage.setItem('ipb_studio_tracked_run',String(trackedRunId));}catch(err){}
+  status.textContent='Выбран запуск #'+receipt.run_id+'. '+relation+' Квитанция локальная; исходные данные сервера проверяются после расчёта.';
+  await checkRunAndResults();
+ }catch(err){status.textContent='Квитанция отклонена: '+err.message;}
+ finally{e.target.value='';}
+};
 $('refreshGitHubResults').onclick=checkRunAndResults;
-$('githubRunSelect').onchange=()=>{trackedRunId=Number($('githubRunSelect').value)||null;try{if(trackedRunId)localStorage.setItem('ipb_studio_tracked_run',String(trackedRunId));else localStorage.removeItem('ipb_studio_tracked_run');}catch(e){}renderTrackedRun(lastRuns,[...lastPublished,...lastExtendedPublished]);};
+$('githubRunSelect').onchange=()=>{trackedRunId=Number($('githubRunSelect').value)||null;if(localLaunchReceipt?.run_id!==trackedRunId)localLaunchReceipt=null;try{if(trackedRunId)localStorage.setItem('ipb_studio_tracked_run',String(trackedRunId));else localStorage.removeItem('ipb_studio_tracked_run');}catch(e){}renderTrackedRun(lastRuns,[...lastPublished,...lastExtendedPublished]);};
 
 $('exportLua').onclick=()=>{const j=job();if(validate(j).length)return;try{download('case_'+j.electrical.mode+'.lua',luaFromJob(j),'text/plain');}catch(error){alert(error.message);}};
 $('singlePassJob').onclick=()=>{delete preservedJob.thermal;delete preservedJob.fault_case;if(preservedJob.electrical)delete preservedJob.electrical.fault_phasors_rms_A;workflowUpdated();};
@@ -821,7 +853,7 @@ loadSaved();refreshSelects();updateDrafts();workflowUpdated();window.IPBNetworkE
 
 // GitHub status is public, read-only; no credentials are stored in IPB Studio.
 const WORKFLOW_APIS=['unified-calculation.yml','femm.yml'].map(name=>'https://api.github.com/repos/trashchenkov/ipb-studio/actions/workflows/'+name+'/runs?event=workflow_dispatch&per_page=15');
-let lastRuns=[],lastPublished=[],lastExtendedPublished=[],trackedRunId=null;
+let lastRuns=[],lastPublished=[],lastExtendedPublished=[],trackedRunId=null,localLaunchReceipt=null;
 try{const n=Number(localStorage.getItem('ipb_studio_tracked_run'));if(Number.isSafeInteger(n)&&n>0)trackedRunId=n;}catch(e){}
 function knownRunAttempt(value){return Number.isSafeInteger(value)&&value>0?value:null;}
 function runDescription(r){
@@ -924,6 +956,15 @@ async function checkRunAndResults(){
     const good=responses.filter(r=>r.status==='fulfilled');
     if(!good.length)throw Error(responses[0].reason?.message||'API недоступен');
     lastRuns=good.flatMap(r=>r.value).sort((a,b)=>b.id-a.id).slice(0,30);
+    // A receipt selects an exact run, not the latest 30 public records.
+    // Fetch the exact unified workflow identity even if it is listed.
+    if(localLaunchReceipt&&trackedRunId===localLaunchReceipt.run_id){
+      const chosen=trackedRunId;
+      const response=await fetch('https://api.github.com/repos/trashchenkov/ipb-studio/actions/runs/'+chosen,{cache:'no-store',headers:{Accept:'application/vnd.github+json'}});
+      if(!response.ok)throw Error('точный запуск #'+chosen+': HTTP '+response.status);
+      const exact=IPBCloudLaunch.exactRun(await response.json(),chosen);
+      if(trackedRunId===chosen)lastRuns=[exact,...lastRuns.filter(r=>r.id!==chosen)];
+    }
   }catch(e){apiError=e.message||String(e);}
   try{
     await loadPublished();
@@ -985,4 +1026,4 @@ async function loadPublished(){
 
 loadPublished();
 })();
-</script><script src="./circuit.js" defer></script><script src="./fault.js" defer></script><script src="./thermal_ui.js" defer></script><script src="./help_ui.js" defer></script><script src="./task_ui.js" defer></script></body></html>
+</script><script src="./circuit.js" defer></script><script src="./fault.js" defer></script><script src="./thermal_ui.js" defer></script><script src="./help_ui.js" defer></script><script src="./task_ui.js" defer></script><script src="./cloud_launch_ui.js" defer></script></body></html>

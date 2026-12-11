@@ -11,6 +11,7 @@ on:
       - 'help.html'
       - 'help_ui.js'
       - 'task_ui.js'
+      - 'cloud_launch_ui.js'
       - 'calculations.html'
       - 'catalog_ui.js'
       - 'external-field.html'
@@ -99,6 +100,7 @@ jobs:
           cp help.html _site/help.html
           cp help_ui.js _site/help_ui.js
           cp task_ui.js _site/task_ui.js
+          cp cloud_launch_ui.js _site/cloud_launch_ui.js
           cp calculations.html _site/calculations.html
           cp catalog_ui.js _site/catalog_ui.js
           cp external-field.html _site/external-field.html
