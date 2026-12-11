@@ -10,6 +10,9 @@ on:
       - 'index.html'
       - 'help.html'
       - 'help_ui.js'
+      - 'task_ui.js'
+      - 'calculations.html'
+      - 'catalog_ui.js'
       - 'external-field.html'
       - 'external_field_ui.js'
       - 'geometry_ui.js'
@@ -95,6 +98,9 @@ jobs:
           cp index.html _site/index.html
           cp help.html _site/help.html
           cp help_ui.js _site/help_ui.js
+          cp task_ui.js _site/task_ui.js
+          cp calculations.html _site/calculations.html
+          cp catalog_ui.js _site/catalog_ui.js
           cp external-field.html _site/external-field.html
           cp external_field_ui.js _site/external_field_ui.js
           cp geometry_ui.js _site/geometry_ui.js
@@ -144,6 +150,8 @@ jobs:
               return match.group(1) + match.group(2) + '?v=' + digest + match.group(3)
           html = re.sub(r'(<script\b[^>]*\bsrc=")([.]/[^"?]+[.]js)(")', version_script, page.read_text(encoding='utf-8'))
           page.write_text(html, encoding='utf-8')
+          extra = site / 'calculations.html'
+          extra.write_text(re.sub(r'(<script\b[^>]*\bsrc=")([.]/[^"?]+[.]js)(")', version_script, extra.read_text(encoding='utf-8')), encoding='utf-8')
           extra = site / 'help.html'
           extra.write_text(re.sub(r'(<script\b[^>]*\bsrc=")([.]/[^"?]+[.]js)(")', version_script, extra.read_text(encoding='utf-8')), encoding='utf-8')
           extra = site / 'external-field.html'

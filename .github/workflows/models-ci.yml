@@ -7,6 +7,9 @@ on:
       - 'index.html'
       - 'help.html'
       - 'help_ui.js'
+      - 'task_ui.js'
+      - 'calculations.html'
+      - 'catalog_ui.js'
       - 'network_editor.js'
       - 'network_results_ui.js'
       - 'shell_network_thermal_ui.js'
@@ -71,6 +74,8 @@ jobs:
       - name: Syntax check
         run: |
           node --check help_ui.js
+          node --check task_ui.js
+          node --check catalog_ui.js
           node --check geometry_ui.js
           node --check network_editor.js
           node --check network_results_ui.js
