@@ -347,6 +347,7 @@ function renderProjectRequests(){
     for(const match of found.matches){
      const line=document.createElement('div');line.className='row';
      const link=document.createElement('a');link.href=match.row.href;link.textContent=match.row.runLabel+' · '+match.summary.title;link.style.color='#a9e8eb';line.append(link);
+     const overview=document.createElement('a');overview.href='./calculations.html?source='+encodeURIComponent(match.row.key)+'&id='+encodeURIComponent(match.row.id);overview.textContent='Сводка расчёта';overview.style.color='#a9e8eb';line.append(overview);
      const pdf=match.files.find(f=>f.kind==='report');
      if(pdf){const b=document.createElement('button');b.type='button';b.textContent='PDF';b.onclick=async()=>{
       b.disabled=true;try{const bytes=await IPBCatalog.verifiedBytes(pdf);if(new TextDecoder().decode(bytes.slice(0,5))!=='%PDF-')throw Error('Некорректный PDF');download(pdf.filename,bytes,'application/pdf');}

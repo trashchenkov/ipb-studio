@@ -140,6 +140,14 @@ const read=p=>JSON.parse(fs.readFileSync(path.join(root,p),'utf8'));
  assert.match(await details.locator('[data-summary-metric="max_main_C"]').textContent(),/°C$/);
  assert.equal(await details.locator('[data-summary-metric="loss_W_per_m"]').count(),0);
  await details.locator('summary').click();
+ await target.locator('[data-catalog-detail]').click();await p.locator('#catalogDetail [data-detail-verified]').waitFor();
+ assert.match(await p.locator('#catalogDetail [data-detail-metric="total_losses_W"]').textContent(),/Вт$/);
+ await p.locator('#catalogDetailClose').click();assert(!(await p.locator('#catalogDetail').isVisible()));
+ await p.goto(base+'calculations.html?source=network-thermal&id='+encodeURIComponent(chosen.id));
+ await p.locator('#catalogDetail [data-detail-verified]').waitFor();
+ assert.match(await p.locator('#catalogDetailBody').textContent(),new RegExp(chosen.id));
+ await p.locator('#catalogDetailClose').click();
+ await p.locator('#catalogType').selectOption('network-thermal');await p.locator('#catalogSearch').fill(String(chosen.run_id));
  // Real stored thermal PDF/result/request, checked byte-for-byte against the archive.
  const archiveBase='studies/shell-network-thermal/'+chosen.id+'/';
  for(const [kind,name] of [['report','report.pdf'],['result','result.json'],['request','request.json']]){

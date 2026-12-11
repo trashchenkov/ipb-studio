@@ -350,11 +350,41 @@ function detailDisclosure(entry,spec){
 async function boot(){
  const host=$('catalogRows');if(!host)return;
  const select=$('catalogType'),search=$('catalogSearch'),status=$('catalogStatus'),errors=$('catalogIssues');
- const desired=new URLSearchParams(root.location.search).get('type');
+ const query=new URLSearchParams(root.location.search),desired=query.get('type');
+ const selectedSource=query.get('source'),selectedRecord=query.get('id');
  if(sources.some(s=>s.key===desired))select.value=desired;
  let all=[],manifest=null;
  const chosen=new Map(),compareButton=$('catalogCompare'),compareHost=$('catalogComparison'),compareStatus=$('catalogCompareStatus');
- let comparisonVersion=0;
+ let comparisonVersion=0,detailVersion=0;
+ const detail=$('catalogDetail'),detailBody=$('catalogDetailBody');
+ $('catalogDetailClose').addEventListener('click',()=>{detailVersion++;detail.hidden=true;detailBody.replaceChildren();});
+ async function openDetail(r){
+  const version=++detailVersion;
+  detail.hidden=false;detailBody.replaceChildren(node('p','Проверяется исходный JSON…',{role:'status'}));
+  detail.scrollIntoView({block:'start'});
+  try{
+   const files=filesFor(r,manifest),spec=files.find(v=>v.kind==='result');
+   requireValue(spec,'Нет проверяемого исходного JSON');
+   const s=summarizeResult(r,JSON.parse(new TextDecoder().decode(await verifiedBytes(spec))));
+   if(version!==detailVersion)return;
+   const values=items=>{
+    const dl=node('dl',null,{class:'result-detail-values'});
+    for(const v of items)dl.append(node('dt',v.label),node('dd',(typeof v.value==='number'?fmt(v.value,6):v.value)+(v.unit?' '+v.unit:''),{'data-detail-metric':v.key}));
+    return dl;
+   };
+   const links=node('div',null,{class:'result-detail-actions'});
+   links.append(link('Поля и подробные численные результаты ↗',r.href),link('Исходный запуск ↗',r.sourceURL));
+   if(r.restore)links.append(link('Восстановить исходное задание',r.restore));
+   const downloads=node('div',null,{class:'catalog-downloads'}),message=node('p','',{role:'status',class:'muted'});
+   for(const f of files)downloads.append(downloadButton(f.kind==='report'?'PDF':f.kind==='request'?'Задание JSON':'Результат JSON',f,message));
+   const full=node('details',null);
+   full.append(node('summary',s.requestExplicit?'Полное исходное задание':'Сохранённые параметры расчёта'));
+   full.append(node('pre',s.request?JSON.stringify(s.request,null,2):'Исходное задание отсутствует.'));
+   detailBody.replaceChildren(node('h3',s.title),node('p',r.runLabel+' · '+r.id,{class:'muted'}),node('p','SHA-256 исходного JSON подтверждён.',{'data-detail-verified':'',class:'muted'}),
+    node('h4','Результаты'),values(s.metrics),node('h4','Исходные условия'),values(s.inputs),node('p',s.limit,{class:'warning'}),links,downloads,message,full);
+  }catch(e){if(version===detailVersion)detailBody.replaceChildren(node('p','Результат не принят: '+e.message,{class:'warning',role:'status'}));}
+ }
+
  const identity=r=>r.key+':'+r.id;
  function syncSelection(){
   comparisonVersion++;
@@ -420,6 +450,8 @@ async function boot(){
    const downloads=filesFor(r,manifest);
    const source=downloads.find(v=>v.kind==='result');
    if(source){
+    const detailButton=node('button','Сводка расчёта',{type:'button','data-catalog-detail':''});
+    detailButton.addEventListener('click',()=>openDetail(r));actions.append(detailButton);
     cell.append(detailDisclosure(r,source));
     const box=node('input',null,{type:'checkbox',value:identity(r),'data-catalog-compare':''});
     box.checked=chosen.has(identity(r));box.disabled=chosen.size===2&&!box.checked;
@@ -472,6 +504,11 @@ async function boot(){
  all.sort((a,b)=>b.run-a.run||(b.attempt||0)-(a.attempt||0)||a.id.localeCompare(b.id));
  if(warnings.length){errors.hidden=false;errors.textContent=warnings.join(' · ');}
  render();
+ if(selectedSource!==null||selectedRecord!==null){
+  const exact=all.filter(r=>r.key===selectedSource&&r.id===selectedRecord);
+  if(exact.length===1)await openDetail(exact[0]);
+  else{detail.hidden=false;detailBody.replaceChildren(node('p','Запрошенная запись отсутствует или неоднозначна. Выберите расчёт из каталога.',{class:'warning',role:'status'}));}
+ }
 }
 if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 return api;
