@@ -39,8 +39,8 @@ def job_for(case,order,air):
     return job
 
 
-def analyze(root,case,order,air):
-    job=job_for(case,order,air)
+def analyze(root,case,order,air,*,job=None):
+    job=job_for(case,order,air) if job is None else job
     result=er.validate_raw(root,job);proof=pilot.verify_iabc_files(root,job)
     mode=job["electrical"]["mode"]
     xy,tri,cur,checks=ex.read_elements(root/f"force_elements_{mode}.csv",result)
@@ -74,12 +74,12 @@ def analyze(root,case,order,air):
 
 
 def compare(a,b,variable):
-    assert a["case"]==b["case"] and variable in ("iabc_layers","external_air_mesh_mm")
+    assert a["case"]==b["case"] and variable in ("iabc_layers","external_air_mesh_mm","mesh_mm","outer_radius_mm")
     x,y=copy.deepcopy(a["job"]),copy.deepcopy(b["job"])
     assert x["solver"][variable]!=y["solver"][variable]
     x["solver"][variable]=y["solver"][variable]
     assert x==y,"More than one controlled input changed"
-    label=f"{a['case']} n{a['layers']} air{a['air_mesh_mm']} -> n{b['layers']} air{b['air_mesh_mm']}"
+    label=f"{a['case']} {variable}: {a['job']['solver'][variable]} -> {b['job']['solver'][variable]}"
     c=pilot.compare(a,b,label)
     c.update(variable=variable,
         max_ring_direct_percent=max(r["direct_peak_T"]["vector_delta_percent"] for r in c["rings"]),
