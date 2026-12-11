@@ -8,6 +8,8 @@ on:
       - 'femm/archive_attempts.py'
       - 'tests/test_source_provenance.py'
       - 'index.html'
+      - 'help.html'
+      - 'help_ui.js'
       - 'external-field.html'
       - 'external_field_ui.js'
       - 'geometry_ui.js'
@@ -91,6 +93,8 @@ jobs:
         run: |
           mkdir -p _site
           cp index.html _site/index.html
+          cp help.html _site/help.html
+          cp help_ui.js _site/help_ui.js
           cp external-field.html _site/external-field.html
           cp external_field_ui.js _site/external_field_ui.js
           cp geometry_ui.js _site/geometry_ui.js
@@ -140,6 +144,8 @@ jobs:
               return match.group(1) + match.group(2) + '?v=' + digest + match.group(3)
           html = re.sub(r'(<script\b[^>]*\bsrc=")([.]/[^"?]+[.]js)(")', version_script, page.read_text(encoding='utf-8'))
           page.write_text(html, encoding='utf-8')
+          extra = site / 'help.html'
+          extra.write_text(re.sub(r'(<script\b[^>]*\bsrc=")([.]/[^"?]+[.]js)(")', version_script, extra.read_text(encoding='utf-8')), encoding='utf-8')
           extra = site / 'external-field.html'
           extra.write_text(re.sub(r'(<script\b[^>]*\bsrc=")([.]/[^"?]+[.]js)(")', version_script, extra.read_text(encoding='utf-8')), encoding='utf-8')
           extra = site / 'forces.html'

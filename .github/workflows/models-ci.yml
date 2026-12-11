@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'index.html'
+      - 'help.html'
+      - 'help_ui.js'
       - 'network_editor.js'
       - 'network_results_ui.js'
       - 'shell_network_thermal_ui.js'
@@ -68,6 +70,7 @@ jobs:
           python-version: '3.12'
       - name: Syntax check
         run: |
+          node --check help_ui.js
           node --check geometry_ui.js
           node --check network_editor.js
           node --check network_results_ui.js

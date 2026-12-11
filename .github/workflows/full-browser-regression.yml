@@ -8,6 +8,8 @@ on:
       - 'tests/browser-*.cjs'
       - '*_ui.js'
       - 'index.html'
+      - 'help.html'
+      - 'help_ui.js'
       - 'fault.js'
       - 'network-results.html'
       - 'network_results_ui.js'
@@ -37,6 +39,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - {label: engineering-help, script: "tests/browser-engineering-help.cjs browser/engineering-help"}
           - {label: study-attempts, script: "tests/browser-study-attempts.cjs browser/study-attempts"}
           - {label: geometry, script: "tests/browser-view3d.cjs browser/geometry"}
           - {label: import-row, script: "tests/browser-femm-smoke.cjs results/run-47110565550.json browser/import-row"}

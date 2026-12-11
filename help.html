@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Справка — IPB Studio</title>
+<style>
+:root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#0b1420;color:#e8f1f8;font-size:15px;line-height:1.65}*{box-sizing:border-box}body{margin:0}a{color:#a9e8eb;text-underline-offset:3px}a:focus-visible,input:focus-visible{outline:2px solid #9be5e3;outline-offset:3px}header{background:#122335;border-bottom:1px solid #29465a;padding:24px 0}.shell{max-width:1100px;margin:auto;padding:0 24px}h1{font-size:29px;line-height:1.2;margin:12px 0}h2{font-size:21px;line-height:1.35;margin:0 0 12px}h3{font-size:16px;margin:12px 0 5px}p{margin:8px 0 12px}.muted{color:#b2c9d8}.lead{font-size:16px;max-width:850px}.guide-nav{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}.guide-nav a{font-size:13px;background:#183447;border:1px solid #416179;border-radius:6px;padding:6px 11px;text-decoration:none}.card{background:#132538;border:1px solid #304a60;border-radius:12px;padding:22px;margin:18px 0;scroll-margin-top:16px}.note{color:#b5cddd;font-size:13px}.callout{border-left:3px solid #64b4bc;background:#173348;padding:11px 15px;border-radius:0 6px 6px 0}.warning{border-left-color:#d9ae67}.tablewrap{overflow-x:auto;max-width:100%}table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px solid #365067;padding:11px 9px;vertical-align:top;text-align:left}th{color:#b9d8e8;background:#182e42}td:first-child{font-weight:600}code{background:#20374b;padding:2px 5px;border-radius:3px;overflow-wrap:anywhere}.steps li{margin:9px 0}.schematic{display:block;width:100%;height:auto;border:1px solid #35576b;background:#0e2030;border-radius:9px;margin:14px 0}.scheme-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.scheme-grid figure{margin:0;min-width:0}.scheme-grid figcaption{font-size:13px;color:#b5cddd}.guide-term{border-top:1px solid #38576e;padding:10px 0}.guide-term h3{margin-top:0}.guide-term p{margin:4px 0;font-size:14px}.guide-term[hidden]{display:none}.guide-search{display:block;width:100%;padding:10px 12px;color:#edf8ff;background:#1c3248;border:1px solid #63809a;border-radius:7px;font:inherit}.dictionary-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}.eyebrow{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#a0c7d3}footer{padding:25px 0 40px;color:#a8c0d0;font-size:13px}@media(max-width:680px){.shell{padding:0 14px}.card{padding:16px}.scheme-grid,.dictionary-grid{grid-template-columns:1fr}h1{font-size:25px}}
+</style></head><body>
+<header><div class="shell"><a href="./index.html#design">← IPB Studio</a><div class="eyebrow" style="margin-top:16px">Руководство инженера</div><h1>Как работать с IPB Studio</h1><p class="lead muted">От поперечного сечения к расчётному заданию, проверенным полям и отчёту. Что означает каждый параметр, какую модель выбрать и как интерпретировать результат.</p></div></header>
+<main class="shell">
+<nav class="guide-nav" aria-label="Содержание справки">
+<a href="#first">Первый расчёт</a><a href="#geometry">Конструкция</a><a href="#models">Расчётные модели</a><a href="#shells">Оболочки</a><a href="#electrical">Электрические параметры</a><a href="#thermal">Нагрев</a><a href="#network">Продольная сеть</a><a href="#fault">КЗ</a><a href="#results">Результаты</a><a href="#validation">Проверка</a><a href="#dictionary">Справочник параметров</a>
+</nav>
+<section class="card" id="first">
+<h2>1. Первый расчёт: два способа начать</h2>
+<h3>Посмотреть готовый пример без регистрации</h3>
+<p>Откройте <a href="./index.html#results">«Результаты»</a>, выберите сохранённый номинальный расчёт и его PDF. Карты, потери и силы относятся к исходным данным выбранной записи. Кнопка восстановления возвращает исходную конструкцию и расчётные параметры.</p>
+<h3>Рассчитать собственную конструкцию</h3>
+<ol class="steps"><li>В <a href="./index.html#design">«Конструкции»</a> задайте форму, размеры оболочки и положение фаз. Проверьте сообщения о геометрии и сечение.</li><li>Перейдите в <a href="./index.html#calculate">«Расчёт»</a>. Для первого номинального примера оставьте исходные размеры, 20 000 А RMS и 50 Гц. Это исследовательская постановка, не рекомендация по изделию.</li><li>Укажите связи оболочек, материалы, температуры и численные настройки. Для обычного магнитного расчёта выберите FEMM.</li><li>Скопируйте JSON. Откройте единый <a href="https://github.com/trashchenkov/ipb-studio/actions/workflows/unified-calculation.yml">GitHub Actions workflow</a>, выберите main, вставьте JSON в job_json. Для включения проверенного результата в архив явно отметьте publish_result и запустите расчёт. Нужны права записи.</li><li>В «Расчёте» обновите состояние и выберите номер именно вашего запуска. После успешной проверки получите данные и PDF в артефактах. Публикация и обновление сайта происходят отдельно от расчёта.</li><li>Проверьте исходное задание, поля, таблицы и ограничения. Сохраните PDF и JSON для воспроизведения.</li></ol>
+<p class="callout warning"><strong>Важно.</strong> Сайт статический: не выполняет FEMM и не отправляет задания сам. Репозиторий и запуски публичны; не вводите закрытые производственные данные. Отказ от публикации не делает материалы конфиденциальными.</p>
+</section>
+<section class="card" id="geometry">
+<h2>2. Конструкция и размеры</h2>
+<p>Моделируются три фазы в отдельных круглых металлических оболочках. В фазе — полая труба или четыре раздельных Г-профиля. Допустимы ряд, треугольник, вертикальная и произвольная компоновки.</p>
+<div class="scheme-grid">
+<figure><svg class="schematic" viewBox="0 0 320 220" role="img" aria-label="Круглый проводник и оболочка, наружные диаметры">
+<circle cx="160" cy="104" r="82" fill="#355368" stroke="#b7d2e0" stroke-width="1.5"/><circle cx="160" cy="104" r="75" fill="#0e2030"/><circle cx="160" cy="104" r="47" fill="#bd8646" stroke="#ffca8a" stroke-width="1.5"/><circle cx="160" cy="104" r="37" fill="#0e2030"/>
+<path d="M113 103H207 M113 98v10 M207 98v10" stroke="#ffdcac" stroke-width="1.5"/><text x="160" y="96" fill="#ffdcac" text-anchor="middle" font-size="13">D проводника</text>
+<path d="M78 194H242 M78 189v10 M242 189v10 M78 105v85 M242 105v85" stroke="#b7d2e0" stroke-width="1" fill="none"/><text x="160" y="210" text-anchor="middle" fill="#d5e8f4" font-size="13">D оболочки</text>
+</svg><figcaption>Диаметры наружные. Внутренний диаметр меньше на две толщины стенки.</figcaption></figure>
+<figure><svg class="schematic" viewBox="0 0 320 220" role="img" aria-label="Четыре Г-профиля внутри оболочки, ширина и зазоры">
+<circle cx="160" cy="104" r="82" fill="#355368" stroke="#b7d2e0" stroke-width="1.5"/><circle cx="160" cy="104" r="75" fill="#0e2030"/>
+<g fill="#bd8646" stroke="#ffca8a" stroke-width="1"><path d="M108 52h44v10h-34v34h-10z"/><path d="M168 52h44v44h-10V62h-34z"/><path d="M108 112h10v34h34v10h-44z"/><path d="M202 112h10v44h-44v-10h34z"/></g>
+<path d="M152 43h16 M152 39v8 M168 39v8" stroke="#a9e8eb"/><text x="160" y="34" text-anchor="middle" fill="#a9e8eb" font-size="12">Зазор X</text><path d="M224 96v16 M220 96h8 M220 112h8" stroke="#a9e8eb"/><text x="230" y="108" fill="#a9e8eb" font-size="12">Y</text>
+<path d="M108 190H212 M108 185v10 M212 185v10" stroke="#b7d2e0"/><text x="160" y="207" text-anchor="middle" fill="#d5e8f4" font-size="13">Полная ширина</text>
+</svg><figcaption>Размеры сборки включают зазоры. Четыре профиля электрически параллельны в одной фазе.</figcaption></figure>
+</div>
+<p class="note">Схемы условные. В редакторе сечение строится по заданным размерам. Вырез и длина 3D-вида не меняют расчётную геометрию. Физическая длина между связями задаётся отдельно.</p>
+</section>
+<section class="card" id="models">
+<h2>3. Какую модель выбрать?</h2>
+<p>Начинайте с требуемого результата. Единый workflow поддерживает восемь режимов.</p>
+<div class="tablewrap"><table><thead><tr><th>Инженерная задача</th><th>Режим</th><th>Результат и ограничения</th></tr></thead><tbody>
+<tr><td>Поле, токи, экранирование, потери и силы</td><td>Номинальный FEMM</td><td>Гармоническое поле и погонные величины при заданных температурах. Не механические напряжения.</td></tr>
+<tr><td>Поле при аварийном токе</td><td>Гармоническое аварийное сечение — блок КЗ</td><td>FEMM с фазорами прямого участка. Не временная форма КЗ и не поле ответвления.</td></tr>
+<tr><td>Средние температуры круглой конструкции</td><td>Связанный сосредоточенный нагрев — тепловая панель результата</td><td>Двухузловой баланс для круга в ряду, уточнение потерь FEMM. Не локальные максимумы.</td></tr>
+<tr><td>Температурное поле при номинальном токе</td><td>Связанный распределённый нагрев</td><td>Обе формы, теплопроводность, поверхностное излучение, приближённый эффективный k; согласование температур. Не CFD.</td></tr>
+<tr><td>Влияние длины и сопротивлений связей</td><td>Продольная сеть ABC</td><td>Токи оболочек и потери по участкам при заданных температурах.</td></tr>
+<tr><td>То же с металлической шиной</td><td>Продольная сеть ABC + G</td><td>Металлический путь тока, без грунта и полной системы заземления.</td></tr>
+<tr><td>Температуры участков сети</td><td>ABC с распределённым нагревом</td><td>Электротепловое согласование по участкам. Без осевой теплопроводности и нагрева контактов.</td></tr>
+<tr><td>Температуры участков и шины G</td><td>ABC + G с распределённым нагревом</td><td>Дополнительные условия охлаждения G. Без CFD, грунта и проверки стойкости.</td></tr>
+</tbody></table></div>
+<p class="note">Быстрые браузерные оценки нагрева и воздействия КЗ не являются новым полевым решением FEMM. <a href="./index.html#calculate">Перейти к расчёту</a>.</p>
+</section>
+<section class="card" id="shells">
+<h2>4. Соединения оболочек</h2>
+<p>При одинаковых фазных токах и геометрии разные связи оболочек меняют наведённые токи, экранирование и потери.</p>
+<div class="scheme-grid">
+<figure><svg class="schematic" viewBox="0 0 340 218" role="img" aria-label="Три оболочки соединены на обоих концах">
+<text x="170" y="22" text-anchor="middle" fill="#e8f1f8" font-size="14" font-weight="600">Соединены на обоих концах</text>
+<g fill="#193b4c" stroke="#a5c7d6" stroke-width="1.5"><rect x="56" y="44" width="228" height="30" rx="4"/><rect x="56" y="92" width="228" height="30" rx="4"/><rect x="56" y="140" width="228" height="30" rx="4"/></g><g stroke="#d99f59" stroke-width="5"><path d="M47 59H293 M47 107H293 M47 155H293"/></g>
+<g stroke="#a5c7d6" stroke-width="2.5" fill="none"><path d="M56 48H37V144H56 M37 96H56 M284 48H303V144H284 M284 96H303"/></g>
+<g fill="#e8f1f8" font-size="13"><text x="12" y="63">A</text><text x="12" y="111">B</text><text x="12" y="159">C</text><text x="170" y="195" text-anchor="middle">Iоб,A + Iоб,B + Iоб,C = 0</text></g></svg>
+<figcaption>Общий продольный контур, идеальные торцевые связи. Отдельные токи оболочек могут быть ненулевыми.</figcaption></figure>
+<figure><svg class="schematic" viewBox="0 0 340 218" role="img" aria-label="Три оболочки изолированы друг от друга">
+<text x="170" y="22" text-anchor="middle" fill="#e8f1f8" font-size="14" font-weight="600">Изолированы друг от друга</text>
+<g fill="#193b4c" stroke="#a5c7d6" stroke-width="1.5"><rect x="56" y="44" width="228" height="30" rx="4"/><rect x="56" y="92" width="228" height="30" rx="4"/><rect x="56" y="140" width="228" height="30" rx="4"/></g><g stroke="#d99f59" stroke-width="5"><path d="M47 59H293 M47 107H293 M47 155H293"/></g>
+<g fill="#e8f1f8" font-size="13"><text x="12" y="63">A</text><text x="12" y="111">B</text><text x="12" y="159">C</text><text x="170" y="195" text-anchor="middle">Iоб,A = Iоб,B = Iоб,C = 0</text></g></svg>
+<figcaption>Нулевой суммарный продольный ток каждой оболочки. Локальные вихревые токи сохраняются.</figcaption></figure>
+</div>
+<p class="note">Жёлтый — фазный проводник, серо-голубой — оболочка и её связи. Проводники не соединяются с оболочками. Для конечных сопротивлений и промежуточных связей используйте продольную сеть. <a href="./shell-connections.html">Исследование торцевых соединений</a>.</p>
+</section>
+<section class="card" id="electrical">
+<h2>5. Электрические параметры и FEMM</h2>
+<p>Ток вводится в амперах RMS. При 50 Гц его период — 20 мс. FEMM получает амплитудные фазоры; генератор выполняет преобразование. Удельное сопротивление в Ом·м и температурный коэффициент задают закон ρ(T). Свойства проводника и оболочки могут различаться.</p>
+<p><strong>Сетка и радиус границы</strong> — численные параметры. В действующем режиме на внешней границе задано A=0. Проверяйте чувствительность к сетке и размеру области. Открытая граница IABC пока исследовательская.</p>
+<p class="note">Гармоническая двумерная задача прямого участка не вычисляет торцевые эффекты, механические напряжения и реальные переходные токи.</p>
+</section>
+<section class="card" id="thermal">
+<h2>6. Нагрев и охлаждение</h2>
+<p>Джоулевы потери FEMM служат тепловым источником. Наружное охлаждение оболочки задаётся конвективным h и эмиссией; в распределённой модели отдельно учитывается внутренний поверхностный лучистый обмен.</p>
+<div class="tablewrap"><table><thead><tr><th>Параметр</th><th>Смысл и единица</th></tr></thead><tbody>
+<tr><td>k металла</td><td>Теплопроводность, Вт/(м·К), определяет температурные перепады.</td></tr>
+<tr><td>Эффективный k зазора</td><td>Эквивалентная теплопроводность, Вт/(м·К), приближение конвекции и теплопроводности. Не включать излучение.</td></tr>
+<tr><td>h</td><td>Коэффициент теплоотдачи, Вт/(м²·К); q = h ΔT. Не путать с k.</td></tr>
+<tr><td>ε</td><td>Безразмерная эмиссия поверхности. Зависит от покрытия и состояния поверхности; задаётся отдельно.</td></tr>
+<tr><td>Допуски и релаксация</td><td>Управляют итерационным согласованием, не физическими свойствами. 0,001 относительного допуска = 0,1%.</td></tr>
+</tbody></table></div>
+<p>Сосредоточенная модель даёт средние температуры двух металлов каждой фазы и допускает солнечный нагрев. Распределённая даёт температурные поля и локальные перепады, но в текущем пользовательском режиме не включает солнце, наружное взаимное излучение, осевой перенос и движение воздуха.</p>
+<p class="callout"><strong>OpenFOAM и сопряжение.</strong> Естественная конвекция, перенос потоков и обратный обмен температурами проверяются в исследовательских опытах. Согласованный CFD-режим в интерфейсе ещё не доступен. Переходные диагностические температуры не являются принятым рабочим результатом.</p>
+<p><a href="./distributed-thermal.html">Архив температурных полей</a> · <a href="./coupled-thermal-field.html">Исследование связанного нагрева</a>.</p>
+</section>
+<section class="card" id="network">
+<h2>7. Продольная сеть</h2>
+<p>Задайте физические длины участков между узлами связей. В каждом узле — сопротивления контактов A/B/C с местным плавающим узлом в мкОм. Для n участков нужно n+1 узлов. 0 — идеальный контакт.</p>
+<svg class="schematic" viewBox="0 0 680 220" role="img" aria-label="Два участка сети 30 и 70 метров, непрерывная металлическая шина G с разомкнутым промежуточным контактом">
+<g stroke="#4a7187" stroke-dasharray="4 4"><path d="M90 35V178 M270 35V178 M590 35V178"/></g>
+<g fill="#c9dce7" font-size="14" text-anchor="middle"><text x="90" y="24">Начало</text><text x="270" y="24">Узел 1</text><text x="590" y="24">Конец</text><text x="180" y="206">30 м</text><text x="430" y="206">70 м</text></g>
+<g stroke="#a6c5d5" stroke-width="3" fill="none"><path d="M90 57H590 M90 88H590 M90 119H590"/></g>
+<g fill="#a6c5d5"><circle cx="90" cy="57" r="4"/><circle cx="270" cy="57" r="4"/><circle cx="590" cy="57" r="4"/><circle cx="90" cy="88" r="4"/><circle cx="270" cy="88" r="4"/><circle cx="590" cy="88" r="4"/><circle cx="90" cy="119" r="4"/><circle cx="270" cy="119" r="4"/><circle cx="590" cy="119" r="4"/></g>
+<path d="M90 175H590" stroke="#d9ae67" stroke-width="4"/><g stroke="#d9ae67" stroke-width="2" fill="none"><path d="M90 136V175 M590 136V175 M270 136V146 M270 163V175"/></g>
+<g fill="#e8f1f8" font-size="14"><text x="30" y="62">A</text><text x="30" y="93">B</text><text x="30" y="124">C</text><text x="30" y="180" fill="#e7bb76">G</text><text x="295" y="156" font-size="12">Разомкнутый контакт G</text></g></svg>
+<p class="note">Условное расположение узлов, не полная принципиальная схема сопротивлений. Размыкание контакта G не разрывает непрерывную шину. G не означает модель грунта.</p>
+<p>Для электротепловой сети заполните охлаждение каждого участка. Для G дополнительно задайте теплопроводность, наружный h и эмиссию. Ручную правку JSON применяйте к таблицам. <a href="./network-results.html">Электрические сети</a> · <a href="./shell-network-thermal.html">Электротепловые сети</a>.</p>
+</section>
+<section class="card" id="fault">
+<h2>8. Короткое замыкание</h2>
+<p>Выберите испытание прямого участка, повреждение главного токопровода или ответвления UAT. Отдельная геометрия ответвления не задана. Вклады источников нельзя складывать одинаково на каждом участке. R+jX — упрощённая симметричная схема.</p>
+<p>Временные токи, силы токовых нитей и адиабатический нагрев алюминия — предварительные оценки. Гармонический FEMM не воспроизводит апериодическую составляющую во времени. Для заключения о стойкости нужны переходные токи, механическая модель, опоры и нормативная проверка.</p>
+</section>
+<section class="card" id="results">
+<h2>9. Как читать результаты</h2>
+<div class="tablewrap"><table><thead><tr><th>Величина</th><th>Интерпретация</th></tr></thead><tbody>
+<tr><td>Магнитная индукция, мТ</td><td>B RMS по дискретной выборке. На внешних окружностях 24 точки на радиус; непрерывный максимум не установлен.</td></tr>
+<tr><td>Токи, А</td><td>Комплексные действующие токи в металлических областях; нулевой суммарный ток не исключает вихревые токи.</td></tr>
+<tr><td>Потери, Вт/м</td><td>Средняя джоулева мощность на метр. Полные Вт однородного участка — погонные Вт/м, умноженные на физическую длину.</td></tr>
+<tr><td>Сила, Н/м</td><td>Погонная электромагнитная сила, средняя и составляющая 2f. Секторные интегралы не давление или напряжение.</td></tr>
+<tr><td>Температура, °C</td><td>Средние и максимумы дискретного поля. Локальные перепады могут иметь отдельную шкалу.</td></tr>
+<tr><td>История итераций</td><td>Численное согласование потерь, температур и параметров модели, не экспериментальная ошибка.</td></tr>
+</tbody></table></div>
+<p>Сравнивайте сопоставимые условия, общую шкалу поля и числовые таблицы температур. Поля не обновляются при редактировании конструкции. Для воспроизведения нужны исходный JSON и версия комплекса.</p>
+<p><a href="./index.html#compare">Сравнение</a> · <a href="./external-field.html">Внешнее поле</a> · <a href="./forces.html">Распределённые силы</a>.</p>
+</section>
+<section class="card" id="validation">
+<h2>10. Проверка и ограничения</h2>
+<p>Различайте успешный запуск, верификацию реализации, сеточную чувствительность и физическую валидацию. Итерационные допуски и приёмка интерфейса не доказывают соответствия реальному изделию или нормам. Пороги 1%/5% в отдельных опытах — диагностические, не универсальные гарантии.</p>
+<p>Комплекс описывает прямые двумерные сечения. Полная механическая стойкость, торцевые поля, грунт, вентиляция, опоры и другие эффекты за пределами конкретной модели не проверены. Нормативные критерии и реальные исходные данные определяет инженер.</p>
+<p><strong>Методика:</strong> <a href="./studies/agrawal/reference.html">эталон Агравала, пример 31.1</a>; <a href="https://github.com/trashchenkov/ipb-studio/blob/main/docs/model-validation.md">численная проверка</a>; <a href="https://github.com/trashchenkov/ipb-studio/blob/main/docs/current-capabilities.md">возможности и ограничения</a>; <a href="https://github.com/trashchenkov/ipb-studio/blob/main/docs/programmatic-interface.md">программный интерфейс</a>. CFD: <a href="https://github.com/trashchenkov/ipb-studio/blob/main/docs/kuehn-goldstein-validation.md">кольцевая конвекция</a>, <a href="https://github.com/trashchenkov/ipb-studio/blob/main/docs/ipb-dimensional-startup.md">размерные пилоты</a>.</p>
+</section>
+<section class="card" id="dictionary">
+<h2>Справочник параметров</h2>
+<p class="muted">Те же пояснения, что раскрываются рядом с полями. Поиск по названию, единице или физическому термину.</p>
+<label for="ipbHelpSearch">Найти параметр или понятие</label><input class="guide-search" id="ipbHelpSearch" type="search" placeholder="Например, RMS, теплоотдача, оболочка">
+<p id="ipbHelpSearchStatus" role="status" class="note">Загрузка справочника…</p><div class="dictionary-grid" id="ipbHelpDictionary"></div><noscript><p>Для поиска включите JavaScript. Основное руководство выше доступно без него.</p></noscript>
+</section>
+</main><footer class="shell"><a href="./index.html#design">Конструкция</a> · <a href="./index.html#calculate">Расчёт</a> · <a href="./index.html#results">Результаты</a> · <a href="./index.html#studies">Исследования</a></footer><script src="./help_ui.js" defer></script></body></html>
