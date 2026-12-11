@@ -1,0 +1,63 @@
+name: IPB independent IABC force and sector replay
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/exterior-iabc-force-audit.yml'
+      - 'femm/exterior_iabc_force_audit.py'
+      - 'tests/test_exterior_iabc_force_audit.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [circle-coarse, circle-fine, angles-coarse, angles-fine]
+    env:
+      GH_TOKEN: ${{ github.token }}
+      OPENBLAS_NUM_THREADS: '1'
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 triangle==20250106 matplotlib==3.10.7
+      - run: python -m unittest discover -s tests -p 'test_exterior_iabc_force_audit.py' -v
+      - run: python femm/exterior_iabc_force_audit.py run --repo "$GITHUB_REPOSITORY" --case ${{ matrix.case }} --root work --out report
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iabc-force-audit-${{ matrix.case }}-${{ github.run_attempt }}
+          path: report/
+          if-no-files-found: error
+          retention-days: 60
+  summarize:
+    needs: replay
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 triangle==20250106
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: iabc-force-audit-*-${{ github.run_attempt }}
+          path: results
+      - run: |
+          mkdir cases
+          for c in circle-coarse circle-fine angles-coarse angles-fine; do
+            mv "results/iabc-force-audit-$c-${{ github.run_attempt }}" "cases/$c"
+          done
+          python femm/exterior_iabc_force_audit.py summary --root cases --out summary
+          cat summary/REPORT.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iabc-force-summary-${{ github.run_attempt }}
+          path: summary/
+          retention-days: 60
