@@ -86,7 +86,124 @@ function filesFor(r,manifest){
  return [file('reports/'+expected,e.pdf_sha256,'pdf','report'),
          file(r.sourcePath,e.source_sha256,'json','result')];
 }
-const api={sources,normalize,row,filesFor};
+// One common presentation of the *verified payload*, never a new solve.
+// The labels distinguish W/m from W and calculated maxima from input temperatures.
+function summarizeResult(entry,obj){
+ const check=(v,message)=>requireValue(v,message);
+ const finite=v=>typeof v==='number'&&Number.isFinite(v);
+ const number=(v,message)=>{check(finite(v),message);return v;};
+ const maximum=(values,message)=>{check(values.length&&values.every(finite),message);return Math.max(...values);};
+ const identity=(p,runKey,attemptKey)=>{
+  check(p?.[runKey]===entry.run,'Номер исходного запуска не совпадает');
+  if(entry.attempt!==null)check(p[attemptKey]===entry.attempt,'Попытка исходного запуска не совпадает');
+ };
+ let job,title,limit,kind,losses,network=false,sections=null;
+ const metrics=[],inputs=[];
+ const item=(list,key,label,value,unit='')=>list.push({key,label,value,unit});
+ const metric=(key,label,v,unit)=>item(metrics,key,label,number(v,'Нет показателя: '+label),unit);
+ const input=(key,label,v,unit='')=>item(inputs,key,label,v,unit);
+ const tempMax=(rows,region,label)=>{
+  const values=rows.filter(r=>r.region===region).map(r=>r.max_C);
+  metric('max_'+region+'_C',label,maximum(values,'Нет температурного поля '+region),'°C');
+ };
+ if(entry.key==='femm'){
+  check(obj.schema==='ipb-femm-result-v2'&&obj.provenance?.status==='validated','Неверный результат FEMM');
+  identity(obj.provenance,'workflow_run_id','workflow_run_attempt');
+  job=obj.job;const r=obj.result;
+  check(Array.isArray(r?.regions)&&r.regions.length===6&&new Set(r.regions.map(v=>v.phase+':'+v.region)).size===6,'Неполные металлические области');
+  const t=r.thermal;
+  kind=t?'coupled':job.fault_case?.type==='harmonic_section'||job.electrical.fault_phasors_rms_A?'fault':'harmonic';
+  title=kind==='coupled'?'Сосредоточенный связанный нагрев':kind==='fault'?'Гармоническое аварийное сечение':'Номинальный магнитный расчёт';
+  limit=kind==='coupled'?'Рассчитаны средние температуры металлов, не локальные максимумы.':
+    kind==='fault'?'Гармоническая постановка, не переходный процесс КЗ и не проверка механической стойкости.':
+    'Температуры заданы для расчёта сопротивления. Силы — погонные электромагнитные нагрузки, не механические напряжения.';
+  losses=r.regions.reduce((s,v)=>s+number(v.P_W_per_m,'Неизвестны потери FEMM'),0);
+  metric('loss_W_per_m','Суммарные потери трёх фаз',losses,'Вт/м');
+  if(obj.field){
+   const field=obj.field;
+   check(field.unit==='T'&&Array.isArray(field.values)&&field.values.length===field.nx*field.ny,'Неверная выборка магнитного поля');
+   const values=field.values.filter(finite);check(values.length>0&&values.every(v=>v>=0),'Нет корректных значений B');
+   metric('sampled_B_max_mT','Максимум B RMS по выборке',1000*values.reduce((a,b)=>Math.max(a,b),0),'мТ');
+  }
+  if(t){
+   check(t.converged===true,'Нагрев не согласован');
+   const ts=['A','B','C'].map(p=>t.final_temperatures_C[p]);
+   metric('max_mean_main_C','Наибольшая средняя T проводника',maximum(ts.map(v=>v.conductor_C),'Нет средних температур'),'°C');
+   metric('max_mean_shell_C','Наибольшая средняя T оболочки',maximum(ts.map(v=>v.shell_C),'Нет средних температур'),'°C');
+   metric('iterations','Итераций',t.iterations,'');
+  }
+ }else if(entry.key==='thermal'){
+  check(obj.schema==='ipb-distributed-thermal-publication-v1'&&obj.result?.converged===true,'Неверное распределённое решение');
+  identity(obj.provenance,'run_id','run_attempt');check(obj.provenance.id===entry.id,'Другой идентификатор температурного поля');
+  const r=obj.result,h=r.history.at(-1);job=r.final_job;kind='distributed';title='Распределённый связанный нагрев';
+  limit='Максимумы дискретного температурного поля; эффективный k зазора, без CFD и осевого переноса.';
+  metric('loss_W_per_m','Суммарные потери трёх фаз',h.total_loss_W_per_m,'Вт/м');
+  tempMax(h.regions,'main','Максимальная T проводника');
+  tempMax(h.regions,'shell','Максимальная T оболочки');
+  metric('iterations','Итераций',h.iteration,'');
+ }else if(entry.key==='network'||entry.key==='network-thermal'){
+  network=true;const heated=entry.key==='network-thermal';
+  const abc=heated?'ipb-shell-network-thermal-result-v1':'ipb-shell-network-result-v1';
+  const ret=heated?'ipb-return-network-thermal-result-v1':'ipb-return-network-result-v1';
+  check([abc,ret].includes(obj.schema),'Неверный тип продольной сети');
+  const hasG=obj.schema===ret,req=heated?obj.requested_job.network:obj.requested_job;
+  check(req.schema===(hasG?'ipb-return-network-job-v1':'ipb-shell-network-job-v1'),'Неверный тип задания сети');
+  job=req.electromagnetic_job;kind=heated?(hasG?'return-thermal':'network-thermal'):(hasG?'return-network':'network');
+  title=(heated?'Электротепловая сеть ':'Электрическая сеть ')+(hasG?'ABC + G':'ABC');
+  limit=(heated?'Поперечные температуры участков, без CFD, осевого переноса и тепла контактов.':'Температуры заданы; потери относятся к фактическим длинам участков и связям.')+(hasG?' G — металл, не грунт.':'');
+  const final=heated?obj.history.at(-1):obj;
+  if(heated)check(obj.converged===true&&final.converged===true,'Сеть не согласована');
+  sections=final.sections;const lengths=req.lengths_m;
+  check(Array.isArray(lengths)&&lengths.length&&lengths.every(v=>finite(v)&&v>0)&&Array.isArray(sections)&&sections.length===lengths.length,'Неверные длины участков');
+  check(sections.every((s,i)=>s.index===i+1&&s.length_m===lengths[i]),'Длины участков не совпадают');
+  input('length_m','Физическая длина',lengths.reduce((a,b)=>a+b,0),'м');input('sections','Участков',sections.length);
+  const c=final.checks;
+  metric('total_losses_W','Полные электрические потери',c.total_losses_W,'Вт');
+  metric('metal_losses_W','Потери в металлах',c.metal_losses_W,'Вт');
+  const links=c.link_losses_W??c.contact_losses_W;
+  if(finite(links))metric('contact_losses_W','Потери связей',links,'Вт');
+  if(heated){
+   const rows=sections.flatMap(s=>s.thermal.regions);
+   tempMax(rows,'main','Максимальная T проводника');
+   tempMax(rows,'shell','Максимальная T оболочки');
+   if(hasG)metric('max_return_C','Максимальная T шины G',maximum(sections.map(s=>s.return_thermal?.max_C),'Нет температурного поля G'),'°C');
+   metric('iterations','Итераций',final.iteration,'');
+  }
+ }else throw Error('Неизвестный архив');
+ check(job?.schema==='ipb-femm-job-v1','Неизвестная электромагнитная постановка');
+ const g=job.geometry,e=job.electrical,s=job.solver,m=job.materials;
+ check(g&&e&&s&&m,'Неполные исходные условия');
+ const conductor=g.conductor_shape||'circular';
+ check(['circular','four_angles'].includes(conductor),'Неизвестная форма проводника');
+ input('shape','Проводник',shape(conductor));input('layout','Компоновка',Array.isArray(g.phase_centers_mm)?'Заданные центры ABC':'В ряд');
+ input('shell_diameter_mm','Наружный диаметр оболочки',number(g.shell_outer_diameter_mm,'Нет диаметра оболочки'),'мм');
+ if(conductor==='circular')input('conductor_diameter_mm','Наружный диаметр проводника',number(g.conductor_outer_diameter_mm,'Нет диаметра проводника'),'мм');
+ else input('conductor_size_mm','Размер сборки',fmt(number(g.conductor_width_mm,'Нет ширины'))+' × '+fmt(number(g.conductor_height_mm,'Нет высоты')),'мм');
+ input('current_A',kind==='fault'?'Максимальный фазный ток RMS':'Заданный ток фазы RMS',number(e.phase_current_rms_A,'Нет фазного тока'),'А');
+ input('frequency_hz','Частота',number(e.frequency_hz,'Нет частоты'),'Гц');
+ if(!network)input('shell_mode','Связи оболочек',mode(e.mode)||'Неизвестно');
+ input('mesh_mm','Сетка металла',number(s.mesh_mm,'Нет размера сетки'),'мм');
+ if(kind==='harmonic'||kind==='fault'||kind==='network'||kind==='return-network'){
+  const temps=m.phase_temperatures_C;
+  for(const [key,name] of [['conductor_C','T проводника'],['shell_C','T оболочки']]){
+   const vals=temps?['A','B','C'].map(p=>temps[p][key]):[m[key]];
+   check(vals.every(finite),'Неизвестны заданные температуры');
+   const lo=Math.min(...vals),hi=Math.max(...vals);
+   input('input_'+key,'Заданная '+name,lo===hi?lo:fmt(lo)+' – '+fmt(hi),'°C');
+  }
+ }
+ return {kind,title,limit,inputs,metrics};
+}
+async function verifiedBytes(spec,fetcher=root.fetch,subtle=root.crypto?.subtle){
+ requireValue(subtle,'Проверка требует HTTPS');
+ const response=await fetcher('./'+spec.path,{cache:'no-cache'});
+ requireValue(response.ok,'HTTP '+response.status);
+ const bytes=await response.arrayBuffer();
+ const digest=Array.from(new Uint8Array(await subtle.digest('SHA-256',bytes))).map(x=>x.toString(16).padStart(2,'0')).join('');
+ requireValue(digest===spec.sha,'Контрольная сумма файла не совпадает');
+ return bytes;
+}
+const api={sources,normalize,row,filesFor,summarizeResult,verifiedBytes};
 if(!root.document)return api;
 const doc=root.document,$=id=>doc.getElementById(id);
 function node(tag,content,attrs={}){
@@ -99,12 +216,7 @@ function downloadButton(label,spec,status){
  b.addEventListener('click',async()=>{
   b.disabled=true;status.textContent='Проверяется SHA-256 файла…';
   try{
-   if(!root.crypto?.subtle)throw Error('Проверка требует HTTPS');
-   const response=await fetch('./'+spec.path,{cache:'no-cache'});
-   requireValue(response.ok,'HTTP '+response.status);
-   const bytes=await response.arrayBuffer();
-   const digest=Array.from(new Uint8Array(await root.crypto.subtle.digest('SHA-256',bytes))).map(x=>x.toString(16).padStart(2,'0')).join('');
-   requireValue(digest===spec.sha,'Контрольная сумма файла не совпадает');
+   const bytes=await verifiedBytes(spec);
    if(spec.type==='application/pdf')requireValue(new TextDecoder().decode(bytes.slice(0,5))==='%PDF-','Некорректный PDF');
    else JSON.parse(new TextDecoder().decode(bytes));
    const url=URL.createObjectURL(new Blob([bytes],{type:spec.type}));
@@ -115,6 +227,33 @@ function downloadButton(label,spec,status){
   finally{b.disabled=false;}
  });
  return b;
+}
+function detailDisclosure(entry,spec){
+ const d=node('details',null,{class:'catalog-summary','data-catalog-summary':''});
+ d.append(node('summary','Краткие результаты'));
+ const content=node('div',null,{class:'catalog-summary-content',role:'status'});
+ d.append(content);
+ let state='idle';
+ function values(items){
+  const dl=node('dl',null);
+  for(const v of items){
+   dl.append(node('dt',v.label),node('dd',(typeof v.value==='number'?fmt(v.value):v.value)+(v.unit?' '+v.unit:''),{'data-summary-metric':v.key}));
+  }
+  return dl;
+ }
+ d.addEventListener('toggle',async()=>{
+  if(!d.open||state==='loading'||state==='done')return;
+  state='loading';content.textContent='Проверяется исходный JSON…';
+  try{
+   const bytes=await verifiedBytes(spec),obj=JSON.parse(new TextDecoder().decode(bytes));
+   const s=summarizeResult(entry,obj);
+   content.replaceChildren(node('strong',s.title),node('h4','Основные результаты'),values(s.metrics),
+      node('h4','Исходные условия'),values(s.inputs),node('p',s.limit,{class:'muted'}),
+      node('p','Исходный JSON: SHA-256 подтверждён. Для подробных полей откройте расчёт.',{class:'muted','data-summary-verified':''}));
+   state='done';
+  }catch(e){state='idle';content.textContent='Краткий результат не принят: '+e.message+'. Закройте и откройте для повторной проверки.';}
+ });
+ return d;
 }
 async function boot(){
  const host=$('catalogRows');if(!host)return;
@@ -137,6 +276,8 @@ async function boot(){
    if(r.restore)actions.append(link('Восстановить задание',r.restore));
    actions.append(link('Исходный запуск ↗',r.sourceURL));
    const downloads=filesFor(r,manifest);
+   const source=downloads.find(v=>v.kind==='result');
+   if(source)cell.append(detailDisclosure(r,source));
    if(downloads.length){
     const group=node('div',null,{class:'catalog-downloads'});
     const message=node('div','',{role:'status',class:'muted','data-catalog-download-status':''});

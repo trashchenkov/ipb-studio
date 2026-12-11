@@ -41,6 +41,12 @@ async function get(context,relative){
   const row=p.locator('[data-catalog-source="'+item.key+'"][data-catalog-id="'+item.id+'"]');
   await row.waitFor({state:'visible'});
   assert.equal(await row.count(),1);
+  const detail=row.locator('[data-catalog-summary]');
+  await detail.locator('summary').click();
+  await detail.locator('[data-summary-verified]').waitFor();
+  const metricKey=item.key==='network'||item.key==='network-thermal'?'total_losses_W':'loss_W_per_m';
+  assert.equal(await detail.locator('[data-summary-metric="'+metricKey+'"]').count(),1);
+  await detail.locator('summary').click();
   for(const spec of item.files){
    const button=row.locator('[data-catalog-download="'+spec.kind+'"]');
    const [response,download]=await Promise.all([p.waitForResponse(site+spec.path),p.waitForEvent('download'),button.click()]);

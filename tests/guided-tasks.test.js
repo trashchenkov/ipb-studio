@@ -54,3 +54,33 @@ test('catalog download specs bind to exact published path, run, case and hashes'
  assert.equal(stored[1].path,'studies/shell-network-thermal/'+r.path);
  assert.equal(stored[2].sha,r.files_sha256['request.json']);
 });
+
+test('common summaries read every real archived result without confusing watts, watts per metre and temperature maxima',()=>{
+ const kinds=new Set();
+ for(const src of catalog.sources){
+  const index=read(src.path),normalized=catalog.normalize(src,index,archive);
+  assert.deepEqual(normalized.issues,[]);
+  for(const row of normalized.rows){
+   const obj=read(row.sourcePath),s=catalog.summarizeResult(row,obj);
+   kinds.add(s.kind);
+   assert(s.inputs.some(v=>v.key==='current_A'&&v.unit==='А'&&v.value>0),row.id);
+   const net=src.key==='network'||src.key==='network-thermal';
+   assert(s.metrics.some(v=>v.key===(net?'total_losses_W':'loss_W_per_m')&&v.unit===(net?'Вт':'Вт/м')&&v.value>=0),row.id);
+   if(s.kind==='harmonic'||s.kind==='fault'){
+    assert(s.inputs.some(v=>v.key==='input_conductor_C'),row.id);
+    assert(!s.metrics.some(v=>v.key.startsWith('max_main_C')),row.id);
+   }
+   if(s.kind==='coupled'){
+    assert(s.metrics.some(v=>v.key==='max_mean_main_C'),row.id);
+    assert(!s.metrics.some(v=>v.key==='max_main_C'),row.id);
+   }
+  }
+ }
+ assert.equal(kinds.size,8);
+});
+test('summary refuses mismatched FEMM source and does not call a nonconverged thermal result a solution',()=>{
+ const src=catalog.sources[0],e=read(src.path).runs[0],row=catalog.row(src,e,archive),obj=read(row.sourcePath);
+ assert.throws(()=>catalog.summarizeResult(row,{...obj,provenance:{...obj.provenance,workflow_run_id:1}}),/Номер/);
+ const t=catalog.sources.find(s=>s.key==='thermal'),r=catalog.row(t,read(t.path).entries[0],archive),v=read(r.sourcePath);
+ assert.throws(()=>catalog.summarizeResult(r,{...v,result:{...v.result,converged:false}}),/Неверное/);
+});

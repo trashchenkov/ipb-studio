@@ -56,6 +56,13 @@ const read=p=>JSON.parse(fs.readFileSync(path.join(root,p),'utf8'));
  const expected='./shell-network-thermal.html?id='+encodeURIComponent(chosen.id);
  assert.equal(await target.getByRole('link',{name:'Открыть расчёт',exact:true}).getAttribute('href'),expected);
  assert.equal(await target.getByRole('link',{name:'Восстановить задание',exact:true}).getAttribute('href'),'./index.html?restore=network-thermal:'+encodeURIComponent(chosen.id)+'#calculate');
+ // Summary is built only after verifying the actual source JSON.
+ const details=target.locator('[data-catalog-summary]');
+ await details.locator('summary').click();await details.locator('[data-summary-verified]').waitFor();
+ assert.match(await details.locator('[data-summary-metric="total_losses_W"]').textContent(),/Вт$/);
+ assert.match(await details.locator('[data-summary-metric="max_main_C"]').textContent(),/°C$/);
+ assert.equal(await details.locator('[data-summary-metric="loss_W_per_m"]').count(),0);
+ await details.locator('summary').click();
  // Real stored thermal PDF/result/request, checked byte-for-byte against the archive.
  const archiveBase='studies/shell-network-thermal/'+chosen.id+'/';
  for(const [kind,name] of [['report','report.pdf'],['result','result.json'],['request','request.json']]){
