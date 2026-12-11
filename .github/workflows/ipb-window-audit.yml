@@ -1,0 +1,62 @@
+name: IPB independent fixed-wall history audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ipb-window-audit.yml'
+      - 'femm/openfoam_ipb_window_audit.py'
+      - 'tests/test_openfoam_ipb_window_audit.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [circular-bridge, circular-physical, angles-bridge, angles-physical]
+    env:
+      GH_TOKEN: ${{ github.token }}
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 triangle==20250106
+      - run: python -m unittest discover -s tests -p 'test_openfoam_ipb_window_audit.py' -v
+      - run: python femm/openfoam_ipb_window_audit.py audit --repo "$GITHUB_REPOSITORY" --case ${{ matrix.case }} --root sources --out report
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ipb-window-audit-${{ matrix.case }}-${{ github.run_attempt }}
+          path: report/
+          if-no-files-found: error
+          retention-days: 60
+  summarize:
+    needs: replay
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 triangle==20250106
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ipb-window-audit-*-${{ github.run_attempt }}
+          path: results
+      - run: |
+          mkdir cases
+          for c in circular-bridge circular-physical angles-bridge angles-physical; do
+            mv "results/ipb-window-audit-$c-${{ github.run_attempt }}" "cases/$c"
+          done
+          python femm/openfoam_ipb_window_audit.py summary --root cases --out summary
+          cat summary/REPORT.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ipb-window-audit-summary-${{ github.run_attempt }}
+          path: summary/
+          retention-days: 60
