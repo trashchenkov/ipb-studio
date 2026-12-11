@@ -86,6 +86,20 @@ def rewrite_temperature(text,job,values):
     return text
 
 
+def compare_replayed_load(saved,replayed):
+    """Only recomputed floating-point loads get a roundoff-scale tolerance."""
+    a,b=np.asarray(saved),np.asarray(replayed)
+    require(a.shape==b.shape and a.ndim==1 and np.isfinite(a).all() and np.isfinite(b).all(),
+            "Invalid replayed nodal load")
+    np.testing.assert_allclose(a,b,rtol=1e-12,atol=1e-12)
+    difference=np.abs(a-b)
+    l1=float(difference.sum())
+    scale=max(1.,float(np.abs(a).sum()))
+    require(l1/scale<=1e-10,"Accumulated replay load discrepancy")
+    return dict(max_absolute_W_per_m=float(difference.max()),l1_W_per_m=l1,
+                relative_l1=l1/scale,rtol=1e-12,atol_W_per_m=1e-12)
+
+
 def load_case(repo,shape,root):
     inputs=root/"inputs"
     receipts,thermal,data,faces,xy,tri,grp,T,q,load,weights=solid.replay_inputs(repo,shape,inputs)
@@ -134,9 +148,10 @@ def load_case(repo,shape,root):
     original=solve(load,T[nodes])
     with np.load(response/"metal-field.npz",allow_pickle=False) as f:
         for name,v in (("xy_m",subxy),("triangles",tr),("groups",subgrp),
-                       ("original_node_ids",nodes),("old_T_C",T[nodes]),("q_W_m3",subq),
-                       ("frozen_cfd_nodal_W_per_m",load[nodes])):
+                       ("original_node_ids",nodes),("old_T_C",T[nodes]),("q_W_m3",subq)):
             np.testing.assert_array_equal(f[name],v)
+        load_replay=compare_replayed_load(f["frozen_cfd_nodal_W_per_m"],load[nodes])
+        print("Recomputed nodal load replay",load_replay,flush=True)
         np.testing.assert_allclose(f["T_C"],original["T_C"],rtol=0,atol=1e-7)
     whole=T.copy();whole[nodes]=original["T_C"]
     target=transfer.fem_edges(xy,tri,grp,g)
@@ -146,7 +161,7 @@ def load_case(repo,shape,root):
     _,means,_,_,_,_=transfer.transfer(specs,old_source,target,whole+K0,len(T))
     np.testing.assert_allclose(means,[r["proposed_temperature_K"] for r in feedback["faces"]],rtol=0,atol=1e-7)
     return dict(receipts=receipts,raw=raw,job=job,folder=folder,fields=fields,initial=initial,
-        faces=faces,feedback=feedback["faces"],thermal=thermal,original=original,
+        faces=faces,feedback=feedback["faces"],thermal=thermal,original=original,load_replay=load_replay,
         xy=xy,tri=tri,grp=grp,T=T,nodes=nodes,subxy=subxy,subtri=tr,subgrp=subgrp,
         target=target,specs=specs,solve=solve,S=S,labels=labels[sl])
 
@@ -367,7 +382,7 @@ def run(repo,shape,root,out):
     flux_delta={p:b["snapshots"][-1]["native_heat_into_gas_W_per_m"][p]-a["snapshots"][-1]["native_heat_into_gas_W_per_m"][p] for p in ("hot","cold")}
     data=dict(schema="ipb-partitioned-feedback-diagnostic-v1",case=case["job"]["case"],
         source_artifacts=case["receipts"],source_freefall_time=START,end_freefall_time=END,
-        original_solid_replayed=True,source_checkpoint_preserved=True,branches=branches,
+        original_solid_replayed=True,recomputed_load_replay=case['load_replay'],source_checkpoint_preserved=True,branches=branches,
         feedback_minus_control_native_heat_into_gas_W_per_m=flux_delta,
         one_feedback_cycle_executed=True,coupled_solution=False,coefficient_accepted=False,
         limitations=["One relaxed wall update and bounded transient; not a converged partitioned iteration",

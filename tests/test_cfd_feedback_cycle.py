@@ -83,3 +83,15 @@ boundaryField
             self.assertEqual(second["time_shift_s"],0)
             (new/"p").unlink()
             with self.assertRaisesRegex(ValueError,"Incomplete"):f.canonical_restart_folder(root,job)
+
+
+    def test_load_replay_allows_roundoff_not_changed_load(self):
+        import numpy as np
+        import cfd_feedback_cycle as f
+        saved=np.array([0.,.25,-.125,.2])
+        recomputed=np.nextafter(saved,np.inf)
+        receipt=f.compare_replayed_load(saved,recomputed)
+        self.assertLess(receipt["max_absolute_W_per_m"],1e-15)
+        recomputed[1]+=1e-8
+        with self.assertRaises(AssertionError):f.compare_replayed_load(saved,recomputed)
+        with self.assertRaises(ValueError):f.compare_replayed_load(saved,np.array([0.,np.nan,-.125,.2]))
