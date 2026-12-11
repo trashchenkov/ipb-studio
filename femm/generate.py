@@ -69,6 +69,14 @@ mesh=finite_number(s["mesh_mm"],"mesh_mm"); boundary=finite_number(s["outer_radi
 air_mesh=finite_number(s.get("external_air_mesh_mm",250),"external_air_mesh_mm")
 if not 10<=air_mesh<=1000:
     raise ValueError("external_air_mesh_mm must be in [10,1000]")
+# Research-only open boundary. The strict public nominal contract does not
+# accept this extra key; the ordinary finite-domain Lua is unchanged.
+iabc=s.get("iabc_layers")
+if "iabc_layers" in s:
+    if type(iabc) is not int or not 1<=iabc<=10:
+        raise ValueError("iabc_layers must be an integer in [1,10]")
+    if mode not in ("bonded","isolated") or ret or heat_export or "thermal" in job or "fault_case" in job or phasors is not None:
+        raise ValueError("IABC pilot supports only fixed-temperature nominal ABC sections")
 assert freq>0 and rms>0 and 0<mesh<=10
 heat_air=finite_number(s.get("heat_air_mesh_mm",35),"heat_air_mesh_mm")
 if heat_export and not 5<=heat_air<=100:
@@ -138,7 +146,8 @@ add('  mi_addblocklabel(x,y);mi_selectlabel(x,y)')
 add('  mi_setblockprop(material,0,h,circuit,0,group,1)')
 add('  mi_clearselected()')
 add('end')
-add(f'circle(0,0,{n(boundary)},"A0")')
+if iabc is None:
+    add(f'circle(0,0,{n(boundary)},"A0")')
 air_y=exterior_air_label_y(centers,ro,boundary,custom)
 if ret and math.hypot(rx,ry-air_y)<=rr and s.get("include_return_in_field_grid",False):
     air_y=boundary-500
@@ -168,6 +177,10 @@ if ret:
     return_circuit=shared_name if mode=="bonded_return" else "return_wire"
     add(f'circle({n(rx)},{n(ry)},{n(rr)},"")')
     add(f'label({n(rx)},{n(ry)},"Return_Cu","{return_circuit}",20,{n(min(mesh,2,rr/4))})')
+if iabc is not None:
+    # Build the layers after the entire physical geometry has been drawn.
+    # R is the inner radius of the IABC region; the outer edge is Dirichlet.
+    add(f'mi_makeABC({iabc},{n(boundary)},0,0,0)')
 add(f'mi_saveas("case_{mode}.fem")')
 add('mi_analyze(1)')
 add('mi_loadsolution()')
