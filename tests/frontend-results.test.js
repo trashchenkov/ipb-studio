@@ -8,13 +8,14 @@ const html=fs.readFileSync('index.html','utf8');
 const copy=value=>JSON.parse(JSON.stringify(value));
 function source(start,end){const a=html.indexOf(start),b=html.indexOf(end,a);assert(a>=0&&b>a,'Missing browser code boundary: '+start);return html.slice(a,b);}
 function browserRecords(){
- const storage=new Map();
+ const storage=new Map(),elements=new Map();
+ const $=id=>{if(!elements.has(id))elements.set(id,{value:id==='projectName'?'Test project':'',textContent:''});return elements.get(id);};
  const context=vm.createContext({window:{IPBElectrothermal:electrothermal},IPBGeometry,copy,console,
   GKEYS:['conductor_outer_diameter_mm','conductor_wall_mm','shell_outer_diameter_mm','shell_wall_mm','phase_pitch_mm','display_length_m'],
-  records:[],selectedId:null,notice:'',refreshSelects(){},workflowUpdated(){},
+  records:[],selectedId:null,notice:'',$,refreshSelects(){},workflowUpdated(){},
   localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)}});
  vm.runInContext(source('function canonical(','let activePage=')+
-  source('function geometryValidation(','let drafts=')+
+  source('function geometryValidation(','function renderProjectRequests(')+
   source('function luaFromJob(','// Save fully specified results')+
   source('function normalizeResult(','for(const nav of '),context);
  return context;
@@ -34,7 +35,10 @@ test('coupled import, saved browser record and project envelope retain validated
  assert.deepEqual(copy(rec.requested_job),input.requested_job);
  assert.deepEqual(copy(rec.job),input.job);
  assert.deepEqual(copy(ctx.recordAsResult(rec).result.thermal),input.result.thermal);
- ctx.records.length=0;ctx.loadSaved();
+ const saved=JSON.parse(ctx.localStorage.getItem('ipb_studio_workspaces_v1'));
+ assert.equal(saved.projects.length,1);assert.equal(saved.active,'initial');
+ ctx.records.length=0;
+ vm.runInContext("records=parseWorkspace(JSON.parse(localStorage.getItem('ipb_studio_workspaces_v1')).projects[0]).results",ctx);
  assert.equal(ctx.records.length,1);
  assert.deepEqual(copy(ctx.records[0].thermal),input.result.thermal);
  assert.deepEqual(copy(ctx.requestedJob(ctx.records[0])),input.requested_job);

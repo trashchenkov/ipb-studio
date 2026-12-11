@@ -134,3 +134,13 @@ test('comparison keeps metric semantics, exact input differences and zero-baseli
  assert.throws(()=>catalog.compareSummaries(a,{...b,metrics:[{...b.metrics[0],unit:'Вт'}]}),/единицы/);
  assert.equal(catalog.compareSummaries(a,{...b,request:null}).requestsAvailable,false);
 });
+
+test('guided panel scope separates thermal, network, and fault modules',()=>{
+ const {panelsFor}=require('../task_ui.js');
+ assert.deepEqual(panelsFor('harmonic'),{distributedPanel:false,networkPanel:false,coupledNetworkPanel:false,faultModule:false});
+ assert.equal(panelsFor('distributed').distributedPanel,true);
+ assert.equal(panelsFor('network').coupledNetworkPanel,false);
+ assert.equal(panelsFor('return-thermal').networkPanel,true);
+ assert.equal(panelsFor('return-thermal').coupledNetworkPanel,true);
+ assert.equal(panelsFor('fault').faultModule,true);
+});

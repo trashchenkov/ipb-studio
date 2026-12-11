@@ -21,7 +21,12 @@ function taskFromContext(c){
 }
 function isRoundRow(g){return !!g&&(g.conductor_shape||'circular')==='circular'&&!Object.hasOwn(g,'phase_centers_mm');}
 function requiresReset(t,c){return !!(t.kind&&c?.special);}
-const api={tasks,taskFromContext,isRoundRow,requiresReset};
+function panelsFor(id){
+ const network=['network','return','network-thermal','return-thermal'].includes(id);
+ return {distributedPanel:id==='distributed',networkPanel:network,
+  coupledNetworkPanel:['network-thermal','return-thermal'].includes(id),faultModule:id==='fault'};
+}
+const api={tasks,taskFromContext,isRoundRow,requiresReset,panelsFor};
 if(!root.document)return api;
 const d=root.document,$=id=>d.getElementById(id);
 function node(tag,txt,attrs={}){
@@ -46,7 +51,17 @@ function boot(){
  const host=$('engineeringTaskChooser');if(!host)return;
  const grid=$('engineeringTaskGrid'),current=$('engineeringCurrentTask'),status=$('engineeringTaskStatus'),actions=$('engineeringTaskActions');
  const buttons=new Map();
- let pending=null;
+ let pending=null,routeOverride=null;
+ const allPanels=$('showAllCalculationPanels'),panelStatus=$('engineeringPanelScope');
+ function applyPanels(){
+  const id=routeOverride||taskFromContext(context());
+  const filtered=!allPanels.checked&&!!id,visible=panelsFor(id);
+  for(const [key,on]of Object.entries(visible))$(key).hidden=filtered&&!on;
+  panelStatus.textContent=filtered?'Показаны модули выбранной задачи. Остальные настройки сохранены; их можно открыть переключателем выше.':'Показаны все расчётные модули.';
+ }
+ allPanels.addEventListener('change',applyPanels);
+ $('quickFaultLink')?.addEventListener('click',e=>{e.preventDefault();routeOverride='fault';allPanels.checked=false;applyPanels();jump('faultModule');});
+ function focusTask(id){routeOverride=id;allPanels.checked=false;applyPanels();}
  function action(label,fn){const b=node('button',label,{type:'button'});b.addEventListener('click',fn);actions.append(b);return b;}
  function clearActions(){actions.replaceChildren();}
  function sync(){
@@ -54,6 +69,7 @@ function boot(){
   const item=tasks.find(t=>t.id===id);
   current.textContent=item?'Текущий тип задания: '+item.title+'.':'Текущий тип задания уточняется.';
   for(const [key,b]of buttons)b.classList.toggle('task-current',key===id);
+  applyPanels();
  }
  function explain(t,message){
   status.textContent=message||('Что получим: '+t.result+' Ограничение: '+t.limit);
@@ -70,6 +86,7 @@ function boot(){
    return;
   }
   if(t.route==='fault'){
+   focusTask('fault');
    if(!isRoundRow(c.geometry)){
     explain(t,'Оценка КЗ и аварийный FEMM поддерживают только круглый проводник в ряду. Текущая геометрия не изменена.');
     action('Открыть конструкцию',()=>d.querySelector('[data-page="design"]').click());
@@ -81,12 +98,14 @@ function boot(){
    return;
   }
   if(t.route==='lumped'){
+   focusTask('lumped');
    explain(t,'Сосредоточенный нагрев строится по выбранному сохранённому номинальному FEMM-результату, а не по несохранённой геометрии. Выберите круг в ряду, затем задайте охлаждение.');
    action('Выбрать исходный результат',()=>{d.querySelector('[data-page="results"]').click();jump('resultSelectionCard');});
    action('Открыть тепловую панель',()=>{d.querySelector('[data-page="results"]').click();jump('thermalPanel');});
    return;
   }
   // Select the intended existing editor. No automatic copying or submission.
+  routeOverride=null;allPanels.checked=false;
   if(t.network)chooseSelect('networkMode',t.network);
   chooseSelect('unifiedKind',t.kind);
   if(t.target==='distributedPanel')$('distributedPanel').open=true;
@@ -107,7 +126,7 @@ function boot(){
  sync();
  const scope=$('unifiedScope');
  new MutationObserver(sync).observe(scope,{childList:true,subtree:true,characterData:true});
- $('unifiedKind').addEventListener('change',sync);$('networkMode').addEventListener('change',sync);
+ $('unifiedKind').addEventListener('change',()=>{routeOverride=null;sync();});$('networkMode').addEventListener('change',()=>{routeOverride=null;sync();});
 }
 if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 return api;
