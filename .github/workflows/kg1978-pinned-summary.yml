@@ -1,0 +1,35 @@
+name: IPB KG1978 pinned three-branch report summary
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/kg1978-pinned-summary.yml'
+      - 'femm/openfoam_kg1978_pinned_summary.py'
+      - 'tests/test_kg1978_pinned_summary.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  summary:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 triangle==20250106
+      - run: python -m unittest discover -s tests -p 'test_kg1978_pinned_summary.py' -v
+      - run: |
+          python femm/openfoam_kg1978_pinned_summary.py --repo "$GITHUB_REPOSITORY" --root cases --out summary
+          cat summary/REPORT.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kg1978-pinned-summary-${{ github.run_attempt }}
+          path: summary/
+          if-no-files-found: error
+          retention-days: 60
