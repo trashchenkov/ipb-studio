@@ -208,7 +208,13 @@ function summarizeResult(entry,obj){
    input('input_'+key,'Заданная '+name,lo===hi?lo:fmt(lo)+' – '+fmt(hi),'°C');
   }
  }
- return {kind,title,limit,inputs,metrics};
+ // Keep the complete requested input for comparison, not the final heated
+ // electromagnetic job. Old archives without a request retain their job
+ // but are explicitly marked as not having a separately recorded request.
+ const request=entry.key==='femm'?(obj.requested_job||obj.job):
+   entry.key==='thermal'?(obj.result.requested_job||obj.requested_job||null):obj.requested_job;
+ return {kind,title,limit,inputs,metrics,request:request??null,
+   requestExplicit:entry.key==='femm'?!!obj.requested_job:!!request};
 }
 async function verifiedBytes(spec,fetcher=root.fetch,subtle=root.crypto?.subtle){
  requireValue(subtle,'Проверка требует HTTPS');
@@ -219,7 +225,38 @@ async function verifiedBytes(spec,fetcher=root.fetch,subtle=root.crypto?.subtle)
  requireValue(digest===spec.sha,'Контрольная сумма файла не совпадает');
  return bytes;
 }
-const api={sources,normalize,row,filesFor,summarizeResult,verifiedBytes};
+// Compare numerical quantities only within the same physical mode, with
+// matching metric identifiers AND units. Differences in inputs remain visible.
+function compareSummaries(a,b){
+ requireValue(a.kind===b.kind,'Разные физические режимы: численные разности не рассчитываются');
+ const map=items=>{
+  const m=new Map();
+  for(const v of items){requireValue(!m.has(v.key),'Повтор показателя');m.set(v.key,v);}
+  return m;
+ };
+ const x=map(a.metrics),y=map(b.metrics);
+ const metrics=[];
+ for(const key of new Set([...x.keys(),...y.keys()])){
+  const u=x.get(key),v=y.get(key);
+  if(u&&v)requireValue(u.unit===v.unit,'Несовместимые единицы: '+key);
+  const delta=u&&v?v.value-u.value:null;
+  metrics.push({key,label:(u||v).label,unit:(u||v).unit,a:u?.value??null,b:v?.value??null,
+    delta,percent:delta!==null&&u.value!==0?100*delta/Math.abs(u.value):null});
+ }
+ // Recursive exact input differences: no rounded display values as equality
+ // evidence. Missing keys and null values are distinct.
+ const differences=[];
+ function walk(u,v,p){
+  if(u===v)return;
+  if(u!==undefined&&v!==undefined&&u!==null&&v!==null&&typeof u==='object'&&typeof v==='object'&&Array.isArray(u)===Array.isArray(v)){
+   for(const k of new Set([...Object.keys(u),...Object.keys(v)]))walk(u[k],v[k],p?p+'.'+k:k);
+  }else differences.push({path:p,a:u,b:v});
+ }
+ if(a.request!==null&&b.request!==null)walk(a.request,b.request,'');
+ return {metrics,differences,requestsAvailable:a.request!==null&&b.request!==null,
+  requestsExplicit:a.requestExplicit&&b.requestExplicit};
+}
+const api={sources,normalize,row,filesFor,summarizeResult,verifiedBytes,compareSummaries};
 if(!root.document)return api;
 const doc=root.document,$=id=>doc.getElementById(id);
 function node(tag,content,attrs={}){
@@ -277,6 +314,56 @@ async function boot(){
  const desired=new URLSearchParams(root.location.search).get('type');
  if(sources.some(s=>s.key===desired))select.value=desired;
  let all=[],manifest=null;
+ const chosen=new Map(),compareButton=$('catalogCompare'),compareHost=$('catalogComparison'),compareStatus=$('catalogCompareStatus');
+ let comparisonVersion=0;
+ const identity=r=>r.key+':'+r.id;
+ function syncSelection(){
+  comparisonVersion++;
+  compareHost.replaceChildren();
+  compareButton.disabled=chosen.size!==2;
+  compareStatus.textContent='Выбрано '+chosen.size+' из 2. '+[...chosen.values()].map(r=>r.title+' · '+r.id).join(' / ');
+  for(const box of host.querySelectorAll('[data-catalog-compare]')){
+   box.checked=chosen.has(box.value);box.disabled=chosen.size===2&&!box.checked;
+  }
+ }
+ $('catalogCompareClear').addEventListener('click',()=>{chosen.clear();syncSelection();});
+ compareButton.addEventListener('click',async()=>{
+  const version=++comparisonVersion,entries=[...chosen.values()];
+  if(entries.length!==2)return;
+  compareButton.disabled=true;compareHost.replaceChildren(node('p','Проверяются два исходных JSON…',{role:'status'}));
+  try{
+   const summaries=await Promise.all(entries.map(async r=>{
+    const spec=filesFor(r,manifest).find(v=>v.kind==='result');
+    requireValue(spec,'Нет проверяемого исходного JSON');
+    const bytes=await verifiedBytes(spec);
+    return summarizeResult(r,JSON.parse(new TextDecoder().decode(bytes)));
+   }));
+   if(version!==comparisonVersion)return;
+   const c=compareSummaries(...summaries);
+   const show=(v,unit='')=>v===null||v===undefined?'—':typeof v==='number'?fmt(v,6)+(unit?' '+unit:''):typeof v==='string'?v:JSON.stringify(v);
+   const table=node('table',null),thead=node('thead',null),head=node('tr',null);
+   for(const h of ['Показатель','A: '+entries[0].id,'B: '+entries[1].id,'B − A','Изменение, %'])head.append(node('th',h));
+   thead.append(head);table.append(thead);const body=node('tbody',null);
+   for(const m of c.metrics){
+    const tr=node('tr',null,{'data-comparison-metric':m.key});
+    for(const v of [m.label,show(m.a,m.unit),show(m.b,m.unit),show(m.delta,m.unit),show(m.percent)])tr.append(node('td',v));
+    body.append(tr);
+   }
+   table.append(body);const wrap=node('div',null,{class:'tablewrap'});wrap.append(table);
+   const changes=node('details',null);changes.open=true;
+   changes.append(node('summary','Различия исходных данных: '+(c.requestsAvailable?c.differences.length:'не установлены')));
+   if(!c.requestsAvailable)changes.append(node('p','Полное исходное задание отсутствует хотя бы у одной записи.'));
+   else{
+    if(!c.requestsExplicit)changes.append(node('p','Для части записей использовано сохранённое job вместо отдельно записанного исходного задания.'));
+    const dl=node('dl',null,{class:'comparison-diff'});
+    for(const d of c.differences)dl.append(node('dt',d.path),node('dd','A: '+show(d.a)+'; B: '+show(d.b)));
+    changes.append(dl);
+   }
+   compareHost.replaceChildren(node('h3',summaries[0].title),node('p','SHA-256 обоих JSON подтверждён. Разность B − A; процент от |A|. При нуле A процент не определён.',{class:'muted','data-comparison-verified':''}),
+     node('p','Сопоставление архивных чисел, не доказательство эквивалентности условий или сеточной сходимости. '+summaries[0].limit,{class:'warning'}),wrap,changes);
+  }catch(e){if(version===comparisonVersion)compareHost.replaceChildren(node('p','Сравнение не выполнено: '+e.message,{class:'warning',role:'status'}));}
+  finally{if(version===comparisonVersion)compareButton.disabled=chosen.size!==2;}
+ });
  function render(){
   const tokens=search.value.toLocaleLowerCase('ru').trim().split(/\s+/).filter(Boolean);
   const matches=all.filter(r=>(select.value==='all'||select.value===r.key)&&tokens.every(t=>[r.title,r.description,r.runLabel,r.id,r.date].join(' ').toLocaleLowerCase('ru').includes(t)));
@@ -293,7 +380,16 @@ async function boot(){
    actions.append(link('Исходный запуск ↗',r.sourceURL));
    const downloads=filesFor(r,manifest);
    const source=downloads.find(v=>v.kind==='result');
-   if(source)cell.append(detailDisclosure(r,source));
+   if(source){
+    cell.append(detailDisclosure(r,source));
+    const box=node('input',null,{type:'checkbox',value:identity(r),'data-catalog-compare':''});
+    box.checked=chosen.has(identity(r));box.disabled=chosen.size===2&&!box.checked;
+    box.addEventListener('change',()=>{
+     if(box.checked&&chosen.size<2)chosen.set(identity(r),r);else chosen.delete(identity(r));
+     syncSelection();
+    });
+    const label=node('label',null,{class:'catalog-compare-choice'});label.append(box,doc.createTextNode(' Сравнить'));cell.append(label);
+   }
    if(downloads.length){
     const group=node('div',null,{class:'catalog-downloads'});
     const message=node('div','',{role:'status',class:'muted','data-catalog-download-status':''});

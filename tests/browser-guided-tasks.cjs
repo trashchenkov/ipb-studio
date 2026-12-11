@@ -122,6 +122,17 @@ const read=p=>JSON.parse(fs.readFileSync(path.join(root,p),'utf8'));
  await target.locator('[data-catalog-download="report"]').click();
  await p.waitForFunction(()=>document.querySelector('[data-catalog-download-status]')?.textContent.includes('Контрольная сумма файла не совпадает'));
  assert.equal(unexpected,0);p.off('download',onDownload);await p.unroute(badUrl);
+ // Compare two real stored electrical/thermal network records. Different
+ // physical modes must be rejected even though both expose losses in W.
+ await p.locator('#catalogSearch').fill('');
+ const choices=p.locator('#catalogRows [data-catalog-compare]');
+ assert(await choices.count()>=2);
+ await choices.nth(0).check();await choices.nth(1).check();
+ await p.locator('#catalogCompare').click();
+ await p.waitForFunction(()=>document.getElementById('catalogComparison').textContent.includes('Разные физические режимы'));
+ await p.locator('#catalogCompareClear').click();
+ assert(await p.locator('#catalogCompare').isDisabled());
+ await p.locator('#catalogSearch').fill(String(chosen.run_id));
  await p.screenshot({path:path.join(out,'catalog-desktop.png')});
  await target.getByRole('link',{name:'Восстановить задание',exact:true}).click();
  await p.waitForFunction(()=>document.getElementById('restoreCalculationStatus').textContent.includes('Исходное задание восстановлено'));

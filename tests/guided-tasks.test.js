@@ -123,3 +123,14 @@ test('modern FEMM commit is anchored in the index and report manifest, not self-
   assert.deepEqual(catalog.filesFor(row,{...manifest,entries:[{...manifest.entries[0],...patch}]}),[]);
  }
 });
+
+test('comparison keeps metric semantics, exact input differences and zero-baseline handling',()=>{
+ const a={kind:'harmonic',metrics:[{key:'loss',label:'Потери',unit:'Вт/м',value:0},{key:'B',label:'B',unit:'мТ',value:2}],request:{solver:{mesh_mm:2},electrical:{current:20}},requestExplicit:true};
+ const b={...a,metrics:[{...a.metrics[0],value:4},{...a.metrics[1],value:3}],request:{solver:{mesh_mm:1},electrical:{current:20}}};
+ const c=catalog.compareSummaries(a,b);
+ assert.equal(c.metrics[0].delta,4);assert.equal(c.metrics[0].percent,null);assert.equal(c.metrics[1].percent,50);
+ assert.deepEqual(c.differences,[{path:'solver.mesh_mm',a:2,b:1}]);
+ assert.throws(()=>catalog.compareSummaries(a,{...b,kind:'fault'}),/режимы/);
+ assert.throws(()=>catalog.compareSummaries(a,{...b,metrics:[{...b.metrics[0],unit:'Вт'}]}),/единицы/);
+ assert.equal(catalog.compareSummaries(a,{...b,request:null}).requestsAvailable,false);
+});
