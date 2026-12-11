@@ -33,8 +33,16 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
   assert.deepEqual(visible.map(x=>x.id),expected,'Both conductor shapes must use the same ordered form sections');
   assert(visible.every((v,i)=>i===0||v.y>=visible[i-1].y),'Visual order must match form order');
  };
+ const checkPreviewHeight=async()=>{
+  const gap=await page.evaluate(()=>document.querySelector('.modelViz').getBoundingClientRect().bottom-document.getElementById('modelLiveDimensions').getBoundingClientRect().bottom);
+  assert(Math.abs(gap)<=2,'Preview must end at the geometry status, not stretch to the form: '+gap);
+ };
  const initial=await page.evaluate(()=>IPBGeometry.read(document));await checkControlOrder(initial);
+ await checkPreviewHeight();
  await page.locator('#mShape').selectOption('four_angles');
+ await page.locator('#mWindow').click();await checkPreviewHeight();
+ await page.setViewportSize({width:390,height:844});await checkPreviewHeight();
+ await page.setViewportSize({width:1500,height:1100});await page.locator('#mSection').click();await checkPreviewHeight();
  const switched=await page.evaluate(()=>IPBGeometry.read(document));await checkControlOrder(switched);
  for(const key of ['shell_outer_diameter_mm','shell_wall_mm','phase_pitch_mm','display_length_m'])assert.equal(switched[key],initial[key]);
  await page.locator('#mShape').selectOption('circular');assert.deepEqual(await page.evaluate(()=>IPBGeometry.read(document)),initial);
