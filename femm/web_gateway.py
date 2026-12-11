@@ -56,14 +56,23 @@ class Gateway:
             raise Rejected(400,"Invalid request or missing public-data consent")
         raw=body["job_json"].encode("utf-8")
         if not 0<len(raw)<=60000:raise Rejected(400,"Invalid job size")
-        fp=hashlib.sha256(raw+b"\0"+str(body["publish_result"]).encode()).hexdigest()
+        # Deduplicate semantic JSON as well as byte-identical requests.
+        # Keep the original byte digest in the receipt and reject changed
+        # serialization rather than misrepresenting its provenance.
+        try:
+            parsed=cloud.unified.parse_request(raw)
+            canonical=json.dumps(parsed,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False).encode()
+        except (ValueError,UnicodeError,RecursionError):raise Rejected(400,"Invalid engineering JSON") from None
+        fp=hashlib.sha256(canonical+b"\0"+str(body["publish_result"]).encode()).hexdigest()
         if not self.lock.acquire(blocking=False):raise Rejected(429,"Another operation is running")
         try:
             row=self.db.execute("SELECT id,fingerprint,receipt FROM dispatches WHERE id=? OR fingerprint=?",(key,fp)).fetchone()
             if row:
                 if row[1]!=fp:raise Rejected(409,"Operation ID belongs to another request")
                 if row[2] is None:raise Rejected(409,"Prior dispatch outcome unknown; inspect GitHub, do not resend")
-                return json.loads(row[2])
+                receipt=json.loads(row[2])
+                if receipt.get('request_sha256')!=hashlib.sha256(raw).hexdigest():raise Rejected(409,"Equivalent job already submitted with different input bytes; inspect GitHub")
+                return receipt
             now=time.time()
             while self.attempts and self.attempts[0]<now-3600:self.attempts.popleft()
             if len(self.attempts)>=MAX_HOUR or self.db.execute("SELECT COUNT(*) FROM dispatches WHERE created>?",(now-3600,)).fetchone()[0]>=MAX_HOUR:

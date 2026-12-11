@@ -985,14 +985,15 @@ $('importCloudReceipt').onchange=async e=>{
  finally{e.target.value='';}
 };
 // Never contact an arbitrary backend or send a credential from public Pages.
-if(location.protocol==='http:'&&location.hostname==='127.0.0.1'){
+if(window.location?.protocol==='http:'&&window.location?.hostname==='127.0.0.1'){
  fetch('./api/launch',{cache:'no-store',redirect:'error'}).then(async r=>{
   if(r.ok&&(await r.json()).schema==='ipb-loopback-gateway-v1')$('directLaunchPanel').hidden=false;
  }).catch(()=>{});
 }
 $('directLaunchSubmit').onclick=async()=>{
  const b=$('directLaunchSubmit'),status=$('directLaunchStatus'),secret=$('directLaunchSecret');
- if(b.disabled)return;
+ if(b.disabled||window.location?.protocol!=='http:'||window.location?.hostname!=='127.0.0.1')return;
+ b.disabled=true;
  try{
   if(!$('directLaunchConsent').checked)throw Error('Подтвердите публичность данных');
   if(!secret.value)throw Error('Введите ключ оператора');
