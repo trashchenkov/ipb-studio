@@ -1,0 +1,60 @@
+{
+  "schema": "ipb-annulus-high-ra-reference-v1",
+  "primary_doi": "10.1115/1.3450869",
+  "secondary_doi": "10.2172/808039",
+  "secondary_pdf": "https://digital.library.unt.edu/ark:/67531/metadc735998/m2/1/high_res_d/808039.pdf",
+  "sources": {
+    "geometry": "Table 2, printed p.21",
+    "wall_temperatures": "printed p.25",
+    "properties": "printed pp.26–27",
+    "local_wall": "Fig.5, printed p.34",
+    "local_temperature": "Fig.6, printed p.35"
+  },
+  "experiment": {
+    "inner_diameter_m": 0.0356,
+    "outer_diameter_m": 0.0926,
+    "Ra_gap": 2510000,
+    "Pr": 0.731,
+    "fluid": "pressurized nitrogen",
+    "pressure_Pa": 3500000,
+    "mean_temperature_K": 300.7,
+    "reported_delta_T_K": 0.91,
+    "rounded_wall_temperatures_C": [
+      28.1,
+      27.2
+    ],
+    "nu_m2_s": 4.462e-7,
+    "alpha_m2_s": 6.104e-7,
+    "k_W_mK": 0.02735,
+    "cp_J_kgK": 1141.4
+  },
+  "visual_bands": {
+    "status": "approximate manual reading of secondary plotted measurements, not original tabulated values or experimental uncertainty",
+    "mean_keq": [
+      7.4,
+      8.2
+    ],
+    "hot_top_keq": [
+      0.5,
+      2.5
+    ],
+    "hot_bottom_keq": [
+      9.5,
+      11.5
+    ],
+    "cold_top_keq": [
+      29,
+      32
+    ],
+    "cold_bottom_keq": [
+      0,
+      1
+    ]
+  },
+  "limitations": [
+    "Primary 1978 full text and uncertainty data not obtained",
+    "Ra and Pr are reported; rounded dimensional properties do not exactly reproduce Ra",
+    "Boussinesq similarity matches Ra, Pr and geometry, not actual pressurized nitrogen equation of state",
+    "No high-Rayleigh acceptance from graphical bands"
+  ]
+}
