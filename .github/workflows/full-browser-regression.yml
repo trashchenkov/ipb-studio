@@ -84,6 +84,18 @@ jobs:
           test -s studies/thermal-field/index.json
           test -s studies/coupled-thermal-field/index.json
           if [ "${{ github.event.workflow_run.name }}" = "Publish IPB thermal comparison" ]; then test -s studies/thermal-comparison/index.json; fi
+      - uses: actions/setup-python@v5
+        if: matrix.label == 'guided-tasks'
+        with:
+          python-version: '3.12'
+      - name: Generate real report manifest for unified comparison
+        if: matrix.label == 'guided-tasks'
+        env:
+          MPLBACKEND: Agg
+          OPENBLAS_NUM_THREADS: '1'
+        run: |
+          python -m pip install numpy==2.2.6 scipy==1.15.3 matplotlib==3.10.7 reportlab==4.4.9 PyMuPDF==1.26.5
+          python femm/report_pdf.py --root . --out reports --generator-sha "$(git rev-parse HEAD)"
       - name: Verify the browser with actual archived FEMM data
         run: node ${{ matrix.script }}
       - uses: actions/upload-artifact@v4
