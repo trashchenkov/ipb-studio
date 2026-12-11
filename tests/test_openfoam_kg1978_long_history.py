@@ -32,3 +32,14 @@ class LongHistoryTests(unittest.TestCase):
         self.assertFalse(r["checks"]["wall_balance"])
         self.assertFalse(r["finite_window_screen_passed"])
         self.assertFalse(r["validation_passed"])
+
+
+    def test_independently_regenerated_float_mesh_allows_only_roundoff(self):
+        import numpy as np
+        import openfoam_kg1978_long_history as m
+        a=np.array([0.,.123,1.])
+        b=np.nextafter(a,np.inf)
+        self.assertLess(m.mesh_replay(a,b),1e-15)
+        b[1]+=1e-9
+        with self.assertRaises(AssertionError):m.mesh_replay(a,b)
+        with self.assertRaises(AssertionError):m.mesh_replay(np.array([1,2]),np.array([1,3]))

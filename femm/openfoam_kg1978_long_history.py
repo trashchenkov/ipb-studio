@@ -37,8 +37,30 @@ CASES={
 require=recovery.require
 
 
+def mesh_replay(saved,regenerated):
+    require(saved.shape==regenerated.shape and saved.dtype==regenerated.dtype,"Mesh array shape/type mismatch")
+    if saved.dtype.kind=="f":
+        require(np.isfinite(saved).all() and np.isfinite(regenerated).all(),"Non-finite mesh")
+        np.testing.assert_allclose(saved,regenerated,rtol=1e-13,atol=1e-14)
+        return float(np.max(np.abs(saved-regenerated))) if saved.size else 0.
+    np.testing.assert_array_equal(saved,regenerated)
+    return 0.
+
+
 def verify_source(raw,report,reference,case,end):
-    j,static=recovery.verify_static(raw,reference,case)
+    # The source mesh bytes must still match the pinned report manifest.
+    # Only independently regenerated floating point arrays may differ by
+    # roundoff on a different CPU; connectivity and all other files are exact.
+    expected=kg.setup(reference,case)
+    j=gs.read(raw/"job.json")
+    require(j==expected,"Archived job differs from original preparation")
+    static,rebuilt=kg.hashes(raw,True),kg.hashes(reference,True)
+    require(set(static)==set(rebuilt),"Static file set mismatch")
+    require(all(static[k]==rebuilt[k] for k in static if k!="mesh.npz"),"Regenerated static file mismatch")
+    with np.load(raw/"mesh.npz",allow_pickle=False) as a,np.load(reference/"mesh.npz",allow_pickle=False) as b:
+        require(set(a.files)==set(b.files),"Mesh arrays mismatch")
+        errors={k:mesh_replay(a[k],b[k]) for k in a.files}
+    print("Independent mesh replay max absolute differences",errors,flush=True)
     r=gs.read(report/"result.json")
     require(r["schema"]=="ipb-kg1978-recovered-history-v1" and r["case"]==case
         and r["job"]==j and r["stationary_confirmed"] is r["validation_passed"] is False,
@@ -60,7 +82,7 @@ def verify_source(raw,report,reference,case,end):
         np.testing.assert_array_equal(T,f["theta"]);np.testing.assert_array_equal(U,f["U"])
     for w in [r["common_window"],*r["last_windows"]]:
         cont.close(recovery.window(raw,j,rows,w["start"],w["end"]),w)
-    return j,static,r
+    return j,static,r,errors
 
 
 def control(root,end,j,factor):
@@ -100,7 +122,7 @@ def run(repo,case,root,out):
     root.mkdir(parents=True,exist_ok=False)
     raw,report=root/"source",root/"source-report"
     receipts=[pinned(repo,RUN,SHA,WORKFLOW,pin,dest) for pin,dest in zip(PINS[shape],(raw,report))]
-    j,static,old=verify_source(raw,report,root/"reference",shape,start)
+    j,static,old,mesh_errors=verify_source(raw,report,root/"reference",shape,start)
     before=kg.hashes(raw)
     dest=root/"case";saved=recovery.copy_completed(raw,dest,start)
     stages=[]
@@ -128,7 +150,7 @@ def run(repo,case,root,out):
     require(before==kg.hashes(raw) and static==kg.hashes(raw,True),"Source archive changed")
     out.mkdir(parents=True,exist_ok=False)
     gs.dump(out/"result.json",dict(schema="ipb-kg1978-long-history-v1",case=case,job=j,source_artifacts=receipts,
-        source_end=start,source_checkpoint_hashes=before,step_factor=factor,stages=stages,
+        source_end=start,source_checkpoint_hashes=before,independent_mesh_replay_max_abs=mesh_errors,step_factor=factor,stages=stages,
         snapshots=rows,common_windows=common,final_windows=final,diagnostic=screen,
         static_sha256=static,saved_sha256=saved,stationary_confirmed=False,validation_passed=False))
     np.savez_compressed(out/"field.npz",theta=T,U=U)

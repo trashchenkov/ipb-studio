@@ -1,12 +1,6 @@
 name: IPB KG1978 extended history and time-step control
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/kg1978-long-history.yml'
-      - 'femm/openfoam_kg1978_long_history.py'
-      - 'tests/test_openfoam_kg1978_long_history.py'
 permissions:
   contents: read
   actions: read
