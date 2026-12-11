@@ -4,7 +4,7 @@ import sys
 import unittest
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"femm"))
 
-@unittest.skipUnless(importlib.util.find_spec("numpy") and importlib.util.find_spec("matplotlib"),"Dedicated IABC tests")
+@unittest.skipUnless(all(importlib.util.find_spec(x) for x in ("numpy","scipy","triangle","matplotlib")),"Dedicated IABC tests")
 class MetalRadiusTests(unittest.TestCase):
     def test_only_one_control_changes(self):
         import exterior_iabc_metal_radius as m
