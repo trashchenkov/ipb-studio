@@ -8,6 +8,7 @@ function fixture(){
  for(const p of r.PAGES){put(p,'current '+p);page_scripts[p]=[ref];}
  for(const p of r.INDEXES)put(p,'{}');
  put('reports/femm/run-1.pdf','current PDF');
+ put('studies/distributed-thermal/run-3/attempt-1/user/temperature.png','current distributed map');
  put('studies/shell-network-thermal/run-2/user/001/temperature.png','current PNG');
  const manifest={schema:'ipb-site-release-v1',generator_sha:'a'.repeat(40),files_sha256:files,page_scripts};
  return {bytes,manifest,release:{manifest,bytes:Buffer.from(JSON.stringify(manifest))},ref};
@@ -56,4 +57,17 @@ test('readiness retries stale binary artifacts before native clicks',async()=>{
  }}};
  await r.waitForRelease(context,site,'a'.repeat(40),{attempts:2,delay:0});
  assert.equal(requests.filter(p=>p===pdf).length,2);assert(requests.includes(png));
+});
+
+test('readiness retries stale distributed map',async()=>{
+ const f=fixture(),png='studies/distributed-thermal/run-3/attempt-1/user/temperature.png';
+ let stale=true,requests=0;
+ const context={request:{get:async url=>{
+  const p=new URL(url).pathname.slice('/ipb/'.length);
+  if(p===png)requests++;
+  const body=p==='site-release.json'?f.release.bytes:p===png&&stale?(stale=false,Buffer.from('old distributed map')):f.bytes[p];
+  return {status:()=>200,body:async()=>body};
+ }}};
+ await r.waitForRelease(context,site,'a'.repeat(40),{attempts:2,delay:0});
+ assert.equal(requests,2);
 });

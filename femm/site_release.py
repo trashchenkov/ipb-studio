@@ -52,6 +52,25 @@ def build(root,commit):
         require(SHA256.fullmatch(e["pdf_sha256"]),"Invalid report hash")
         require(e["path"].endswith(".pdf"),"Invalid report path")
         add("reports/"+e["path"],e["pdf_sha256"])
+    distributed=json.loads(safe_file(root,"studies/distributed-thermal/index.json").read_text())
+    require(distributed["schema"]=="ipb-distributed-thermal-index-v1","Wrong distributed thermal index")
+    for e in distributed["entries"]:
+        required={"temperature.png","metal-detail.png"}
+        manifest=e.get("files_sha256")
+        if "files_sha256" not in e:
+            require("source_provenance_version" not in e and "source_sha256" not in e,
+                    "Missing distributed file manifest")
+            # Legacy maps have no archive digest. Pin actual deployed bytes
+            # for release coherence, without inventing historical provenance.
+            for name in sorted(required):
+                add("studies/distributed-thermal/"+e["id"]+"/"+name)
+        else:
+            require(isinstance(manifest,dict) and required<=manifest.keys(),
+                    "Incomplete distributed file manifest")
+            for name,expected in sorted(manifest.items()):
+                if not name.endswith(".png"):continue
+                require(isinstance(expected,str) and SHA256.fullmatch(expected),"Invalid distributed image hash")
+                add("studies/distributed-thermal/"+e["id"]+"/"+name,expected)
     thermal=json.loads(safe_file(root,"studies/shell-network-thermal/index.json").read_text())
     require(thermal["schema"]=="ipb-shell-network-thermal-index-v1","Wrong thermal index")
     for e in thermal["entries"]:

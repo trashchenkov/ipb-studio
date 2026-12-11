@@ -26,6 +26,14 @@ class SiteReleaseTests(unittest.TestCase):
         put("studies/shell-network-thermal/index.json",json.dumps(dict(
             schema="ipb-shell-network-thermal-index-v1",entries=[dict(id="run-2/user",
             files_sha256={name:hashlib.sha256(data).hexdigest() for name,data in thermal.items()})])).encode())
+        maps={"temperature.png":b"temperature","metal-detail.png":b"metal"}
+        for case in ("run-3/attempt-1/user","run-4/user"):
+            for name,data in maps.items():put("studies/distributed-thermal/"+case+"/"+name,data)
+        put("studies/distributed-thermal/index.json",json.dumps(dict(
+            schema="ipb-distributed-thermal-index-v1",entries=[
+                dict(id="run-3/attempt-1/user",source_provenance_version=2,
+                     files_sha256={name:hashlib.sha256(data).hexdigest() for name,data in maps.items()}),
+                dict(id="run-4/user")])).encode())
         return short
 
     def test_inventory_pins_actual_pages_scripts_indices_and_results(self):
@@ -56,7 +64,9 @@ class SiteReleaseTests(unittest.TestCase):
             root=Path(d)
             for name in ("reports/femm/run-1.pdf",
                          "studies/shell-network-thermal/run-2/user/report.pdf",
-                         "studies/shell-network-thermal/run-2/user/001/temperature.png"):
+                         "studies/shell-network-thermal/run-2/user/001/temperature.png",
+                         "studies/distributed-thermal/run-3/attempt-1/user/temperature.png",
+                         "studies/distributed-thermal/run-3/attempt-1/user/metal-detail.png"):
                 with self.subTest(name=name):
                     self.make_site(root)
                     self.assertEqual(r.build(root,"a"*40)["files_sha256"][name],r.digest(root/name))
@@ -64,3 +74,22 @@ class SiteReleaseTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError,"byte mismatch"):r.build(root,"a"*40)
                     (root/name).unlink()
                     with self.assertRaisesRegex(ValueError,"Missing release file"):r.build(root,"a"*40)
+
+    def test_distributed_legacy_maps_are_pinned_and_modern_manifest_cannot_disappear(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);self.make_site(root)
+            legacy="studies/distributed-thermal/run-4/user/temperature.png"
+            self.assertEqual(r.build(root,"a"*40)["files_sha256"][legacy],r.digest(root/legacy))
+            (root/legacy).unlink()
+            with self.assertRaisesRegex(ValueError,"Missing release file"):r.build(root,"a"*40)
+            self.make_site(root)
+            idx=root/"studies/distributed-thermal/index.json"
+            obj=json.loads(idx.read_text())
+            del obj["entries"][0]["files_sha256"]
+            idx.write_text(json.dumps(obj))
+            with self.assertRaisesRegex(ValueError,"Missing distributed file manifest"):r.build(root,"a"*40)
+            self.make_site(root)
+            obj=json.loads(idx.read_text())
+            del obj["entries"][0]["files_sha256"]["metal-detail.png"]
+            idx.write_text(json.dumps(obj))
+            with self.assertRaisesRegex(ValueError,"Incomplete distributed file manifest"):r.build(root,"a"*40)
