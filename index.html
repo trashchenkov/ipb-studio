@@ -60,7 +60,7 @@
 <div class="modelHint" id="modelHint">Поперечное сечение в реальных пропорциях</div><div class="modelStatus" id="mStatus">Геометрическая модель · без численного пересчёта</div><div id="modelLiveDimensions" role="status" aria-live="polite" style="padding:10px 14px;color:#cde3f0;font-size:12px;line-height:1.7;background:#14293b;border-top:1px solid #38576e">Параметры модели появятся здесь.</div></div></div></div>
 <div class="card"><div class="row space"><h3>Результаты для текущей конструкции</h3><span id="designRunStatus" class="badge">—</span></div><p class="note" id="designRunInfo"></p><button id="viewApplicable">Открыть результаты</button> <button id="saveNewVariant">Сохранить конструкцию как вариант</button>
 <div class="record"><h3>Сохранённые конструкции</h3><div id="draftList" class="note">Пока нет сохранённых вариантов</div></div>
-<section class="record" id="projectRequests"><h3>Расчётные задания проекта</h3><label class="field">Название проекта<input id="projectName" type="text" maxlength="120" value="Без названия"></label><p class="note">Сохранённые задания включают выбранный режим, геометрию, материалы, сетку и, если применимо, длины, связи и охлаждение участков. Они не являются результатами расчёта.</p><div id="projectRequestList"></div><p id="projectStatus" role="status" class="note"></p><button id="projectToCalculate" type="button">Подготовить расчётное задание</button></section>
+<section class="record" id="projectRequests"><h3>Расчётные задания проекта</h3><div class="controls"><label class="field">Локальный проект<select id="projectSelect"></select></label><button id="newLocalProject" type="button">Новый проект</button></div><p class="note">Переключение меняет сохранённые задания, конструкции и импортированные результаты FEMM. Текущий редактор и общедоступный архив остаются без изменений.</p><label class="field">Название проекта<input id="projectName" type="text" maxlength="120" value="Без названия"></label><p class="note">Сохранённые задания включают выбранный режим, геометрию, материалы, сетку и, если применимо, длины, связи и охлаждение участков. Они не являются результатами расчёта.</p><div id="projectRequestList"></div><p id="projectStatus" role="status" class="note"></p><button id="projectToCalculate" type="button">Подготовить расчётное задание</button></section>
 <div class="controls"><button id="exportProject">Экспорт проекта JSON</button><label class="field">Открыть сохранённый проект<input type="file" id="importProject" accept=".json,application/json"></label></div></div></div>
 <div class="page" id="calculatePage"><h2>Расчёт</h2><p class="muted">Для штатного режима используется FEMM. Для аварийных режимов доступен отдельный приближённый расчёт токов, сил и адиабатического нагрева.</p><div class="controls" style="margin-bottom:14px"><a href="#faultModule" style="display:inline-block;padding:10px 15px;border:1px solid #65a3b6;border-radius:8px;text-decoration:none;color:#d4efff;background:#1d465a">Перейти к расчёту КЗ: силы и нагрев ↓</a></div><section class="card" id="engineeringTaskChooser"><h3>Что нужно рассчитать?</h3><p class="note">Выберите инженерную задачу. Откроются соответствующие настройки; ничего не запускается автоматически. Общие параметры конструкции и материалов остаются в редакторе. <a href="./help.html#models" style="color:#a9e8eb">Сравнить физические модели ↗</a></p><p id="engineeringCurrentTask" class="engineering-current" role="status"></p><div id="engineeringTaskGrid" class="engineering-task-grid"></div><p id="engineeringTaskStatus" role="status">Сначала выберите задачу. Можно также работать с привычным выбором модели ниже.</p><div id="engineeringTaskActions"></div></section><div class="card" id="jobLaunchCard" style="border-color:#397586"><h3>Единый запуск расчёта</h3>
 <p class="note">Для запуска нужен аккаунт GitHub с правом <strong>записи в репозиторий trashchenkov/ipb-studio</strong>. Просматривать существующие результаты можно без входа. Это временный способ запуска без отдельного сервера и без передачи токена сайту.</p>
@@ -242,6 +242,46 @@ function makeRecord(id,label,j,regions,field,source){return {id,label,job:copy(j
 let drafts=[];
 const PROJECT_KEY='ipb_studio_project_requests_v1';
 let projectRequests=[];
+const WORKSPACES_KEY='ipb_studio_workspaces_v1';
+let workspaceId='initial',workspaces=[],workspaceStorageBlocked=false;
+function workspaceSnapshot(){
+ return {id:workspaceId,...projectMetadata(),drafts:copy(drafts),results:copy(records.filter(r=>r.source==='Пользовательский FEMM'))};
+}
+function parseWorkspace(obj){
+ if(!obj||typeof obj.id!=='string'||!/^[a-z0-9-]{1,80}$/.test(obj.id))throw Error('Некорректный идентификатор проекта');
+ if(!Array.isArray(obj.drafts)||obj.drafts.some(j=>!j||validate(j).length))throw Error('Некорректные конструкции');
+ if(!Array.isArray(obj.results))throw Error('Некорректный список результатов');
+ const ids=new Set();
+ const results=obj.results.map(r=>{
+  if(!r||typeof r.id!=='string'||ids.has(r.id)||r.source!=='Пользовательский FEMM')throw Error('Некорректный локальный результат');
+  ids.add(r.id);return applyNormalized(copy(r),normalizeResult(recordAsResult(r)));
+ });
+ return {id:obj.id,name:projectLabel(obj.name),requests:parseProjectRequests(obj.requests),drafts:copy(obj.drafts),results};
+}
+function renderWorkspaceSelect(){
+ const select=$('projectSelect');select.replaceChildren();
+ for(const w of workspaces)select.append(new Option(w.name,w.id));
+ select.value=workspaceId;
+}
+function persistWorkspaces(next=workspaceId){
+ if(workspaceStorageBlocked)throw Error('Хранилище проектов не прочитано; сначала экспортируйте данные');
+ const snapshot=workspaceSnapshot(),all=workspaces.filter(w=>w.id!==workspaceId).concat(snapshot);
+ if(!all.some(w=>w.id===next))throw Error('Проект не найден');
+ localStorage.setItem(WORKSPACES_KEY,JSON.stringify({schema:'ipb-local-workspaces-v1',active:next,projects:all}));
+ workspaces=all;
+}
+function activateWorkspace(w){
+ workspaceId=w.id;$('projectName').value=w.name;projectRequests=copy(w.requests);drafts=copy(w.drafts);
+ records=records.filter(r=>r.source!=='Пользовательский FEMM').concat(copy(w.results));
+ selectedId=null;window.IPBActiveResult=null;refreshSelects();updateDrafts();renderProjectRequests();renderWorkspaceSelect();workflowUpdated();
+}
+function switchWorkspace(id){
+ const target=workspaces.find(w=>w.id===id);
+ if(!target||id===workspaceId)return;
+ try{persistWorkspaces(id);activateWorkspace(target);$('projectStatus').textContent='Открыт проект '+target.name+'. Текущий редактор не изменён.';}
+ catch(e){renderWorkspaceSelect();$('projectStatus').textContent='Переключение отклонено: '+e.message;}
+}
+
 function projectLabel(value){if(typeof value!=='string'||!value.trim()||value.trim().length>120)throw Error('Укажите название длиной до 120 символов');return value.trim();}
 const PROJECT_SCHEMAS=new Set(['ipb-femm-job-v1','ipb-distributed-thermal-job-v1','ipb-shell-network-job-v1','ipb-return-network-job-v1','ipb-shell-network-thermal-job-v1','ipb-return-network-thermal-job-v1']);
 function parseProjectRequests(value){
@@ -257,17 +297,30 @@ function parseProjectRequests(value){
 }
 function projectMetadata(){return {name:projectLabel($('projectName').value),requests:copy(projectRequests)};}
 function persistProject(){
- try{localStorage.setItem(PROJECT_KEY,JSON.stringify({...projectMetadata(),drafts}));$('projectStatus').textContent='Задания и конструкции сохранены в этом браузере. Для переноса используйте экспорт JSON.';}
+ try{persistWorkspaces();renderWorkspaceSelect();$('projectStatus').textContent='Проект сохранён в этом браузере. Для переноса используйте экспорт JSON.';}
  catch(e){$('projectStatus').textContent='Локальное сохранение не выполнено: '+e.message+'. Экспортируйте проект JSON.';}
 }
 function loadProjectMetadata(){
  try{
-  const raw=localStorage.getItem(PROJECT_KEY);if(!raw)return;
-  const obj=JSON.parse(raw),name=projectLabel(obj.name),requests=parseProjectRequests(obj.requests);
-  if(!Array.isArray(obj.drafts)||obj.drafts.some(j=>!j||validate(j).length))throw Error('Некорректные конструкции');
-  $('projectName').value=name;projectRequests=requests;drafts=copy(obj.drafts);
-  $('projectStatus').textContent='Локальный проект восстановлен. Текущий редактор не изменён.';
- }catch(e){$('projectStatus').textContent='Локальный проект не восстановлен: '+e.message;}
+  const raw=localStorage.getItem(WORKSPACES_KEY);
+  if(raw!==null){
+   const obj=JSON.parse(raw);
+   if(obj.schema!=='ipb-local-workspaces-v1'||!Array.isArray(obj.projects)||!obj.projects.length||obj.projects.length>20)throw Error('Некорректное хранилище проектов');
+   const list=obj.projects.map(parseWorkspace),ids=new Set(list.map(w=>w.id)),active=list.find(w=>w.id===obj.active);
+   if(ids.size!==list.length||!active)throw Error('Неоднозначный активный проект');
+   workspaces=list;workspaceId=active.id;$('projectName').value=active.name;projectRequests=active.requests;drafts=active.drafts;
+   records=records.filter(r=>r.source!=='Пользовательский FEMM').concat(active.results);
+  }else{
+   const legacy=localStorage.getItem(PROJECT_KEY);
+   if(legacy){
+    const obj=JSON.parse(legacy);$('projectName').value=projectLabel(obj.name);projectRequests=parseProjectRequests(obj.requests);
+    if(!Array.isArray(obj.drafts)||obj.drafts.some(j=>!j||validate(j).length))throw Error('Некорректные конструкции');
+    drafts=copy(obj.drafts);
+   }
+   workspaces=[workspaceSnapshot()];persistWorkspaces();
+  }
+  renderWorkspaceSelect();$('projectStatus').textContent='Локальный проект восстановлен. Текущий редактор не изменён.';
+ }catch(e){workspaceStorageBlocked=true;workspaces=[workspaceSnapshot()];renderWorkspaceSelect();$('projectStatus').textContent='Хранилище проектов не восстановлено: '+e.message;}
 }
 function renderProjectRequests(){
  const place=$('projectRequestList');place.replaceChildren();
@@ -474,7 +527,7 @@ function normalizeResult(obj){if(!obj||!['ipb-femm-result-v2','ipb-femm-result-v
  return {parts,field,forces,circuits,shellConnectionAssumption,thermal:thermal?copy(thermal):null,requested_job,provenance:obj.provenance?copy(obj.provenance):null};}
 function recordAsResult(r){return {schema:'ipb-femm-result-v2',job:r.job,...(r.requested_job?{requested_job:r.requested_job}:{}),result:{mode:r.job.electrical.mode,regions:r.regions,forces:r.forces,circuits:r.circuits,shell_connection_assumption:r.shellConnectionAssumption,...(r.thermal?{thermal:r.thermal}:{})},field:r.field,...(r.provenance?{provenance:r.provenance}:{})};}
 function applyNormalized(record,normalized){for(const key of ['forces','circuits','shellConnectionAssumption','thermal','requested_job','provenance'])record[key]=normalized[key]?copy(normalized[key]):null;return record;}
-function persist(){try{const user=records.filter(r=>r.source==='Пользовательский FEMM');const serialized=JSON.stringify(user);if(serialized.length<3000000)localStorage.setItem('ipb_studio_records_v2',serialized);else notice='Данные слишком велики для локального хранения. Сохрани проект как JSON.';}catch(e){notice='Локальное хранение недоступно; скачай проект.'}}
+function persist(){try{persistWorkspaces();}catch(e){notice='Локальное хранение недоступно; скачай проект. '+e.message;}}
 function loadSaved(){try{const saved=JSON.parse(localStorage.getItem('ipb_studio_records_v2')||'[]');for(const r of saved){if(r&&r.job&&Array.isArray(r.regions)&&r.id&&r.source==='Пользовательский FEMM'){try{records.push(applyNormalized(r,normalizeResult(recordAsResult(r))));}catch(error){console.warn('Skipped invalid saved FEMM result',error.message);}}}}catch(e){}}
 function addRecord(obj,label){const normalized=normalizeResult(obj);const id='user-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7),rec=applyNormalized(makeRecord(id,label,obj.job,normalized.parts,normalized.field,'Пользовательский FEMM'),normalized);records.push(rec);persist();refreshSelects();workflowUpdated();selectedId=id;return rec;}
 for(const nav of document.querySelectorAll('[data-page]'))nav.onclick=()=>show(nav.dataset.page);
@@ -482,6 +535,18 @@ $('toCalc').onclick=()=>show('calculate');$('viewApplicable').onclick=()=>{const
 $('saveNewVariant').onclick=()=>{const j=job();if(validate(j).length)return;drafts.push(copy(j));updateDrafts();persistProject();};
 $('exportProject').onclick=()=>{try{exportProject();}catch(e){$('projectStatus').textContent='Экспорт отклонён: '+e.message;}};
 $('projectName').addEventListener('change',persistProject);
+$('projectSelect').onchange=()=>switchWorkspace($('projectSelect').value);
+$('newLocalProject').onclick=()=>{
+ try{
+  if(workspaces.length>=20)throw Error('Допустимо до 20 локальных проектов');
+  const name=projectLabel(prompt('Название нового проекта','Новый проект')||'');
+  persistWorkspaces();
+  const w={id:'project-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9),name,requests:[],drafts:[],results:[]};
+  const next=workspaces.concat(w);
+  localStorage.setItem(WORKSPACES_KEY,JSON.stringify({schema:'ipb-local-workspaces-v1',active:w.id,projects:next}));
+  workspaces=next;activateWorkspace(w);$('projectStatus').textContent='Создан пустой проект. Текущий редактор не изменён.';
+ }catch(e){$('projectStatus').textContent='Проект не создан: '+e.message;}
+};
 $('projectToCalculate').onclick=()=>show('calculate');
 $('openProjectRequests').onclick=()=>{show('design');$('projectRequests').scrollIntoView({block:'start'});};
 $('saveProjectRequest').onclick=()=>{
@@ -494,7 +559,7 @@ $('saveProjectRequest').onclick=()=>{
   status.textContent='Сохранено: '+name+'. Расчёт не запущен.';
  }catch(e){status.textContent='Задание не сохранено: '+e.message;}
 };
-$('importProject').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const obj=JSON.parse(await f.text());if(obj.schema!=='ipb-studio-project-v2'||!obj.construction||validate(obj.construction).length)throw Error('Файл проекта неизвестного формата');const project=obj.project===undefined?{name:'Без названия',requests:[]}:{name:projectLabel(obj.project.name),requests:parseProjectRequests(obj.project.requests)};const list=[];for(const r of obj.results||[]){const normalized=normalizeResult(recordAsResult(r));list.push(applyNormalized({...r,id:'restored-'+Date.now()+'-'+list.length,source:'Пользовательский FEMM'},normalized))}records=records.filter(r=>r.source==='Архив FEMM').concat(list);drafts=(obj.drafts||[]).filter(j=>j&&validate(j).length===0);updateDrafts();$('projectName').value=project.name;projectRequests=project.requests;renderProjectRequests();persistProject();restoreJob(obj.construction);persist();refreshSelects();$('designRunInfo').textContent+=' Проект загружен из файла.';}catch(err){alert('Не удалось загрузить проект: '+err.message);}e.target.value='';};
+$('importProject').onchange=async e=>{const f=e.target.files[0];if(!f)return;const target=workspaceId;try{const obj=JSON.parse(await f.text());if(target!==workspaceId)throw Error('Активный проект изменился во время чтения');if(obj.schema!=='ipb-studio-project-v2'||!obj.construction||validate(obj.construction).length)throw Error('Файл проекта неизвестного формата');const project=obj.project===undefined?{name:'Без названия',requests:[]}:{name:projectLabel(obj.project.name),requests:parseProjectRequests(obj.project.requests)};const list=[];for(const r of obj.results||[]){const normalized=normalizeResult(recordAsResult(r));list.push(applyNormalized({...r,id:'restored-'+Date.now()+'-'+list.length,source:'Пользовательский FEMM'},normalized))}records=records.filter(r=>r.source!=='Пользовательский FEMM').concat(list);drafts=(obj.drafts||[]).filter(j=>j&&validate(j).length===0);updateDrafts();$('projectName').value=project.name;projectRequests=project.requests;renderProjectRequests();persistProject();restoreJob(obj.construction);persist();refreshSelects();$('designRunInfo').textContent+=' Проект загружен из файла.';}catch(err){alert('Не удалось загрузить проект: '+err.message);}e.target.value='';};
 $('exportJob').onclick=()=>{const j=job();if(validate(j).length)return;download('ipb_femm_job.json',JSON.stringify(j,null,2));};
 
 const DIST_FIELDS={ambient_C:'distAmbient',h_out_W_m2K:'distH',gap_k_W_mK:'distGapK',pressure_atm:'distPressure',conductor_k_W_mK:'distMetalK',shell_k_W_mK:'distShellK',eps_conductor:'distEc',eps_shell_inner:'distEi',eps_shell_outer:'distEo',heat_air_mesh_mm:'distAirMesh',cavity_k_W_mK:'distCavityK',temperature_tolerance_K:'distTTol',loss_relative_tolerance:'distPTol',gap_relative_tolerance:'distKTol',relaxation:'distRelax',max_iterations:'distMaxIter',gap_model:'distGapModel'};
@@ -913,7 +978,7 @@ for(const id of ['mapLeft','mapRight'])$(id).addEventListener('click',e=>{const 
 for(const id of ['resultMap'])$(id).addEventListener('click',e=>{const b=e.currentTarget.getBoundingClientRect(),v=e.currentTarget._ipbView;if(!v)return;probe.x=v.x+(e.clientX-b.left)/b.width*v.w;probe.y=v.y+(1-(e.clientY-b.top)/b.height)*v.h;renderResults();});
 for(const id of [...DIM_IDS,...IPBGeometry.controls,'runShellMode','freq','currentA','rho','alphaT','shellMaterialMode','shellRho','shellAlpha','conductorDensity','shellDensity','tCond','tShell','meshMM','boundMM'])$(id).addEventListener('input',()=>{if((id==='tCond'||id==='tShell')&&preservedJob.materials)delete preservedJob.materials.phase_temperatures_C;workflowUpdated();});
 $('mReset').addEventListener('click',()=>setTimeout(workflowUpdated,1));
-loadSaved();loadProjectMetadata();refreshSelects();updateDrafts();renderProjectRequests();workflowUpdated();window.IPBNetworkEditor?.mount(document,()=>{invalidateNetworkJob();if($('coupledNetworkPanel').open)renderCoupledThermalTable();});show(['studies','calculate','results','compare'].includes(window.location?.hash?.slice(1))?window.location.hash.slice(1):'design');restoreFromArchive();
+try{if(localStorage.getItem(WORKSPACES_KEY)===null)loadSaved();}catch(e){}loadProjectMetadata();refreshSelects();updateDrafts();renderProjectRequests();workflowUpdated();window.IPBNetworkEditor?.mount(document,()=>{invalidateNetworkJob();if($('coupledNetworkPanel').open)renderCoupledThermalTable();});show(['studies','calculate','results','compare'].includes(window.location?.hash?.slice(1))?window.location.hash.slice(1):'design');restoreFromArchive();
 
 // GitHub status is public, read-only; no credentials are stored in IPB Studio.
 const WORKFLOW_APIS=['unified-calculation.yml','femm.yml'].map(name=>'https://api.github.com/repos/trashchenkov/ipb-studio/actions/workflows/'+name+'/runs?event=workflow_dispatch&per_page=15');
