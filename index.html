@@ -146,7 +146,7 @@
 <div class="row"><a href="./studies/agrawal/reference.html" target="_blank" rel="noopener noreferrer" style="color:#b5e7ff">Открыть книжный эталон ↗</a><a href="./studies/agrawal/latest.html" target="_blank" rel="noopener noreferrer" style="color:#b5e7ff">Открыть отчёт серии FEMM ↗</a><a href="https://github.com/trashchenkov/ipb-studio/actions/workflows/agrawal-validation.yml" target="_blank" rel="noopener noreferrer" style="color:#b5e7ff">Запустить серию FEMM ↗</a></div>
 </section>
 <div class="card"><h3>Проверка численной сходимости</h3><p class="note">Для двухфазного режима AB при ±20 кА выполнены шесть расчётов FEMM: сетка 4, 2 и 1 мм, соединённые и изолированные оболочки. Сопоставлены потери, токи, средние силы и составляющие 2f по методам Лоренца и взвешенного тензора Максвелла. Это проверка модели, не испытание токопровода при реальном КЗ.</p><a href="https://github.com/trashchenkov/ipb-studio/blob/main/docs/experiments/ab20k_convergence_2026-11-25.md" target="_blank" rel="noopener noreferrer" style="color:#b5e7ff">Открыть численный отчёт и ограничения ↗</a></div></div>
-<div class="page" id="comparePage"><h2>Сравнение расчётов</h2><p class="muted">Выбери два расчёта, затем сравни их по одной цветовой шкале и в одной контрольной точке.</p>
+<div class="page" id="comparePage"><h2>Сравнение магнитных полей</h2><p class="muted">Выбери два расчёта FEMM, затем сравни их по одной цветовой шкале и в одной контрольной точке. Для полной численной сводки всех режимов используйте <a href="./calculations.html">единый каталог сравнения</a>.</p><p id="exactCompareStatus" role="status" class="note"></p>
 <div class="card"><div class="twoCol"><label class="field">Вариант 1<select id="compareA"></select></label><label class="field">Вариант 2<select id="compareB"></select></label></div><div class="controls"><label class="field">Верхняя граница шкалы, мТ<input id="colorMax" type="range" min="0.25" max="18" step="0.25" value="3"></label><label class="field"><input id="showContours" type="checkbox" checked> Показывать контуры</label><button id="probeReset">Сбросить точку</button></div><div id="compareNote" class="note"></div></div>
 <div class="mapgrid"><div class="mapbox"><h3 id="leftName">—</h3><canvas id="mapLeft" width="840" height="420"></canvas></div><div class="mapbox"><h3 id="rightName">—</h3><canvas id="mapRight" width="840" height="420"></canvas></div></div>
 <div class="card"><h3>Общая цветовая шкала |B|, мТ</h3><div class="legendbar"></div><div class="legendticks" id="compareTicks"></div><p class="note">Тёмно-синий — слабое поле, бирюзовый — умеренное, жёлтый и красный — более сильное. Значения выше максимума окрашиваются последним цветом.</p></div>
@@ -1180,6 +1180,12 @@ async function loadPublished(){
     let loaded=0,errors=0;
     const wanted=window.location?.search?Number(new URLSearchParams(window.location.search).get('run')):null;
     const entries=manifest.runs.slice(0,12);
+    const params=new URLSearchParams(window.location?.search||'');
+    const explicitPair=params.has('compareA')||params.has('compareB');
+    const pair=['compareA','compareB'].map(k=>Number(params.get(k)));
+    if(explicitPair)for(const run of pair){
+     if(Number.isSafeInteger(run)&&run>0&&!entries.some(e=>e.run_id===run)){const item=manifest.runs.find(e=>e.run_id===run);if(item)entries.push(item);}
+    }
     if(Number.isSafeInteger(wanted)&&wanted>0&&!entries.some(e=>e.run_id===wanted)){const item=manifest.runs.find(e=>e.run_id===wanted);if(item)entries.push(item);}
     for(const entry of entries){
       if(!Number.isSafeInteger(entry.run_id)||!/^\bresults\/run-[0-9]+\.json$/.test(entry.path)||entry.path!=='results/run-'+entry.run_id+'.json'){errors++;continue;}
@@ -1199,6 +1205,13 @@ async function loadPublished(){
     refreshSelects();workflowUpdated();
     if(Number.isSafeInteger(wanted)&&wanted>0&&records.some(r=>r.id==='github-'+wanted)){selectedId='github-'+wanted;refreshSelects();}
     if(activePage==='results')renderResults();
+    if(explicitPair){
+     const ids=pair.map(v=>'github-'+v);
+     if(pair[0]!==pair[1]&&pair.every(v=>Number.isSafeInteger(v)&&v>0)&&ids.every(id=>records.some(r=>r.id===id))){
+      refreshSelects();$('compareA').value=ids[0];$('compareB').value=ids[1];
+      $('exactCompareStatus').textContent='Выбрана точная пара опубликованных FEMM-расчётов.';
+     }else $('exactCompareStatus').textContent='Запрошенная пара не загружена. Карты ниже не являются подтверждённой запрошенной парой.';
+    }
     if(activePage==='compare')renderCompare();
     status.textContent=loaded?('Загружено расчётов FEMM из GitHub Actions: '+loaded+'. Открой «Результаты» или «Сравнение».'+(errors?' Ошибок загрузки: '+errors+'.':'')):(errors?'Не удалось загрузить '+errors+' опубликованных расчётов.':'Архив результатов FEMM проверен: новых записей в нём нет. Состояние выбранного запуска показано выше.');
   }catch(err){status.textContent='Результаты GitHub Actions недоступны: '+err.message+'. Можно импортировать сохранённый результат FEMM.';}

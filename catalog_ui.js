@@ -256,6 +256,17 @@ function compareSummaries(a,b){
  return {metrics,differences,requestsAvailable:a.request!==null&&b.request!==null,
   requestsExplicit:a.requestExplicit&&b.requestExplicit};
 }
+function comparisonURL(a,b){
+ requireValue(a.key===b.key&&a.id!==b.id,'Нужны две разные записи одного архива');
+ const params=new URLSearchParams({compareSource:a.key,a:a.id,b:b.id});
+ return './calculations.html?'+params;
+}
+function fieldComparisonURL(a,b){
+ if(a.key!==b.key||a.id===b.id)return null;
+ if(a.key==='femm')return './index.html?'+new URLSearchParams({compareA:String(a.run),compareB:String(b.run)})+'#compare';
+ if(a.key==='thermal')return './distributed-thermal.html?'+new URLSearchParams({id:a.id,compare:b.id});
+ return null;
+}
 function requestMatches(a,b){
  if(a===b)return true;
  if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;
@@ -294,7 +305,7 @@ async function findProjectResults(request,fetcher=root.fetch,subtle=root.crypto?
  matches.sort((a,b)=>b.row.run-a.row.run||a.row.id.localeCompare(b.row.id));
  return {matches,issues,checked:normalized.rows.length};
 }
-const api={sources,normalize,row,filesFor,summarizeResult,verifiedBytes,compareSummaries,requestMatches,findProjectResults};
+const api={sources,normalize,row,filesFor,summarizeResult,verifiedBytes,compareSummaries,requestMatches,findProjectResults,comparisonURL,fieldComparisonURL};
 root.IPBCatalog=api;
 if(!root.document)return api;
 const doc=root.document,$=id=>doc.getElementById(id);
@@ -430,6 +441,11 @@ async function boot(){
    }
    compareHost.replaceChildren(node('h3',summaries[0].title),node('p','SHA-256 обоих JSON подтверждён. Разность B − A; процент от |A|. При нуле A процент не определён.',{class:'muted','data-comparison-verified':''}),
      node('p','Сопоставление архивных чисел, не доказательство эквивалентности условий или сеточной сходимости. '+summaries[0].limit,{class:'warning'}),wrap,changes);
+   const routes=node('div',null,{class:'result-detail-actions'});
+   routes.append(link('Ссылка на это сравнение',comparisonURL(...entries)));
+   const fields=fieldComparisonURL(...entries);
+   if(fields)routes.append(link('Сравнить карты выбранных расчётов',fields));
+   compareHost.append(routes);
   }catch(e){if(version===comparisonVersion)compareHost.replaceChildren(node('p','Сравнение не выполнено: '+e.message,{class:'warning',role:'status'}));}
   finally{if(version===comparisonVersion)compareButton.disabled=chosen.size!==2;}
  });
@@ -504,6 +520,13 @@ async function boot(){
  all.sort((a,b)=>b.run-a.run||(b.attempt||0)-(a.attempt||0)||a.id.localeCompare(b.id));
  if(warnings.length){errors.hidden=false;errors.textContent=warnings.join(' · ');}
  render();
+ if(query.has('compareSource')||query.has('a')||query.has('b')){
+  const source=query.get('compareSource'),a=query.get('a'),b=query.get('b');
+  const x=all.filter(r=>r.key===source&&r.id===a),y=all.filter(r=>r.key===source&&r.id===b);
+  if(x.length===1&&y.length===1&&a!==b&&filesFor(x[0],manifest).some(v=>v.kind==='result')&&filesFor(y[0],manifest).some(v=>v.kind==='result')){
+   chosen.set(identity(x[0]),x[0]);chosen.set(identity(y[0]),y[0]);syncSelection();compareButton.click();
+  }else compareHost.replaceChildren(node('p','Запрошенная пара отсутствует, неоднозначна или не имеет проверяемых JSON.',{class:'warning',role:'status'}));
+ }
  if(selectedSource!==null||selectedRecord!==null){
   const exact=all.filter(r=>r.key===selectedSource&&r.id===selectedRecord);
   if(exact.length===1)await openDetail(exact[0]);

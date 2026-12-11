@@ -108,7 +108,9 @@ function mount(doc){
   if(!entries.length){status.textContent='Проверенных пользовательских расчётов пока нет.';return;}
   for(const side of ['A','B'])for(const e of entries){const opt=el('option',label(e),$('dist'+side));opt.value=e.id;}
   const wanted=new URLSearchParams(globalThis.location?.search||'').get('id');if(entries.some(e=>e.id===wanted))$('distA').value=wanted;
-  $('distB').value=entries.find(e=>e.id!==$('distA').value)?.id||entries[0].id;
+  const compare=new URLSearchParams(globalThis.location?.search||'').get('compare');
+  if(compare!==null&&(!entries.some(e=>e.id===wanted)||!entries.some(e=>e.id===compare)||wanted===compare)){status.textContent='Запрошенная пара отсутствует или неоднозначна.';return;}
+  $('distB').value=compare??entries.find(e=>e.id!==$('distA').value)?.id??entries[0].id;
   async function refresh(){const token=++generation;status.textContent='Загрузка выбранных полей…';
    // Keep selectors available but clear stale displayed results during fetch.
    $('distViewA').replaceChildren();$('distViewB').replaceChildren();$('distCompare').replaceChildren();$('distCompareNote').textContent='';
