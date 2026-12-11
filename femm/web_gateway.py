@@ -40,6 +40,7 @@ class Gateway:
         self.prepare=prepare
         self.lock=threading.Lock()
         self.attempts=deque()
+        self.confirmed_pending={}
         self.db=sqlite3.connect(db,check_same_thread=False)
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.execute("PRAGMA synchronous=FULL")
@@ -48,6 +49,21 @@ class Gateway:
     def authenticate(self,header):
         if not secrets.compare_digest(header.encode("utf-8"),("Bearer "+self.secret).encode("utf-8")):
             raise Rejected(401,"Operator authentication required")
+    def store_confirmed(self,key,encoded):
+        # Retry only persistence, NEVER the external dispatch. Keep a
+        # confirmed receipt in memory until the transaction commits.
+        self.confirmed_pending[key]=encoded
+        try:
+            cursor=self.db.execute("UPDATE dispatches SET receipt=? WHERE id=? AND (receipt IS NULL OR receipt=?)",(encoded,key,encoded))
+            if cursor.rowcount!=1:raise sqlite3.IntegrityError("Receipt reservation mismatch")
+            self.db.commit()
+        except sqlite3.Error:
+            try:self.db.rollback()
+            except sqlite3.Error:pass
+            return False
+        self.confirmed_pending.pop(key,None)
+        return True
+
     def launch(self,body):
         if not isinstance(body,dict) or set(body)!={"id","job_json","publish_result","public_confirmed"}:
             raise Rejected(400,"Invalid request envelope")
@@ -69,9 +85,11 @@ class Gateway:
             row=self.db.execute("SELECT id,fingerprint,receipt FROM dispatches WHERE id=? OR fingerprint=?",(key,fp)).fetchone()
             if row:
                 if row[1]!=fp:raise Rejected(409,"Operation ID belongs to another request")
-                if row[2] is None:raise Rejected(409,"Prior dispatch outcome unknown; inspect GitHub, do not resend")
-                receipt=json.loads(row[2])
+                encoded=row[2] if row[2] is not None else self.confirmed_pending.get(row[0])
+                if encoded is None:raise Rejected(409,"Prior dispatch outcome unknown; inspect GitHub, do not resend")
+                receipt=json.loads(encoded)
                 if receipt.get('request_sha256')!=hashlib.sha256(raw).hexdigest():raise Rejected(409,"Equivalent job already submitted with different input bytes; inspect GitHub")
+                if row[0] in self.confirmed_pending:self.store_confirmed(row[0],encoded)
                 return receipt
             now=time.time()
             while self.attempts and self.attempts[0]<now-3600:self.attempts.popleft()
@@ -90,12 +108,7 @@ class Gateway:
                 raise Rejected(503,"Unable to reserve dispatch; no POST sent") from None
             try:receipt=self.sender(pre,payload)
             except Exception:raise Rejected(502,"Dispatch outcome unknown; inspect GitHub, do not resend") from None
-            try:
-                self.db.execute("UPDATE dispatches SET receipt=? WHERE id=?",(json.dumps(receipt),key))
-                self.db.commit()
-            except sqlite3.Error:
-                self.db.rollback()
-                # The caller still receives the confirmed run identity.
+            self.store_confirmed(key,json.dumps(receipt))
             return receipt
         finally:self.lock.release()
 
@@ -157,13 +170,16 @@ def main():
     p.add_argument("--database",type=Path,required=True)
     p.add_argument("--port",type=int,default=8765)
     a=p.parse_args()
+    if not 0<=a.port<=65535:p.error("Port must be between 0 and 65535")
     site=a.site.resolve();db=a.database.resolve()
     if not (site/"site-release.json").is_file() or not (site/"index.html").is_file():p.error("Use a built Pages site, never the repository root")
     if db.is_relative_to(site):p.error("Database must be outside the served directory")
     os.umask(0o077)
     origin=f"http://127.0.0.1:{a.port}"
     gateway=Gateway(db,os.environ.get("IPB_OPERATOR_SECRET",""),origin)
-    print("IPB gateway at "+origin,flush=True)
-    with ThreadingHTTPServer(("127.0.0.1",a.port),handler(gateway,site)) as http:http.serve_forever()
+    with ThreadingHTTPServer(("127.0.0.1",a.port),handler(gateway,site)) as http:
+        gateway.origin=f"http://127.0.0.1:{http.server_port}"
+        print("IPB gateway at "+gateway.origin,flush=True)
+        http.serve_forever()
 
 if __name__=="__main__":main()
