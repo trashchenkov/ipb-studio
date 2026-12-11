@@ -1,0 +1,84 @@
+name: IPB fixed-wall heat-flow window diagnostics
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ipb-window-diagnostic.yml'
+      - 'femm/openfoam_ipb_window_diagnostic.py'
+      - 'tests/test_openfoam_ipb_window_diagnostic.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 triangle==20250106
+      - run: python -m unittest discover -s tests -p 'test_openfoam_ipb_window_diagnostic.py' -v
+  solve:
+    needs: preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        case: [circular-bridge, circular-physical, angles-bridge, angles-physical]
+    env:
+      IPB_OPENFOAM_VERSION: '2512'
+      OPENBLAS_NUM_THREADS: '1'
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 triangle==20250106
+      - run: bash .github/scripts/openfoam-v2512-physical.sh
+      - name: Extend the verified fixed-wall checkpoint without changing physical inputs
+        run: python femm/openfoam_ipb_window_diagnostic.py run --repo "$GITHUB_REPOSITORY" --case ${{ matrix.case }} --root work --out report
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ipb-window-raw-${{ matrix.case }}-${{ github.run_attempt }}
+          path: work/case/
+          if-no-files-found: warn
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ipb-window-report-${{ matrix.case }}-${{ github.run_attempt }}
+          path: report/
+          if-no-files-found: warn
+          retention-days: 60
+  summarize:
+    needs: solve
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 triangle==20250106
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ipb-window-report-*-${{ github.run_attempt }}
+          path: results
+      - name: Verify diagnostics and compare four finite windows
+        run: |
+          mkdir cases
+          for c in circular-bridge circular-physical angles-bridge angles-physical; do
+            mv "results/ipb-window-report-$c-${{ github.run_attempt }}" "cases/$c"
+          done
+          python femm/openfoam_ipb_window_diagnostic.py summarize --root cases --out summary
+          cat summary/REPORT.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ipb-window-summary-${{ github.run_attempt }}
+          path: summary/
+          retention-days: 60
