@@ -33,3 +33,24 @@ test('catalog rejects mismatched path and attempt without hiding other records',
  assert.equal(r.rows.length,1);assert.equal(r.issues.length,3);
  assert.throws(()=>catalog.normalize(src,{schema:'wrong',entries:[]},archive),/формат/);
 });
+
+test('catalog download specs bind to exact published path, run, case and hashes',()=>{
+ const src=catalog.sources.find(s=>s.key==='network'),entry=read(src.path).entries[0];
+ const row=catalog.row(src,entry,archive);
+ const pdfPath='network/'+entry.id+'.pdf';
+ const generated={schema:'ipb-report-index-v1',generator_sha:'a'.repeat(40),entries:[
+  {kind:'network',run_id:entry.run_id,case:entry.case,path:pdfPath,source:row.sourcePath,
+   source_sha256:entry.result_sha256,pdf_sha256:'b'.repeat(64)}]};
+ const list=catalog.filesFor(row,generated);
+ assert.equal(list.length,2);assert.equal(list[0].path,'reports/'+pdfPath);assert.equal(list[1].sha,entry.result_sha256);
+ for(const patch of [{source:'results/run-1.json'},{run_id:1},{source_sha256:'c'.repeat(64)},{path:'../report.pdf'},{case:'other'}]){
+   assert.deepEqual(catalog.filesFor(row,{...generated,entries:[{...generated.entries[0],...patch}]}),[]);
+ }
+ assert.deepEqual(catalog.filesFor(row,{...generated,entries:[generated.entries[0],generated.entries[0]]}),[]);
+ const thermal=catalog.sources.find(s=>s.key==='network-thermal'),r=read(thermal.path).entries[0];
+ const stored=catalog.filesFor(catalog.row(thermal,r,archive),null);
+ assert.equal(stored.length,3);
+ assert.equal(stored[0].sha,r.files_sha256['report.pdf']);
+ assert.equal(stored[1].path,'studies/shell-network-thermal/'+r.path);
+ assert.equal(stored[2].sha,r.files_sha256['request.json']);
+});

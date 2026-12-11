@@ -1,6 +1,7 @@
 const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..'),out=path.resolve(process.argv[2]||'browser/guided-tasks');
-const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.png':'image/png','.svg':'image/svg+xml'};
+const crypto=require('node:crypto');
+const types={'.pdf':'application/pdf','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.png':'image/png','.svg':'image/svg+xml'};
 const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://localhost'),p=path.resolve(root,'.'+(u.pathname==='/'?'/index.html':u.pathname));if(!p.startsWith(root+path.sep)||!fs.existsSync(p)||!fs.statSync(p).isFile()){res.writeHead(404);return res.end();}res.setHeader('Content-Type',types[path.extname(p)]||'application/octet-stream');fs.createReadStream(p).pipe(res);});
 const read=p=>JSON.parse(fs.readFileSync(path.join(root,p),'utf8'));
 (async()=>{let b;try{
@@ -55,6 +56,23 @@ const read=p=>JSON.parse(fs.readFileSync(path.join(root,p),'utf8'));
  const expected='./shell-network-thermal.html?id='+encodeURIComponent(chosen.id);
  assert.equal(await target.getByRole('link',{name:'Открыть расчёт',exact:true}).getAttribute('href'),expected);
  assert.equal(await target.getByRole('link',{name:'Восстановить задание',exact:true}).getAttribute('href'),'./index.html?restore=network-thermal:'+encodeURIComponent(chosen.id)+'#calculate');
+ // Real stored thermal PDF/result/request, checked byte-for-byte against the archive.
+ const archiveBase='studies/shell-network-thermal/'+chosen.id+'/';
+ for(const [kind,name] of [['report','report.pdf'],['result','result.json'],['request','request.json']]){
+   const spec=target.locator('[data-catalog-download="'+kind+'"]');
+   const [download]=await Promise.all([p.waitForEvent('download'),spec.click()]);
+   assert.equal(await download.failure(),null);
+   const bytes=fs.readFileSync(await download.path());
+   assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),chosen.files_sha256[name]);
+   assert(bytes.equals(fs.readFileSync(path.join(root,archiveBase,name))));
+   await p.waitForFunction(()=>document.querySelector('[data-catalog-download-status]')?.textContent==='SHA-256 файла подтверждён.');
+ }
+ const badUrl=base+archiveBase+'report.pdf';
+ await p.route(badUrl,r=>r.fulfill({status:200,body:'corrupted PDF'}));
+ let unexpected=0;const onDownload=()=>unexpected++;p.on('download',onDownload);
+ await target.locator('[data-catalog-download="report"]').click();
+ await p.waitForFunction(()=>document.querySelector('[data-catalog-download-status]')?.textContent.includes('Контрольная сумма файла не совпадает'));
+ assert.equal(unexpected,0);p.off('download',onDownload);await p.unroute(badUrl);
  await p.screenshot({path:path.join(out,'catalog-desktop.png')});
  await target.getByRole('link',{name:'Восстановить задание',exact:true}).click();
  await p.waitForFunction(()=>document.getElementById('restoreCalculationStatus').textContent.includes('Исходное задание восстановлено'));

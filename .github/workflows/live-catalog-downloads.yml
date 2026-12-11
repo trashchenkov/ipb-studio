@@ -1,0 +1,35 @@
+name: Check live IPB catalog downloads
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Publish IPB Studio to GitHub Pages"]
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  downloads:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          npm install --no-save playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Verify actual PDF and JSON downloads from the deployed catalog
+        env:
+          EXPECTED_GENERATOR_SHA: ${{ github.event.workflow_run.head_sha || '' }}
+        run: node tests/live-catalog-downloads.cjs browser/live-catalog
+      - uses: actions/upload-artifact@v4
+        with:
+          name: live-catalog-downloads-${{ github.run_attempt }}
+          path: browser/live-catalog/
+          if-no-files-found: error
+          retention-days: 30
