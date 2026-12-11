@@ -102,8 +102,13 @@ async function runCalculation(options,dependencies={}){
  fs.mkdirSync(directory,{recursive:true});cleanupPublishedResult(directory);
  const summaryPath=path.join(directory,'electrothermal.json');
  const solverTimeout=options.solverTimeoutMinutes===undefined?SOLVER_TIMEOUT_MS:Number(options.solverTimeoutMinutes)*60000;
- if(!Number.isFinite(solverTimeout)||solverTimeout<60000||solverTimeout>40*60000)throw Error('Solver timeout must be 1 to 40 minutes');
- const runner=processRunner(Date.now()+TOTAL_TIMEOUT_MS);
+ // Extended budget is confined to research-only uncoupled IABC solves.
+ const research= !coupled && job.solver?.iabc_layers===7 && job.solver?.force_density_export===true &&
+   job.solver?.outer_radius_mm===24000 && job.solver?.external_air_mesh_mm===31.25 &&
+   job.geometry?.conductor_shape==='four_angles' && job.electrical?.mode==='bonded';
+ const cap=research?100:40;
+ if(!Number.isFinite(solverTimeout)||solverTimeout<60000||solverTimeout>cap*60000)throw Error('Solver timeout must be 1 to '+cap+' minutes');
+ const runner=processRunner(Date.now()+Math.max(TOTAL_TIMEOUT_MS,solverTimeout+8*60000));
  const python=options.python||'python';
  const femmExecutable=options.femmExe&&path.resolve(options.femmExe);
  let lastDirectory;
@@ -201,7 +206,7 @@ function parseArguments(argv){
   return {validateResult:out['--validate-result']};
  }
  if(!out['--job']||!out['--outdir']||!out['--femm-exe'])
-  throw Error('Usage: node femm/run.js --job FILE --outdir DIR --femm-exe PATH [--python python] [--solver-timeout-minutes 1..40], or --validate-result FILE');
+  throw Error('Usage: node femm/run.js --job FILE --outdir DIR --femm-exe PATH [--python python] [--solver-timeout-minutes 1..40 (100 for designated IABC research)], or --validate-result FILE');
  return {job:out['--job'],outdir:out['--outdir'],femmExe:out['--femm-exe'],python:out['--python'],...(out['--solver-timeout-minutes']?{solverTimeoutMinutes:Number(out['--solver-timeout-minutes'])}:{})};
 }
 if(require.main===module){
