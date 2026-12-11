@@ -104,3 +104,22 @@ test('network summary rejects a payload inconsistent with its exact indexed kind
   assert.throws(()=>catalog.summarizeResult(catalog.row(s,{...e,...patch},archive),obj));
  }
 });
+
+
+test('modern FEMM commit is anchored in the index and report manifest, not self-asserted by the result',()=>{
+ const src=catalog.sources[0],e=read(src.path).runs.find(e=>e.source_provenance_version===2);
+ const row=catalog.row(src,e,archive),obj=read(row.sourcePath);
+ assert.equal(obj.provenance.source_commit_sha,e.source_commit_sha);
+ assert.throws(()=>catalog.summarizeResult(row,{...obj,provenance:{...obj.provenance,source_commit_sha:'c'.repeat(40)}}),/коммит/);
+ const stripped={...e};delete stripped.source_commit_sha;delete stripped.source_provenance_version;
+ assert.throws(()=>catalog.summarizeResult(catalog.row(src,stripped,archive),obj),/происхождение/);
+ const legacyPayload={...obj.provenance};delete legacyPayload.source_provenance_version;
+ assert.throws(()=>catalog.summarizeResult(row,{...obj,provenance:legacyPayload}));
+ const manifest={schema:'ipb-report-index-v1',generator_sha:'a'.repeat(40),entries:[{
+   kind:'femm',run_id:e.run_id,run_attempt:e.run_attempt,path:'femm/'+row.id+'.pdf',source:row.sourcePath,
+   source_sha256:'b'.repeat(64),pdf_sha256:'c'.repeat(64),source_provenance_version:2,source_commit_sha:e.source_commit_sha}]};
+ assert.equal(catalog.filesFor(row,manifest).length,2);
+ for(const patch of [{source_commit_sha:'d'.repeat(40)},{run_attempt:2},{source_provenance_version:undefined}]){
+  assert.deepEqual(catalog.filesFor(row,{...manifest,entries:[{...manifest.entries[0],...patch}]}),[]);
+ }
+});

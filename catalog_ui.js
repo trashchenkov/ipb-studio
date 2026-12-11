@@ -23,6 +23,7 @@ function row(src,r,archive){
  const attempt=archive.attempt(r);
  const run=r.run_id,runLabel='#'+run+(attempt===null?' · попытка неизвестна':' · попытка '+attempt);
  if(src.key==='femm'){
+  archive.femmIndex(r);
   requireValue(r.path==='results/run-'+run+'.json','Некорректный адрес FEMM');
   return {key:src.key,id:'run-'+run,run,attempt,runLabel,title:'FEMM · сохранённое сечение',
     description:[mode(r.mode),Number.isFinite(r.mesh_mm)?'сетка '+fmt(r.mesh_mm)+' мм':''].filter(Boolean).join(' · '),
@@ -81,6 +82,13 @@ function filesFor(r,manifest){
  const candidates=manifest.entries.filter(e=>e&&e.path===expected);
  if(candidates.length!==1)return [];
  const e=candidates[0];
+ if(r.key==='femm'){
+  const indexed=r.indexEntry;
+  if(indexed.source_provenance_version===2||Object.hasOwn(e,'source_provenance_version')||Object.hasOwn(e,'source_commit_sha')){
+   if(indexed.source_provenance_version!==2||e.source_provenance_version!==2||
+      e.source_commit_sha!==indexed.source_commit_sha||e.run_attempt!==r.attempt)return [];
+  }
+ }
  if(e.kind!==kind||e.run_id!==r.run||e.source!==r.sourcePath||
     (r.key!=='femm'&&e.case!==r.caseName)||!validHash(e.source_sha256)||!validHash(e.pdf_sha256)||
     (r.sourceHash!==undefined&&(!validHash(r.sourceHash)||e.source_sha256!==r.sourceHash)))return [];

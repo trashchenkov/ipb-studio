@@ -1043,7 +1043,7 @@ async function loadPublished(){
         if(!response.ok)throw Error('HTTP '+response.status);
         const obj=await response.json();
         const normalized=normalizeResult(obj);
-        if(obj.provenance?.workflow_run_id!==entry.run_id||obj.provenance?.status!=='validated')throw Error('Не совпадает происхождение расчёта');
+        IPBStudyArchive.femmMatches(entry,obj);
         const name=(normalized.thermal?'FEMM · самосогласованный нагрев':obj.job.fault_case?.type==='harmonic_section'?'FEMM · аварийный участок '+(obj.job.fault_case.section||''):'FEMM · штатный режим')+' · #'+entry.run_id+' · '+(obj.job.electrical.mode==='bonded'?'соединённые оболочки':'изолированные оболочки');
         const record=applyNormalized(makeRecord(id,name,obj.job,normalized.parts,normalized.field,'GitHub Actions'),normalized);records.push(record);
         loaded++;

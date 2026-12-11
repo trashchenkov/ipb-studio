@@ -10,8 +10,11 @@ permissions:
 jobs:
   downloads:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    concurrency:
+      group: ipb-live-catalog-main
+      cancel-in-progress: true
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,8 +31,9 @@ jobs:
           EXPECTED_GENERATOR_SHA: ${{ github.event.workflow_run.head_sha || '' }}
         run: node tests/live-catalog-downloads.cjs browser/live-catalog
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: live-catalog-downloads-${{ github.run_attempt }}
           path: browser/live-catalog/
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 30

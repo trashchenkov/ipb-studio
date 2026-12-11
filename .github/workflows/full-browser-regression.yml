@@ -43,6 +43,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - {label: live-release-coherence, script: "tests/browser-live-release.cjs browser/live-release"}
           - {label: guided-tasks, script: "tests/browser-guided-tasks.cjs browser/guided-tasks"}
           - {label: engineering-help, script: "tests/browser-engineering-help.cjs browser/engineering-help"}
           - {label: study-attempts, script: "tests/browser-study-attempts.cjs browser/study-attempts"}

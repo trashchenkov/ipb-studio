@@ -148,7 +148,9 @@ def check_field(f):
     return dict(B_T=f["values"][i],x_m=x,y_m=y)
 
 def prepare_femm(obj,entry):
+    from source_provenance import check_femm_index_commit
     p=obj["provenance"];j=obj["job"];r=obj["result"]
+    check_femm_index_commit(entry,p)
     require(obj["schema"]=="ipb-femm-result-v2" and j["schema"]=="ipb-femm-job-v1" and
             p["status"]=="validated" and p["workflow_run_id"]==entry["run_id"],"Unverified FEMM result")
     if "run_attempt" in entry:
@@ -675,8 +677,12 @@ def build(root,out,generator_sha=None,only=None):
         if only and target not in only:continue
         d=prepare_femm(read(source),entry)
         render_report(d,source,relative,out/target,run,None,generator_sha)
-        records.append(dict(kind="femm",run_id=run,path=target,source=relative,source_sha256=digest(source),
-                            pdf_sha256=digest(out/target),total_loss_W_per_m=sum(x[d["loss_key"]] for x in d["rows"])))
+        record=dict(kind="femm",run_id=run,path=target,source=relative,source_sha256=digest(source),
+                    pdf_sha256=digest(out/target),total_loss_W_per_m=sum(x[d["loss_key"]] for x in d["rows"]))
+        if exact_provenance(entry):
+            record.update(source_provenance_version=2,source_commit_sha=entry["source_commit_sha"],
+                          run_attempt=entry["run_attempt"])
+        records.append(record)
         print("PDF",target,flush=True)
     base=root/"studies/distributed-thermal"
     if (base/"index.json").exists():

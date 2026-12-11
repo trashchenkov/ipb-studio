@@ -91,7 +91,8 @@ class ReportTests(unittest.TestCase):
         for change in ({"source_run_url":origin["source_run_url"].split("/attempts/")[0]},
                        {"source_run_url":origin["source_run_url"][:-1]+"2"},
                        {"source_run_url":origin["source_run_url"].replace("trashchenkov/ipb-studio","someone/else")},
-                       {"created_at":None}):
+                       {"created_at":None},
+                       {"source_commit_sha":"c"*40}):
             with self.subTest(change=change),self.assertRaises(ValueError):
                 p.prepare_femm({**obj,"provenance":{**origin,**change}},e)
 

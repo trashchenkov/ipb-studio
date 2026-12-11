@@ -91,13 +91,21 @@ function thermalMatches(e,v){
  ok(v.run_url===(v.source_provenance_version===2?sourceURL(e):REPO+e.run_id)&&typeof v.final_field_replay_max_K==='number'&&Number.isFinite(v.final_field_replay_max_K)&&v.final_field_replay_max_K>=0&&v.final_field_replay_max_K<=1e-5,'Нет подтверждения повторного расчёта');
  return v;
 }
+function femmIndex(e){
+ if(Object.hasOwn(e,'source_provenance_version')||Object.hasOwn(e,'source_commit_sha')){
+  ok(e.source_provenance_version===2&&typeof e.source_commit_sha==='string'&&/^[a-f0-9]{40}$/.test(e.source_commit_sha)&&attempt(e)!==null,'Неполный исходный коммит FEMM в индексе');
+ }
+ return e;
+}
 function femmMatches(e,obj){
+ femmIndex(e);
  const p=obj?.provenance,j=obj?.job;
  ok(p?.status==='validated'&&runId(p)===runId(e),'Номер исходного запуска не совпадает');
  if(attempt(e)!==null)ok(attempt(p)===attempt(e),'Попытка исходного запуска не совпадает');
- if(Object.hasOwn(p,'source_provenance_version')){
+ if(Object.hasOwn(p,'source_provenance_version')||Object.hasOwn(e,'source_provenance_version')){
   source(p,'source_run_url');
-  ok(p.repository===PROJECT&&attempt(e)!==null,'Неполное происхождение FEMM');
+  ok(e.source_provenance_version===2&&p.source_provenance_version===2&&p.repository===PROJECT&&attempt(e)!==null,'Неполное происхождение FEMM');
+  ok(p.source_commit_sha===e.source_commit_sha,'Исходный коммит FEMM не совпадает с индексом');
  }
  ok(j?.electrical?.mode===e.mode&&obj.result?.mode===e.mode&&
     typeof e.mesh_mm==='number'&&Number.isFinite(e.mesh_mm)&&e.mesh_mm>0&&j?.solver?.mesh_mm===e.mesh_mm,'Параметры FEMM не соответствуют индексу');
@@ -111,5 +119,5 @@ function upstream(data,workflow){
  ok(p.source_provenance_version===2&&p.source_workflow===workflow&&p.repository==='trashchenkov/ipb-studio'&&data.source_run_id===runId(p)&&data.source_run_attempt===attempt(p)&&data.source_commit_sha===p.source_commit_sha,'Не совпадает исходная попытка зависимой серии');
  return p;
 }
-return {attempt,runId,sourceURL,sourceTime,source,networkSource,summary,select,matches,caseEntry,thermalIntegrity,thermalMatches,femmMatches,assets,report,label,upstream,same};
+return {attempt,runId,sourceURL,sourceTime,source,networkSource,summary,select,matches,caseEntry,thermalIntegrity,thermalMatches,femmIndex,femmMatches,assets,report,label,upstream,same};
 });

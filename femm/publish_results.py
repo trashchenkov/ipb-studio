@@ -8,7 +8,7 @@ import sys
 
 import geometry_study as gs
 import prepare_publication as source
-from source_provenance import SOURCE_PROVENANCE_VERSION, exact_provenance, parse_source_url, source_created_at, source_url
+from source_provenance import SOURCE_PROVENANCE_VERSION, check_femm_index_commit, exact_provenance, parse_source_url, source_created_at, source_url
 
 
 def store_result(run, record, out, *, source_name="GitHub Actions Windows FEMM 4.2"):
@@ -25,6 +25,7 @@ def store_result(run, record, out, *, source_name="GitHub Actions Windows FEMM 4
     if previous:
         assert previous["path"] == f"results/run-{rid}.json", "Unexpected legacy result path"
         archived = gs.read(target)
+        check_femm_index_commit(previous, archived.get("provenance", {}))
         old_attempt = previous.get("run_attempt", archived.get("provenance", {}).get("workflow_run_attempt"))
         if old_attempt is not None:
             source.wa.positive_integer(old_attempt)
@@ -39,7 +40,9 @@ def store_result(run, record, out, *, source_name="GitHub Actions Windows FEMM 4
                                 source_run_url=source_url(run), created_at=source_created_at(run),
                                 source_provenance_version=SOURCE_PROVENANCE_VERSION)
     entry = dict(run_id=rid, run_attempt=attempt, path=f"results/run-{rid}.json",
-                 mode=record["job"]["electrical"]["mode"], mesh_mm=record["job"]["solver"]["mesh_mm"])
+                 mode=record["job"]["electrical"]["mode"], mesh_mm=record["job"]["solver"]["mesh_mm"],
+                 source_commit_sha=run["head_sha"], source_provenance_version=SOURCE_PROVENANCE_VERSION)
+    check_femm_index_commit(entry, record["provenance"])
     text = json.dumps(record, ensure_ascii=False, allow_nan=False, separators=(",", ":")) + "\n"
     if previous and old_attempt == attempt:
         expected=dict(record)

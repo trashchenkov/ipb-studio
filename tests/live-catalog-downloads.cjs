@@ -2,6 +2,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const {chromium}=require('playwright');
+const releaseCheck=require('./live-site-release.cjs');
 const site='https://trashchenkov.github.io/ipb-studio/';
 const out=path.resolve(process.argv[2]||'browser/live-catalog');
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
@@ -14,16 +15,16 @@ async function get(context,relative){
 (async()=>{const b=await chromium.launch({headless:true});try{
  fs.mkdirSync(out,{recursive:true});
  const c=await b.newContext({acceptDownloads:true});
- let reports=await get(c,'reports/index.json');
- for(let i=0;expected&&reports.data.generator_sha!==expected&&i<12;i++){
-  await new Promise(r=>setTimeout(r,5000));reports=await get(c,'reports/index.json');
- }
- if(expected)assert.equal(reports.data.generator_sha,expected);
+ const release=await releaseCheck.waitForRelease(c,site,expected);
+ const reports=await get(c,'reports/index.json');
+ releaseCheck.verifyBytes(release.manifest,'reports/index.json',reports.bytes);
+ assert.equal(reports.data.generator_sha,release.manifest.generator_sha);
  assert.equal(reports.data.schema,'ipb-report-index-v1');
  const thermal=await get(c,'studies/shell-network-thermal/index.json');
- const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
- assert.equal((await p.goto(site+'calculations.html')).status(),200);
- await p.waitForFunction(()=>document.getElementById('catalogReportStatus')?.textContent.includes('Файлы с контрольными суммами доступны'));
+ releaseCheck.verifyBytes(release.manifest,'studies/shell-network-thermal/index.json',thermal.bytes);
+ const {page:p,guard,errors}=await releaseCheck.openCoherentPage(b,site,release,site+'calculations.html',async p=>{
+  await p.waitForFunction(()=>document.getElementById('catalogReportStatus')?.textContent.includes('Файлы с контрольными суммами доступны'));
+ });
  const cases=[];
  for(const [kind,key] of [['femm','femm'],['distributed','thermal'],['network','network']]){
   const e=reports.data.entries.find(e=>e.kind===kind);
@@ -60,10 +61,13 @@ async function get(context,relative){
    evidence.push({source:item.key,id:item.id,kind:spec.kind,url:site+spec.path,sha256:spec.sha,bytes:bytes.length,native_download:true});
   }
  }
+ await guard.assertCoherent();
+ await releaseCheck.assertSameRelease(c,site,release);
  const after=await get(c,'reports/index.json'),thermalAfter=await get(c,'studies/shell-network-thermal/index.json');
  assert(reports.bytes.equals(after.bytes),'Reports deployment changed during test');
  assert(thermal.bytes.equals(thermalAfter.bytes),'Thermal archive changed during test');
  assert.deepEqual(errors,[]);
- fs.writeFileSync(path.join(out,'evidence.json'),JSON.stringify({schema:'ipb-live-catalog-downloads-v1',generator_sha:reports.data.generator_sha,files:evidence},null,2)+'\n');
+ fs.writeFileSync(path.join(out,'site-release.json'),release.bytes);
+ fs.writeFileSync(path.join(out,'evidence.json'),JSON.stringify({schema:'ipb-live-catalog-downloads-v1',generator_sha:reports.data.generator_sha,site_release_sha256:sha(release.bytes),files:evidence},null,2)+'\n');
  console.log('Live catalog:',cases.length,'exact entries,',evidence.length,'native verified downloads');
  }finally{await b.close();}})().catch(e=>{console.error(e);process.exitCode=1});

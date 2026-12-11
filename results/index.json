@@ -6,42 +6,54 @@
       "run_attempt": 1,
       "path": "results/run-48293868171.json",
       "mode": "isolated",
-      "mesh_mm": 4
+      "mesh_mm": 4,
+      "source_commit_sha": "5d70e2e93590bf7d62efe40977ffb934d0830658",
+      "source_provenance_version": 2
     },
     {
       "run_id": 48293868115,
       "run_attempt": 1,
       "path": "results/run-48293868115.json",
       "mode": "bonded",
-      "mesh_mm": 4
+      "mesh_mm": 4,
+      "source_commit_sha": "5d70e2e93590bf7d62efe40977ffb934d0830658",
+      "source_provenance_version": 2
     },
     {
       "run_id": 48292434151,
       "run_attempt": 1,
       "path": "results/run-48292434151.json",
       "mode": "bonded",
-      "mesh_mm": 4
+      "mesh_mm": 4,
+      "source_commit_sha": "a0d154557bb481fa8faaa6f0466759e4724e265d",
+      "source_provenance_version": 2
     },
     {
       "run_id": 48292305025,
       "run_attempt": 1,
       "path": "results/run-48292305025.json",
       "mode": "bonded",
-      "mesh_mm": 4
+      "mesh_mm": 4,
+      "source_commit_sha": "a0d154557bb481fa8faaa6f0466759e4724e265d",
+      "source_provenance_version": 2
     },
     {
       "run_id": 48291693415,
       "run_attempt": 1,
       "path": "results/run-48291693415.json",
       "mode": "isolated",
-      "mesh_mm": 4
+      "mesh_mm": 4,
+      "source_commit_sha": "d3bfda5168423633af404772d6e0f6301253708e",
+      "source_provenance_version": 2
     },
     {
       "run_id": 48277874069,
       "run_attempt": 1,
       "path": "results/run-48277874069.json",
       "mode": "bonded",
-      "mesh_mm": 4
+      "mesh_mm": 4,
+      "source_commit_sha": "8ddf8feddfd78b1671e4aec9d0c14f6904306fb9",
+      "source_provenance_version": 2
     },
     {
       "run_id": 48226157436,
@@ -109,13 +121,13 @@
       "run_id": 45660685776,
       "path": "results/run-45660685776.json",
       "mode": "bonded",
-      "mesh_mm": 4.0
+      "mesh_mm": 4
     },
     {
       "run_id": 45641343638,
       "path": "results/run-45641343638.json",
       "mode": "bonded",
-      "mesh_mm": 4.0
+      "mesh_mm": 4
     },
     {
       "run_id": 45631607104,
@@ -145,13 +157,13 @@
       "run_id": 45602907854,
       "path": "results/run-45602907854.json",
       "mode": "bonded",
-      "mesh_mm": 4.0
+      "mesh_mm": 4
     },
     {
       "run_id": 45601266752,
       "path": "results/run-45601266752.json",
       "mode": "bonded",
-      "mesh_mm": 4.0
+      "mesh_mm": 4
     }
   ]
 }

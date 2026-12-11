@@ -48,6 +48,14 @@ on:
       - 'studies/**'
       - 'results/**'
       - 'femm/report_pdf.py'
+      - 'femm/site_release.py'
+      - 'tests/test_site_release.py'
+      - 'tests/live-site-release.cjs'
+      - 'tests/live-site-release.test.js'
+      - 'tests/live-publication-downloads.cjs'
+      - 'tests/live-catalog-downloads.cjs'
+      - '.github/workflows/live-publication-downloads.yml'
+      - '.github/workflows/live-catalog-downloads.yml'
       - 'femm/report_network_pdf.py'
       - 'femm/report_shell_network_thermal.py'
       - 'femm/report_determinism.py'
@@ -199,6 +207,8 @@ jobs:
           python -m unittest discover -s tests -p 'test_calculation_acceptance.py' -v
           python femm/report_pdf.py --root . --out _site/reports --generator-sha "$(git rev-parse HEAD)"
           python femm/check_report_pdf.py --root . --reports _site/reports --previews report-previews
+          python -m unittest discover -s tests -p 'test_site_release.py' -v
+          python femm/site_release.py --site _site --generator-sha "$(git rev-parse HEAD)"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -206,6 +216,7 @@ jobs:
           path: |
             report-previews/
             _site/reports/index.json
+            _site/site-release.json
           if-no-files-found: warn
           retention-days: 30
       - name: Upload website

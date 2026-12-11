@@ -91,3 +91,23 @@ def exact_provenance(record):
     if type(version) is not int or version != SOURCE_PROVENANCE_VERSION:
         raise ValueError("Unsupported source provenance version")
     return True
+
+
+def check_femm_index_commit(entry, provenance):
+    """Bind modern FEMM evidence to an independent, persisted index entry.
+
+    Old records without either v2 marker or index binding keep their original
+    meaning. Removing one side of a v2 binding is not a legacy migration.
+    """
+    indexed = exact_provenance(entry)
+    stored = exact_provenance(provenance)
+    if indexed or stored or "source_commit_sha" in entry:
+        sha = entry.get("source_commit_sha")
+        if not (indexed and stored and isinstance(sha, str)
+                and re.fullmatch(r"[a-f0-9]{40}", sha)
+                and provenance.get("source_commit_sha") == sha
+                and type(entry.get("run_attempt")) is int and entry["run_attempt"] > 0
+                and type(provenance.get("workflow_run_attempt")) is int
+                and provenance["workflow_run_attempt"] == entry["run_attempt"]):
+            raise ValueError("FEMM index source commit/attempt mismatch")
+    return provenance

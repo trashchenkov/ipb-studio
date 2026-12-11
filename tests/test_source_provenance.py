@@ -85,6 +85,9 @@ class SourceProvenanceTests(unittest.TestCase):
                     self.assertTrue(exact_provenance(origin))
                     self.assertEqual(source_url(origin),self.url)
                     self.assertEqual(saved["result"],record["result"])
+                    entry=json.loads((destination/"results/index.json").read_text())["runs"][0]
+                    self.assertEqual(entry["source_commit_sha"],self.run["head_sha"])
+                    self.assertEqual(entry["source_provenance_version"],2)
 
     def test_legacy_femm_repeat_preserves_bytes_and_rejects_changed_evidence(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -105,6 +108,30 @@ class SourceProvenanceTests(unittest.TestCase):
             with self.assertRaisesRegex(AssertionError,"different result evidence"):
                 publish_results.store_result(self.run,changed,out)
             self.assertEqual({path.name:path.read_bytes() for path in out.iterdir()},before)
+
+
+    def test_femm_index_commit_is_independent_of_payload_and_cannot_be_downgraded(self):
+        from source_provenance import check_femm_index_commit
+        with tempfile.TemporaryDirectory() as d:
+            out=Path(d)
+            publish_results.store_result(self.run,self.record(),out)
+            p=json.loads((out/"run-42.json").read_text())["provenance"]
+            e=json.loads((out/"index.json").read_text())["runs"][0]
+            self.assertEqual(check_femm_index_commit(e,p),p)
+            for mutation in ({"source_commit_sha":"b"*40},{"source_provenance_version":1},
+                             {"workflow_run_attempt":2}):
+                with self.assertRaises(ValueError):check_femm_index_commit(e,{**p,**mutation})
+            for key in ("source_commit_sha","source_provenance_version"):
+                changed=dict(e);del changed[key]
+                with self.assertRaises(ValueError):check_femm_index_commit(changed,p)
+            changed=dict(p);del changed["source_provenance_version"]
+            with self.assertRaises(ValueError):check_femm_index_commit(e,changed)
+            # A repeat may not silently accept altered indexed evidence.
+            index=out/"index.json";bad={**e,"source_commit_sha":"b"*40}
+            index.write_text(json.dumps({"schema":"ipb-results-index-v1","runs":[bad]}))
+            before={f.name:f.read_bytes() for f in out.iterdir()}
+            with self.assertRaises(ValueError):publish_results.store_result(self.run,self.record(),out)
+            self.assertEqual({f.name:f.read_bytes() for f in out.iterdir()},before)
 
 
 if __name__=="__main__":unittest.main()

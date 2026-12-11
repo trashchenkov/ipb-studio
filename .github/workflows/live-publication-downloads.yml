@@ -7,11 +7,6 @@ on:
         description: Optional expected Pages generator commit (full SHA)
         required: false
         type: string
-  push:
-    branches: [main]
-    paths:
-      - 'tests/live-publication-downloads.cjs'
-      - '.github/workflows/live-publication-downloads.yml'
   workflow_run:
     workflows: ["Publish IPB Studio to GitHub Pages"]
     types: [completed]
@@ -23,11 +18,15 @@ permissions:
 jobs:
   downloads:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    concurrency:
+      group: ipb-live-publication-main
+      cancel-in-progress: true
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -41,8 +40,9 @@ jobs:
           EXPECTED_GENERATOR_SHA: ${{ github.event.workflow_run.head_sha || inputs.generator_sha || '' }}
         run: node tests/live-publication-downloads.cjs browser/live-downloads
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: live-publication-downloads-${{ github.run_attempt }}
           path: browser/live-downloads/
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 30
