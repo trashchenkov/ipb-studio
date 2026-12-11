@@ -17,9 +17,15 @@ class SiteReleaseTests(unittest.TestCase):
         for page in r.PAGES:put(page,f'<script src="./core.js?v={short}"></script>'.encode())
         for name in r.INDEXES:put(name,b"{}")
         obj=b'{"schema":"test"}\n';put("results/run-1.json",obj)
+        pdf=b"%PDF-test";put("reports/femm/run-1.pdf",pdf)
         put("reports/index.json",json.dumps(dict(schema="ipb-report-index-v1",generator_sha="a"*40,
-            entries=[dict(source="results/run-1.json",source_sha256=hashlib.sha256(obj).hexdigest())])).encode())
-        put("studies/shell-network-thermal/index.json",b'{"schema":"ipb-shell-network-thermal-index-v1","entries":[]}')
+            entries=[dict(source="results/run-1.json",source_sha256=hashlib.sha256(obj).hexdigest(),
+                          path="femm/run-1.pdf",pdf_sha256=hashlib.sha256(pdf).hexdigest())])).encode())
+        thermal={"result.json":obj,"request.json":obj,"report.pdf":pdf,"001/temperature.png":b"PNG-test"}
+        for name,data in thermal.items():put("studies/shell-network-thermal/run-2/user/"+name,data)
+        put("studies/shell-network-thermal/index.json",json.dumps(dict(
+            schema="ipb-shell-network-thermal-index-v1",entries=[dict(id="run-2/user",
+            files_sha256={name:hashlib.sha256(data).hexdigest() for name,data in thermal.items()})])).encode())
         return short
 
     def test_inventory_pins_actual_pages_scripts_indices_and_results(self):
@@ -44,3 +50,17 @@ class SiteReleaseTests(unittest.TestCase):
             self.make_site(root)
             (root/"results/run-1.json").write_text("corrupt")
             with self.assertRaisesRegex(ValueError,"byte mismatch"):r.build(root,"a"*40)
+
+    def test_binary_artifacts_are_pinned_and_corruption_or_absence_rejected(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            for name in ("reports/femm/run-1.pdf",
+                         "studies/shell-network-thermal/run-2/user/report.pdf",
+                         "studies/shell-network-thermal/run-2/user/001/temperature.png"):
+                with self.subTest(name=name):
+                    self.make_site(root)
+                    self.assertEqual(r.build(root,"a"*40)["files_sha256"][name],r.digest(root/name))
+                    (root/name).write_bytes(b"stale")
+                    with self.assertRaisesRegex(ValueError,"byte mismatch"):r.build(root,"a"*40)
+                    (root/name).unlink()
+                    with self.assertRaisesRegex(ValueError,"Missing release file"):r.build(root,"a"*40)

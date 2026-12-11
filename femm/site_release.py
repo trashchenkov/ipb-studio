@@ -49,10 +49,14 @@ def build(root,commit):
     for e in reports["entries"]:
         require(SHA256.fullmatch(e["source_sha256"]),"Invalid result hash")
         add(e["source"],e["source_sha256"])
+        require(SHA256.fullmatch(e["pdf_sha256"]),"Invalid report hash")
+        require(e["path"].endswith(".pdf"),"Invalid report path")
+        add("reports/"+e["path"],e["pdf_sha256"])
     thermal=json.loads(safe_file(root,"studies/shell-network-thermal/index.json").read_text())
     require(thermal["schema"]=="ipb-shell-network-thermal-index-v1","Wrong thermal index")
     for e in thermal["entries"]:
-        for name in ("result.json","request.json"):
+        for name in ("result.json","request.json","report.pdf",
+                     *sorted(n for n in e["files_sha256"] if n.endswith(".png"))):
             expected=e["files_sha256"][name]
             require(SHA256.fullmatch(expected),"Invalid stored result hash")
             add("studies/shell-network-thermal/"+e["id"]+"/"+name,expected)

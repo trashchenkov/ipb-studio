@@ -7,6 +7,8 @@ function fixture(){
  put('core.js','current script');const ref='core.js?v='+files['core.js'].slice(0,16);
  for(const p of r.PAGES){put(p,'current '+p);page_scripts[p]=[ref];}
  for(const p of r.INDEXES)put(p,'{}');
+ put('reports/femm/run-1.pdf','current PDF');
+ put('studies/shell-network-thermal/run-2/user/001/temperature.png','current PNG');
  const manifest={schema:'ipb-site-release-v1',generator_sha:'a'.repeat(40),files_sha256:files,page_scripts};
  return {bytes,manifest,release:{manifest,bytes:Buffer.from(JSON.stringify(manifest))},ref};
 }
@@ -42,4 +44,16 @@ test('browser retry only handles proven pre-download version mismatch, never an 
  assert.equal(pages,2);assert.equal(readyCalls,1);assert(result.guard.seen.has('core.js'));
  await assert.rejects(r.openCoherentPage(browser,site,f.release,url,async()=>{throw Error('real selector failure');},{attempts:3,delay:0}),/real selector failure/);
  assert.equal(pages,3);
+});
+
+test('readiness retries stale binary artifacts before native clicks',async()=>{
+ const f=fixture(),pdf='reports/femm/run-1.pdf',png='studies/shell-network-thermal/run-2/user/001/temperature.png';
+ let stale=true;const requests=[];
+ const context={request:{get:async url=>{
+  const p=new URL(url).pathname.slice('/ipb/'.length);requests.push(p);
+  const body=p==='site-release.json'?f.release.bytes:p===pdf&&stale?(stale=false,Buffer.from('old PDF')):f.bytes[p];
+  return {status:()=>200,body:async()=>body};
+ }}};
+ await r.waitForRelease(context,site,'a'.repeat(40),{attempts:2,delay:0});
+ assert.equal(requests.filter(p=>p===pdf).length,2);assert(requests.includes(png));
 });

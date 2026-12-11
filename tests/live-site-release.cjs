@@ -61,7 +61,7 @@ async function waitForRelease(context,site,expected='',options={}){
  for(let n=0;n<attempts;n++){
   try{
    const release=await readRelease(context,site,expected),m=release.manifest;
-   const paths=[...new Set([...PAGES,...INDEXES,...PAGES.flatMap(p=>m.page_scripts[p])])];
+   const paths=[...new Set([...PAGES,...INDEXES,...PAGES.flatMap(p=>m.page_scripts[p]),...Object.keys(m.files_sha256).filter(p=>/\.(pdf|png)$/.test(p))])];
    // Bounded concurrent requests; use the actual script version query.
    for(let i=0;i<paths.length;i+=8)await Promise.all(paths.slice(i,i+8).map(async p=>{
     verifyBytes(m,p.split('?')[0],await request(context,site,p));
