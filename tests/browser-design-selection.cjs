@@ -49,22 +49,33 @@ async function exerciseSelection(reloaded) {
     const actual = [...front.querySelectorAll('[data-rank]')].map(e => e.dataset.rank);
     check(actual.join() === expected.join(), 'Expected ranks ' + expected + ', got ' + actual);
   };
+  const outcomes = (strategy, ...expected) => {
+    const sweep = get('#selectionSweep');
+    check(sweep.getClientRects().length > 0, 'Sweep results are hidden');
+    const actual = [...sweep.querySelectorAll('tbody tr[data-band]')].map(band =>
+      band.querySelector('[data-strategy="' + strategy + '"]')?.dataset.outcome);
+    check(actual.join() === expected.join(), strategy + ' expected ' + expected + ', got ' + actual);
+  };
   const originalProject = get('#projectSelect').value;
   open('selection');
   if (reloaded) {
     verdicts('conditional', 'fail');
     goals('Width', 'Metal');
+    check(get('#selectionSweepAxis').value === 'width', 'Reload lost the selected sweep');
     open('design');
     get('#newLocalProject').click();
     check(get('#projectSelect').value !== originalProject, 'New project was not activated');
     open('selection');
     check(!get('#selectionLoss').value && !get('#selectionPitches').value, 'Project inherited selection limits');
     goals();
+    check(!get('#selectionSweepAxis').value, 'New project inherited the selected sweep');
     open('design');
     fill('#projectSelect', originalProject);
     open('selection');
     verdicts('conditional', 'fail');
     goals('Width', 'Metal');
+    check(get('#selectionSweepAxis').value === 'width', 'Switching projects lost the selected sweep');
+    fill('#selectionSweepAxis', '');
     fill('#selectionLoss', '120');
     verdicts('pass', 'fail');
     ranks('pareto', 'excluded');
@@ -100,9 +111,27 @@ async function exerciseSelection(reloaded) {
   check(get('#selectionRevision').textContent.includes('Парето · 0 из 1') &&
     get('#selectionRevision').textContent.includes('Весь список · 1 из 2'), 'Wrong survival counts');
   fill('#selectionGap', '228.6');
+  // The second pitch is needed once the smaller clearance no longer suffices.
+  fill('#selectionSweepAxis', 'gap');
+  outcomes('pareto', 'full', 'empty', 'none');
+  outcomes('reserve', 'full', 'full', 'none');
   get('#selectionGoalGap').click();
   ranks('pareto', 'pareto');
+  outcomes('pareto', 'full', 'full', 'none');
   get('#selectionGoalGap').click();
+  outcomes('pareto', 'full', 'empty', 'none');
+  fill('#selectionSweepAxis', 'loss');
+  check(get('#selectionSweep [data-incomplete]').getClientRects().length > 0 &&
+    !document.querySelector('#selectionSweep tbody tr[data-band]'), 'Missing losses left a stale sweep');
+  verdicts('pass', 'pass');
+  ranks('pareto', 'dominated');
+  fill('#selectionSweepAxis', '');
+  check(!get('#selectionSweep').getClientRects().length, 'Sweep remained visible after reset');
+  check(get('#selectionGap').value === '228.6' && get('#selectionWidth').value === '5400' &&
+    !get('#selectionLoss').value, 'Sweep changed the actual design limits');
+  goals('Width');
+  verdicts('pass', 'pass');
+  ranks('pareto', 'dominated');
   get('#selectionGoalMetal').click();
   ranks('pareto', 'slater');
   get('#selectionGoalMetal').click();
@@ -151,6 +180,7 @@ async function exerciseSelection(reloaded) {
   verdicts('conditional', 'fail');
   get('#selectionGoalWidth').click();
   get('#selectionGoalMetal').click();
+  fill('#selectionSweepAxis', 'width');
 }
 
 (async () => {

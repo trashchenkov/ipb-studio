@@ -286,3 +286,107 @@ test('missing loss evidence, missing geometry and failure remain distinct in rev
   assert.equal(compareRevision(earlier, run()), null);
   assert.equal(compareRevision(run({width:'5000'}),later),null);
 });
+
+test('sweep is opt-in and does not change the main checks or force an objective', () => {
+  assert.throws(() => run({sweepAxis:'metal'}), /параметр/);
+  const a = run({width:'5000', goals:['gap']});
+  assert.equal(a.sweep, undefined);
+  assert.equal(run({sweepAxis:'gap'}).sweep, undefined);
+  const {sweep, ...b} = run({width:'5000', goals:['gap'], sweepAxis:'loss'});
+  assert.deepEqual(b, a);
+  assert.equal(sweep.incomplete.length,1);
+  assert.equal(sweep.bands.length,0);
+});
+
+test('three published FEMM jobs give distinct thresholds for feasibility and performance', () => {
+  const runs = [45607323529,45631607104,45609880997].map(id => {
+    const data = require('../results/run-' + id + '.json');
+    return {id:String(id), job:data.job, regions:data.result.regions, source:'GitHub Actions'};
+  });
+  const input = {base:runs[0].job, goals:['width','loss'], sweepAxis:'gap',
+    width:'5000', gap:'100', pitches:'1600;1616.2'};
+  const {sweep:s,rows} = run(input,runs);
+  assert.deepEqual(s.bands.map(b => b.to === null ? null : +b.to.toFixed(5)), [101.4,117.6,228.6,null]);
+  assert.deepEqual(s.bands.map(b => b.feasible.length),[3,2,1,0]);
+  assert.deepEqual(s.bands.map(b => b.outcomes.pareto.status),['full','empty','empty','none']);
+  assert.deepEqual(s.bands.map(b => b.outcomes.reserve.status),['full','feasible','full','none']);
+  assert.deepEqual(s.bands.map(b => b.outcomes.extended.status),['full','full','full','none']);
+  assert.equal(s.cover.length,3);
+  assert.deepEqual(s.bands[1].outcomes.reserve.kept,[rows[0].name]);
+  assert.deepEqual(s.bands[1].frontier,[rows[2].name]);
+  assert.equal(rows[0].width - rows[2].width,222);
+  assert.ok(Math.abs(rows[0].scenarios[0].value - rows[2].scenarios[0].value - 1.4410186) < 1e-8);
+  for (const [gap,count] of [['101.4',3],['101.4001',2],['117.6',2],['117.6001',1],['228.6',1],['228.6001',0]]) {
+    const study = run({...input,gap},runs).sweep;
+    assert.equal(study.bands.find(b => b.initial).feasible.length,count);
+  }
+  const expanded = run({...input,goals:['width','gap','loss']}, runs).sweep;
+  assert.equal(expanded.strategies.pareto.length,3);
+  assert.equal(expanded.bands[1].outcomes.pareto.status,'full');
+});
+
+test('relaxation revives earlier geometry rejections and looks up missing calculations', () => {
+  const opts = {width:'4900', pitches:'1600', sweepAxis:'width', goals:['gap','loss']};
+  const r = computed(1600,20000,100);
+  const limited = run(opts,[r]);
+  assert.equal(limited.rows[0].scenarios.length,0);
+  assert.equal(limited.sweep.incomplete[0].scenarios[0].job.geometry.phase_pitch_mm,1727.2);
+  assert.equal(limited.sweep.bands.length,0);
+  const {sweep:s} = run(opts,[r,computed(1727.2,20000,90)]);
+  assert.deepEqual(s.bands.map(b => b.outcomes.extended.status),['none','full','feasible']);
+  assert.equal(s.cover.length,2);
+  assert.equal(s.bands[0].includeFrom,false);
+  assert.equal(s.bands.at(-1).includeFrom,true);
+  assert.equal(s.bands.at(-1).to,null);
+});
+
+test('loss breakpoints use the worst of all currents, handle ties, zero and disagreement', () => {
+  const input = {goals:['width'], currents:'15000;20000', pitches:'1600', sweepAxis:'loss'};
+  const records = [computed(1727.2,15000,0),computed(1727.2,20000,0),
+    computed(1600,15000,90),computed(1600,20000,80)];
+  const {sweep:s} = run(input,records);
+  assert.deepEqual(s.bands.map(b => [b.from,b.to]),[[0,90],[90,null]]);
+  assert.ok(s.bands.every(b => b.includeFrom && !b.includeTo));
+  assert.deepEqual(s.bands.map(b => b.outcomes.pareto.status),['empty','full']);
+  assert.equal(run(input,[...records,records[3]]).sweep.bands.length,2);
+  const ambiguous = run({...input, loss:'120'},[...records,computed(1600,15000,100,'repeat')]);
+  assert.equal(ambiguous.rows[1].verdict,'pass');
+  assert.equal(ambiguous.sweep.incomplete.length,1);
+  assert.equal(ambiguous.sweep.bands.length,0);
+});
+
+test('equal objective values can be represented by one design, not every tied physical layout', () => {
+  const {sweep:s} = run({pitches:'1600;1750;1800',sweepAxis:'gap',goals:['metal']});
+  assert.equal(s.strategies.pareto.length,4);
+  assert.deepEqual(s.cover,['Шаг 1800 мм']);
+  assert.deepEqual(s.strategies.extended,s.cover);
+  assert.ok(s.bands.filter(b=>b.frontier.length).every(b => b.outcomes.extended.status === 'full'));
+});
+
+test('compare every sweep band with a fresh evaluation and exhaustively verify minimum cover', () => {
+  const pitches = [1727.2,1520,1595,1680,1800];
+  const losses = [[20,33],[19,31],[15,34],[15,34],[22,28]];
+  const records = pitches.flatMap((p,i) => [computed(p,1,losses[i][0]),computed(p,2,losses[i][1])]);
+  for (const sweepAxis of ['gap','loss','width']) {
+    for (const goals of [['width','loss'],['gap','loss'],['loss'],['width','gap'],['metal']]) {
+      const input = {pitches:pitches.slice(1).join(';'),currents:'1;2',goals, [sweepAxis]:
+        {gap:'100',loss:'32',width:'4900'}[sweepAxis]};
+      const {sweep:s} = run({...input,sweepAxis},records);
+      assert.equal(s.bands.filter(b=>b.initial).length,1);
+      const values = new Map(s.candidates.map(c=>[c.name,JSON.stringify(c.values)]));
+      for (const band of s.bands) {
+        const sample = band.to === null ? band.from + 1 : (band.from + band.to)/2;
+        const direct = run({...input, [sweepAxis]:String(sample)}, records).comparison;
+        assert.deepEqual([...band.frontier].sort(), [...direct.pareto].sort());
+        assert.equal(band.feasible.length, direct.compared);
+      }
+      const covers = names => s.bands.every(band => band.frontier.every(name =>
+        names.some(n => band.feasible.includes(n) && values.get(n) === values.get(name))));
+      assert.ok(covers(s.cover));
+      for (let mask=0;mask < 2 ** pitches.length;mask++) {
+        const subset = s.candidates.filter((_,i)=>mask & (1<<i)).map(c=>c.name);
+        if (subset.length < s.cover.length) assert.equal(covers(subset),false);
+      }
+    }
+  }
+});

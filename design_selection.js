@@ -26,7 +26,7 @@
       throw Error('Ток и частота должны быть положительными числами.');
     const errors = validate(raw.base);
     if (errors.length) throw Error(errors.join('. '));
-    const state = {base: clone(raw.base), drafts: raw.drafts === true, goals: readGoals(raw.goals)};
+    const state = {base: clone(raw.base), drafts: raw.drafts === true, goals: readGoals(raw.goals), sweepAxis: readAxis(raw.sweepAxis)};
     for (const key of fields) {
       const value = raw[key] ?? '';
       if (typeof value !== 'string' || value.length > 512) throw Error('Некорректное поле выбора конструкции.');
@@ -100,6 +100,15 @@
     return Number.isFinite(rounded) ? rounded : n;
   }
 
+  function improvements(av, bv) {
+    const better = [];
+    for (let i = 0; i < av.length; i++) {
+      if (av[i] > bv[i]) return [];
+      if (av[i] < bv[i]) better.push(i);
+    }
+    return better;
+  }
+
   function compareDesigns(rows, goals, currents) {
     if (!goals.length) return null;
     const axes = goals.flatMap(k => k === 'loss'
@@ -125,19 +134,11 @@
     // Reduce all axes to minimization. A missing loss can be no lower than zero.
     const vectors = new Map([...known, ...pending].map(e => [e, e.values.map((v, i) =>
       comparable(v ?? 0) * (axes[i].direction === 'min' ? 1 : -1))]));
-    function improvements(a, b) {
-      const av = vectors.get(a), bv = vectors.get(b);
-      const better = [];
-      for (let i = 0; i < axes.length; i++) {
-        if (av[i] > bv[i]) return [];
-        if (av[i] < bv[i]) better.push(i);
-      }
-      return better;
-    }
+    const gains = (a, b) => improvements(vectors.get(a), vectors.get(b));
     for (const target of known) {
       target.rank = 'pareto';
       for (const other of known) {
-        const better = improvements(other, target);
+        const better = gains(other, target);
         if (!better.length) continue;
         const strict = better.length === axes.length;
         target.rank = strict ? 'dominated' : 'slater';
@@ -149,8 +150,8 @@
     const weak = known.filter(e => e.rank !== 'dominated');
     for (const p of pending) {
       // Only a sensitivity bound. Never assign a frontier rank to an incomplete design.
-      p.mayDisplace = frontier.filter(f => improvements(p, f).length).map(f => f.name);
-      p.mayDisplaceWeak = weak.filter(f => improvements(p, f).length === axes.length).map(f => f.name);
+      p.mayDisplace = frontier.filter(f => gains(p, f).length).map(f => f.name);
+      p.mayDisplaceWeak = weak.filter(f => gains(p, f).length === axes.length).map(f => f.name);
     }
     return {
       goals, axes, entries, compared: known.length, pending: pending.length,
@@ -160,7 +161,7 @@
     };
   }
 
-  function evaluate(state, {drafts, records, validate, cfgKey}) {
+  function evaluateBase(state, {drafts, records, validate, cfgKey}, forceLoss = false) {
     const {base} = state;
     const goals = readGoals(state.goals);
     const pitches = list(state.pitches, 'Шаг фаз');
@@ -184,7 +185,7 @@
 
     // Rebuild on every edit or result import. Never carry a verdict across requests.
     const index = new Map();
-    const needLoss = limits.loss !== null || goals.includes('loss');
+    const needLoss = forceLoss || limits.loss !== null || goals.includes('loss');
     if (needLoss) for (const r of records) {
       if (!nominal(r.job) || r.thermal || r.requested_job) continue;
       const loss = totalLoss(r.regions);
@@ -244,6 +245,145 @@
     return {limits, currents, rows, comparison: compareDesigns(rows, goals, currents)};
   }
 
+  const sweepLabels = {
+    gap: 'Минимальный зазор, мм', width: 'Предельная ширина, мм', loss: 'Предельные потери, Вт/м'
+  };
+  const strategyLabels = {
+    pareto: 'Парето', slater: 'Слейтер', reserve: 'Парето + резерв', extended: 'Парето с учётом предела'
+  };
+  const outcomeLabels = {
+    full: 'Весь фронт', partial: 'Часть фронта', feasible: 'Только допустимые',
+    empty: 'Потеря решения', none: 'Нет решения', absent: 'Исходный набор пуст'
+  };
+  function readAxis(axis = '') {
+    if (typeof axis !== 'string' || (axis && !Object.hasOwn(sweepLabels, axis)))
+      throw Error('Неизвестный параметр проверки устойчивости.');
+    return axis;
+  }
+
+  function evaluate(state, inputs) {
+    const report = evaluateBase(state, inputs);
+    const axis = readAxis(state.sweepAxis);
+    if (!axis || !report.comparison) return report;
+    // Remove just the chosen limit. Re-enable candidates rejected by that
+    // limit, including FEMM lookups previously skipped by the geometry gate.
+    const pool = evaluateBase({...state, [axis]: ''}, inputs, axis === 'loss');
+    report.sweep = sweepLimits(axis, report, pool);
+    return report;
+  }
+
+  function sweepLimits(axis, initial, pool) {
+    const gap = axis === 'gap';
+    const result = {
+      axis, baseline: initial.limits[axis], candidates: [], incomplete: [], excluded: [], bands: []
+    };
+    const poolEntries = pool.comparison.entries;
+    for (const [i, row] of pool.rows.entries()) {
+      const entry = poolEntries[i];
+      if (entry.rank === 'excluded') {
+        result.excluded.push(row.name);
+        continue;
+      }
+      // A varying loss threshold needs a single unambiguous loss per current.
+      // Two runs on the same side of today's limit may diverge tomorrow.
+      const unresolved = row.scenarios.filter(s => s.status === 'conflict' ||
+        s.status === 'missing' || s.status === 'invalid' ||
+        ((axis === 'loss' || pool.comparison.goals.includes('loss')) &&
+          (s.value === null || (axis === 'loss' && new Set(s.evidence.map(e => e.loss)).size > 1))));
+      if (entry.rank === 'pending' || unresolved.length) {
+        result.incomplete.push({name: row.name, scenarios: unresolved});
+        continue;
+      }
+      const limit = axis === 'loss' ? Math.max(...row.scenarios.map(s => s.evidence[0].loss)) : row[axis];
+      result.candidates.push({
+        name: row.name, limit, values: entry.values, evidence: row.scenarios.map(s => ({
+          current: s.current, evidence: s.evidence
+        }))
+      });
+    }
+    if (result.incomplete.length || !result.candidates.length) return result;
+
+    // Traverse nested feasible sets from tight to loose, once per breakpoint.
+    // Once dominated, a design cannot return to the front as the set expands.
+    const active = new Set(initial.comparison.entries.filter(e =>
+      e.rank !== 'excluded' && e.rank !== 'pending').map(e => e.name));
+    const ordered = result.candidates.slice().sort((a,b) => gap ? b.limit-a.limit : a.limit-b.limit);
+    const vectors = new Map(ordered.map(c => [c.name, c.values.map((v,i) =>
+      comparable(v) * (pool.comparison.axes[i].direction === 'min' ? 1 : -1))]));
+    const key = name => JSON.stringify(vectors.get(name));
+    const dominates = (a,b) => improvements(vectors.get(a), vectors.get(b)).length > 0;
+    const groups = [];
+    const shells = new Map(pool.rows.map(r => [r.name, r.geometry.shell_outer_diameter_mm]));
+    for (const design of ordered) {
+      const last = groups[groups.length - 1];
+      if (!last || !(gap ? le(last.limit, design.limit, shells.get(design.name)) :
+        le(design.limit, last.limit))) groups.push({limit: design.limit, names: []});
+      groups[groups.length - 1].names.push(design.name);
+    }
+
+    // One representative of every attainable optimal vector suffices: for
+    // each vector we meet its most permissive representative first.
+    const cover = new Map();
+    const extended = [];
+    const feasible = [];
+    let front = [];
+    for (let i=0; i<groups.length; i++) {
+      const {limit, names} = groups[i];
+      for (const name of names) {
+        feasible.push(name);
+        if (front.some(f => dominates(f,name))) continue;
+        front = front.filter(f => !dominates(name,f));
+        front.push(name);
+      }
+      for (const name of names) {
+        if (!front.includes(name)) continue;
+        const id = key(name);
+        if (active.has(name) && !cover.has(id)) extended.push(name);
+      }
+      for (const name of front) if (!cover.has(key(name))) cover.set(key(name), name);
+      const next = groups[i+1]?.limit;
+      result.bands.push({
+        from: gap ? next ?? 0 : limit, to: gap ? limit : next ?? null,
+        includeFrom: !gap || next === undefined, includeTo: gap,
+        feasible: [...feasible], frontier: [...front]
+      });
+    }
+    if (gap) result.bands.reverse();
+    const strictest = groups[0].limit;
+    if (gap || strictest > 0) {
+      const empty = {from: gap ? strictest : 0, to: gap ? null : strictest,
+        includeFrom: axis === 'loss', includeTo:false, feasible:[], frontier:[]};
+      if (gap) result.bands.push(empty);
+      else result.bands.unshift(empty);
+    }
+
+    const pareto = initial.comparison.pareto;
+    const reserve = [...pareto];
+    const extreme = ordered.find(c => active.has(c.name));
+    if (extreme) {
+      const bestGroup = groups.find(g => g.names.includes(extreme.name));
+      const best = extended.find(n => bestGroup.names.includes(n));
+      if (!bestGroup.names.some(n => reserve.includes(n))) reserve.push(best || extreme.name);
+    }
+    result.strategies = {pareto, slater: initial.comparison.slater, reserve, extended};
+    result.cover = [...cover.values()];
+    for (const band of result.bands) {
+      const allowed = new Set(band.feasible);
+      const best = new Set(band.frontier.map(key));
+      band.initial = active.size === allowed.size && [...active].every(n => allowed.has(n));
+      band.outcomes = {};
+      for (const [strategy,names] of Object.entries(result.strategies)) {
+        const kept = names.filter(n => allowed.has(n));
+        const matched = new Set(kept.map(key).filter(k => best.has(k)));
+        const status = !allowed.size ? 'none' : !names.length ? 'absent' : !kept.length ? 'empty' :
+          matched.size === best.size ? 'full' : matched.size ? 'partial' : 'feasible';
+        band.outcomes[strategy] = {status, kept};
+      }
+    }
+    return result;
+  }
+
+
   const identity = row => JSON.stringify(geometry.physical(row.geometry));
   const violates = row => !!row.failed?.length || row.scenarios.some(s => s.status === 'fail');
 
@@ -302,6 +442,7 @@
       reference = null;
       for (const key of fields) get(key).value = state?.[key] || '';
       get('drafts').checked = state?.drafts || false;
+      get('sweepAxis').value = state?.sweepAxis || '';
       for (const key of goalKeys) goalField(key).checked = state?.goals.includes(key) || false;
       get('storage').textContent = '';
       get('message').textContent = '';
@@ -400,6 +541,130 @@
         plot.append(g);
       }
       return plot;
+    }
+
+    get('sweepAxis').onchange = () => {
+      if (!state) return;
+      state.sweepAxis = get('sweepAxis').value;
+      save();
+      render();
+    };
+
+    function bandLabel(b) {
+      if (b.to === null) return (b.includeFrom ? 'от ' : 'свыше ') + format(b.from);
+      return (b.includeFrom ? '[' : '(') + format(b.from) + ' … ' + format(b.to) + (b.includeTo ? ']' : ')');
+    }
+
+    function sweepCSV(sweep, axes, describe) {
+      const criteria = axes.map(axisTitle).join(' | ');
+      const group = list => list.map(describe).join(' | ');
+      const decimal = value => value === null ? '' : String(Number(value.toPrecision(15))).replace('.', ',');
+      const data = [['Критерии','Параметр','Предел в исходном ТЗ','От','Включая нижнюю границу','До','Включая верхнюю границу',
+        'Отбор','Оставлены при отборе','Допустимы из оставленных','Допустимы из полного списка','Парето полного списка','Итог']];
+      for (const b of sweep.bands) for (const [k, names] of Object.entries(sweep.strategies)) {
+        const {status, kept} = b.outcomes[k];
+        data.push([criteria, sweepLabels[sweep.axis], decimal(sweep.baseline), decimal(b.from), b.includeFrom ? 'да' : 'нет',
+          decimal(b.to), b.includeTo ? 'да' : 'нет', strategyLabels[k], group(names), group(kept),
+          group(b.feasible), group(b.frontier), outcomeLabels[status]]);
+      }
+      const quote = value => '"' + value.replaceAll('"','""') + '"';
+      return '\uFEFF' + data.map(line => line.map(quote).join(';')).join('\r\n') + '\r\n';
+    }
+
+    function showSweep(report) {
+      const box = get('sweep'), sweep = report.sweep;
+      if (!state.sweepAxis) return;
+      box.hidden = false;
+      const title = make('div', '', 'row space');
+      title.append(make('h3', 'Устойчивость отбора при изменении ТЗ'));
+      box.append(title);
+      if (!sweep) {
+        box.append(make('p', 'Отметьте хотя бы один критерий сравнения конструкций.', 'note'));
+        return;
+      }
+      if (sweep.excluded.length)
+        box.append(make('p','Вне анализа из-за ошибок задания или других обязательных требований — ' +
+          sweep.excluded.join(', ') + '.', 'note'));
+      if (sweep.incomplete.length) {
+        const warning = make('div', 'Для анализа всех интервалов нужны однозначные данные. Проверьте архив или подготовьте недостающие расчёты.', 'note');
+        warning.dataset.incomplete = '';
+        box.append(warning);
+        for (const r of sweep.incomplete) {
+          const info = make('details', '');
+          info.append(make('summary', r.name + ' · уточнить данные FEMM'));
+          for (const s of r.scenarios) {
+            if (s.evidence.length > 1) info.append(make('p', 'Получены разные значения потерь при одном токе.'));
+            info.append(scenarioLine(s));
+          }
+          box.append(info);
+        }
+        return;
+      }
+      if (!sweep.bands.length) {
+        box.append(make('p','Нет подходящих вариантов даже без выбранного ограничения.'));
+        return;
+      }
+      const keys = Object.keys(sweep.strategies);
+      const base = report.rows[0];
+      const describe = name => name === base.name && !Object.hasOwn(base.geometry, 'phase_centers_mm')
+        ? name + ' (шаг ' + format(base.geometry.phase_pitch_mm) + ' мм)' : name;
+      const names = items => items.map(describe).join(', ');
+      const axes = report.comparison.axes;
+      title.append(button('Скачать таблицу CSV', 'sweep-csv', () =>
+        app.download('ipb-sensitivity-' + sweep.axis + '.csv', sweepCSV(sweep, axes, describe), 'text/csv;charset=utf-8')));
+      box.append(make('p', 'Отбор сделан по текущему ТЗ. Меняется только один предел. Во всех интервалах сравниваем с полным набором по исходным критериям — ' +
+        axes.map(axisTitle).join(', ') + '.', 'note'));
+      const scroll = make('div', '', 'scroll'), table = make('table', '', 'table');
+      const head = make('tr', '');
+      for (const text of [sweepLabels[sweep.axis], 'Парето при новом ТЗ', ...keys.map(k =>
+        strategyLabels[k] + ' (' + sweep.strategies[k].length + ')')]) head.append(make('th', text));
+      table.createTHead().append(head);
+      const body = table.createTBody();
+      for (const [i,b] of sweep.bands.entries()) {
+        const tr = make('tr', '');
+        tr.dataset.band = i;
+        const interval = make('th', bandLabel(b));
+        interval.scope = 'row';
+        if (b.initial) interval.append(make('div', 'Исходное ТЗ', 'note'));
+        tr.append(interval, make('td', names(b.frontier) || 'Нет допустимых'));
+        for (const k of keys) {
+          const outcome = b.outcomes[k];
+          const td = make('td', outcome.status === 'none' ? '—' : outcomeLabels[outcome.status]);
+          td.dataset.strategy = k;
+          td.dataset.outcome = outcome.status;
+          if (outcome.kept.length) td.title = 'Проходят — ' + names(outcome.kept);
+          tr.append(td);
+        }
+        body.append(tr);
+      }
+      scroll.append(table);
+      box.append(scroll);
+      box.append(make('p', 'Квадратная скобка включает границу, круглая исключает. Число в заголовке — размер сохранённого набора. Прочерк означает, что допустимых решений нет даже в полном списке.', 'note'));
+      const reserve = sweep.strategies.reserve.filter(n => !sweep.strategies.pareto.includes(n));
+      if (reserve.length) box.append(make('p', 'Резерв к исходному множеству Парето — ' + names(reserve) + '.'));
+      const byName = new Map(sweep.candidates.map(c => [c.name, c.values]));
+      for (const b of sweep.bands) {
+        const {status, kept} = b.outcomes.reserve;
+        if (status !== 'feasible' || kept.length !== 1 || b.frontier.length !== 1) continue;
+        const best = b.frontier[0], alternative = kept[0];
+        const diff = axes.flatMap((a,i) => {
+          const delta = comparable(byName.get(alternative)[i]) - comparable(byName.get(best)[i]);
+          return delta === 0 ? [] : [axisName(a) + ' ' + (delta > 0 ? '+' : '−') +
+            Math.abs(delta).toLocaleString('ru-RU', {maximumSignificantDigits: 8}) + ' ' + a.unit];
+        });
+        box.append(make('p', 'В интервале ' + bandLabel(b) + ' у варианта «' + describe(alternative) +
+          '» по сравнению с «' + describe(best) + '» следующие отличия. ' + diff.join(', ') + '.', 'note'));
+      }
+      box.append(make('p', 'Минимальный набор для сохранения всех оптимальных сочетаний показателей во всех выполнимых интервалах — ' +
+        names(sweep.cover) + '.'));
+      const explain = make('details', '');
+      explain.append(make('summary', 'Как устроен эксперимент и что сохранено'),
+        make('p', '«Весь фронт» означает, что доступны все сочетания значений критериев из множества Парето при новом ТЗ. Равнозначные конструкции взаимозаменяемы в этом тесте. «Только допустимые» означает, что решение есть, но ни одно из лучших сочетаний не сохранилось.', 'note'),
+        make('p', 'К исходному множеству Парето можно добавить одну конструкцию с наибольшим запасом по проверяемому пределу. Последний столбец учитывает этот запас как дополнительный критерий при первоначальном отборе. При оценке результата исходные критерии не меняются.', 'note'));
+      for (const k of keys) explain.append(make('p', strategyLabels[k] + ' — ' +
+        (names(sweep.strategies[k]) || 'пустой набор') + '.', 'note'));
+      explain.append(make('p', 'Каждая граница взята из данных конструкции или расчёта. Для предела потерь используется наибольшее значение по указанным токам. Минимальный набор ищется среди всех вариантов, включая возвращающиеся при ослаблении предела. Интервалы не задают вероятности изменения ТЗ.', 'note'));
+      box.append(explain);
     }
 
     function showRevision(revision) {
@@ -578,6 +843,8 @@
       get('capture').textContent = state ? 'Обновить из редактора' : 'Зафиксировать из редактора';
       get('setup').hidden = !state;
       get('actions').hidden = true;
+      get('sweep').hidden = true;
+      get('sweep').replaceChildren();
       get('revision').hidden = true;
       get('revision').replaceChildren();
       get('front').hidden = true;
@@ -611,6 +878,7 @@
         ' · проходят заданные проверки — ' + passed) + (missing ? ' · недостающих расчётов — ' + missing : '');
       const revision = compareRevision(reference?.report, report);
       showRevision(revision);
+      showSweep(report);
       showComparison(report);
       if (missing)
         rows.append(make('p', '«Открыть в расчёте» заменит задание редактора. Запуск выполняется отдельно.', 'note'));
