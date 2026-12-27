@@ -2,10 +2,11 @@
  * All designs share one electrical/material/solver specification. */
 (function(root, factory) {
   const node = typeof module === 'object' && module.exports;
-  const api = factory(node ? require('./geometry_ui.js') : root.IPBGeometry);
+  const api = factory(node ? require('./geometry_ui.js') : root.IPBGeometry,
+    node ? require('./joint_selection.js') : root.IPBJoint);
   if (node) module.exports = api;
   else root.IPBSelection = api;
-})(globalThis, function(geometry) {
+})(globalThis, function(geometry, joint) {
   'use strict';
   const fields = ['pitches', 'currents', 'width', 'gap', 'loss'];
   const labels = {
@@ -255,8 +256,12 @@
     full: 'Весь фронт', partial: 'Часть фронта', feasible: 'Только допустимые',
     empty: 'Потеря решения', none: 'Нет решения', absent: 'Исходный набор пуст'
   };
+  const jointAxes = {
+    'width+gap':['gap','width'], 'width+loss':['width','loss'],
+    'gap+loss':['gap','loss'], 'width+gap+loss':['gap','width','loss']
+  };
   function readAxis(axis = '') {
-    if (typeof axis !== 'string' || (axis && !Object.hasOwn(sweepLabels, axis)))
+    if (typeof axis !== 'string' || (axis && !Object.hasOwn(sweepLabels, axis) && !Object.hasOwn(jointAxes, axis)))
       throw Error('Неизвестный параметр проверки устойчивости.');
     return axis;
   }
@@ -265,17 +270,21 @@
     const report = evaluateBase(state, inputs);
     const axis = readAxis(state.sweepAxis);
     if (!axis || !report.comparison) return report;
-    // Remove just the chosen limit. Re-enable candidates rejected by that
-    // limit, including FEMM lookups previously skipped by the geometry gate.
-    const pool = evaluateBase({...state, [axis]: ''}, inputs, axis === 'loss');
+    // Re-enable every design excluded only by a varying requirement.
+    const varying = jointAxes[axis] || [axis];
+    const relaxed = {...state};
+    for (const k of varying) relaxed[k] = '';
+    const pool = evaluateBase(relaxed, inputs, varying.includes('loss'));
     report.sweep = sweepLimits(axis, report, pool);
     return report;
   }
 
   function sweepLimits(axis, initial, pool) {
     const gap = axis === 'gap';
+    const varying = jointAxes[axis] || [axis];
+    const varyLoss = varying.includes('loss');
     const result = {
-      axis, baseline: initial.limits[axis], candidates: [], incomplete: [], excluded: [], bands: []
+      axis, baseline: jointAxes[axis] ? varying.map(k => initial.limits[k]) : initial.limits[axis], candidates: [], incomplete: [], excluded: [], bands: []
     };
     const poolEntries = pool.comparison.entries;
     for (const [i, row] of pool.rows.entries()) {
@@ -288,25 +297,37 @@
       // Two runs on the same side of today's limit may diverge tomorrow.
       const unresolved = row.scenarios.filter(s => s.status === 'conflict' ||
         s.status === 'missing' || s.status === 'invalid' ||
-        ((axis === 'loss' || pool.comparison.goals.includes('loss')) &&
-          (s.value === null || (axis === 'loss' && new Set(s.evidence.map(e => e.loss)).size > 1))));
+        ((varyLoss || pool.comparison.goals.includes('loss')) &&
+          (s.value === null || (varyLoss && new Set(s.evidence.map(e => e.loss)).size > 1))));
       if (entry.rank === 'pending' || unresolved.length) {
         result.incomplete.push({name: row.name, scenarios: unresolved});
         continue;
       }
-      const limit = axis === 'loss' ? Math.max(...row.scenarios.map(s => s.evidence[0].loss)) : row[axis];
+      const limits = varying.map(k => k === 'loss' ? Math.max(...row.scenarios.map(s => s.evidence[0].loss)) : row[k]);
+      const bounds = jointAxes[axis] ? {limits, scale:varying.map(k => k === 'gap' ? row.geometry.shell_outer_diameter_mm : 0)}
+        : {limit:limits[0]};
       result.candidates.push({
-        name: row.name, limit, values: entry.values, evidence: row.scenarios.map(s => ({
+        name: row.name, ...bounds, values: entry.values, evidence: row.scenarios.map(s => ({
           current: s.current, evidence: s.evidence
         }))
       });
     }
     if (result.incomplete.length || !result.candidates.length) return result;
 
-    // Traverse nested feasible sets from tight to loose, once per breakpoint.
-    // Once dominated, a design cannot return to the front as the set expands.
     const active = new Set(initial.comparison.entries.filter(e =>
       e.rank !== 'excluded' && e.rank !== 'pending').map(e => e.name));
+    if (jointAxes[axis]) {
+      const parameters = varying.map(k => ({key:k,label:sweepLabels[k],
+        direction:criteria[k].direction,positive:k === 'width'}));
+      const objectives = pool.comparison.axes.map(a => ({...a,
+        label:a.label + (a.current ? ' при ' + a.current + ' А' : '') + ', ' + a.unit}));
+      result.joint = joint.build(parameters, objectives,
+        result.candidates.map(({name,limits,scale,values}) => ({name,limits,scale,values})), [...active]);
+      return result;
+    }
+
+    // Traverse nested feasible sets from tight to loose, once per breakpoint.
+    // Once dominated, a design cannot return to the front as the set expands.
     const ordered = result.candidates.slice().sort((a,b) => gap ? b.limit-a.limit : a.limit-b.limit);
     const vectors = new Map(ordered.map(c => [c.name, c.values.map((v,i) =>
       comparable(v) * (pool.comparison.axes[i].direction === 'min' ? 1 : -1))]));
@@ -416,6 +437,7 @@
   function mount(doc, app) {
     const get = name => doc.getElementById('selection' + name[0].toUpperCase() + name.slice(1));
     const format = n => n.toLocaleString('ru-RU', {maximumSignificantDigits: 12});
+    joint.mountCatalog(get('catalogBody'), app.download);
     function make(tag, text, cls = '') {
       const node = doc.createElement(tag);
       node.className = cls;
@@ -600,8 +622,14 @@
         }
         return;
       }
+      if (sweep.joint) {
+        const g = report.rows[0].geometry;
+        box.append(make('p', 'Исходная конструкция · ' + geometry.describe(g, format), 'note'));
+        joint.render(box, sweep.joint, sweep.baseline, app.download);
+        return;
+      }
       if (!sweep.bands.length) {
-        box.append(make('p','Нет подходящих вариантов даже без выбранного ограничения.'));
+        box.append(make('p','Нет подходящих вариантов даже после снятия выбранных ограничений.'));
         return;
       }
       const keys = Object.keys(sweep.strategies);

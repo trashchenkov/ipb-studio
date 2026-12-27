@@ -61,7 +61,8 @@ async function exerciseSelection(reloaded) {
   if (reloaded) {
     verdicts('conditional', 'fail');
     goals('Width', 'Metal');
-    check(get('#selectionSweepAxis').value === 'width', 'Reload lost the selected sweep');
+    check(get('#selectionSweepAxis').value === 'width+gap', 'Reload lost the joint sweep');
+    fill('#selectionSweepAxis', 'width');
     open('design');
     get('#newLocalProject').click();
     check(get('#projectSelect').value !== originalProject, 'New project was not activated');
@@ -83,6 +84,24 @@ async function exerciseSelection(reloaded) {
     verdicts('pass', 'unknown');
     return;
   }
+
+  const catalog = get('#selectionCatalog');
+  catalog.open = true;
+  const details = () => get('#selectionCatalog [data-cell-info]').textContent;
+  check(details().includes('Решение потеряно') && details().includes('ТЭНЕ-10-4000-180'),
+    'Wrong 10 kV sample or nominal Pareto set');
+  fill('#selectionCatalog [data-strategy-select]', 'feasible');
+  check(details().includes('Весь фронт сохранён'), 'The 180 kA option was not kept');
+  fill('#selectionCatalog [data-catalog-limit="dynamic"]','120');
+  check(details().includes('Остались только допустимые'), 'The 128 kA option has a better mass bound');
+  fill('#selectionCatalog [data-catalog-series]', '1');
+  check(details().includes('ТЭНЕ-20-2000-375') && details().includes('Решение потеряно'),
+    'The middle 20 kV rating is indispensable');
+  fill('#selectionCatalog [data-catalog-series]', '2');
+  check(details().includes('ТЭНЕ-20-5000-375'), '5000 A group should admit 375 kA');
+  check(get('#selectionPitches').value === '' && get('#projectSelect').value === originalProject,
+    'Catalog probes must not change the editor');
+  catalog.open = false;
 
   get('#selectionCapture').click();
   fill('#selectionPitches', '1900');
@@ -125,6 +144,28 @@ async function exerciseSelection(reloaded) {
     !document.querySelector('#selectionSweep tbody tr[data-band]'), 'Missing losses left a stale sweep');
   verdicts('pass', 'pass');
   ranks('pareto', 'dominated');
+
+  // Combining the two thresholds leaves three feasible cells. Only the wider
+  // pitch fits the middle clearance band and the most permissive width band.
+  fill('#selectionSweepAxis', 'width+gap');
+  const matrix = get('#selectionSweep [data-joint]');
+  check(matrix.getClientRects().length && matrix.querySelectorAll('[data-cell]').length === 9,
+    'Expected the complete 3-by-3 clearance / width matrix');
+  const counts = [[0, 1, 2], [0, 0, 1], [0, 0, 0]];
+  counts.forEach((row, i) => row.forEach((value, j) => {
+    const cell = matrix.querySelector('[data-cell="' + i + ',' + j + '"]');
+    check(cell?.dataset.feasible === String(value), 'Wrong feasible count at ' + i + ',' + j);
+  }));
+  matrix.querySelector('[data-cell="1,2"]').click();
+  check(get('#selectionSweep [data-cell-info]').textContent.replace(/\s/g, '').includes('1900'),
+    'Selected joint cell did not show the surviving pitch');
+  check(get('#selectionGap').value === '228.6' && get('#selectionWidth').value === '5400' &&
+    !get('#selectionLoss').value, 'Inspecting a joint cell changed the actual design limits');
+  verdicts('pass', 'pass');
+  ranks('pareto', 'dominated');
+  fill('#selectionSweepAxis', 'width+gap+loss');
+  check(get('#selectionSweep [data-incomplete]').getClientRects().length > 0 &&
+    !document.querySelector('#selectionSweep [data-cell]'), 'Missing losses left a stale joint matrix');
   fill('#selectionSweepAxis', '');
   check(!get('#selectionSweep').getClientRects().length, 'Sweep remained visible after reset');
   check(get('#selectionGap').value === '228.6' && get('#selectionWidth').value === '5400' &&
@@ -180,7 +221,7 @@ async function exerciseSelection(reloaded) {
   verdicts('conditional', 'fail');
   get('#selectionGoalWidth').click();
   get('#selectionGoalMetal').click();
-  fill('#selectionSweepAxis', 'width');
+  fill('#selectionSweepAxis', 'width+gap');
 }
 
 (async () => {

@@ -18,6 +18,7 @@ on:
       - 'external_field_ui.js'
       - 'geometry_ui.js'
       - 'design_selection.js'
+      - 'joint_selection.js'
       - 'view3d.js'
       - 'forces.html'
       - 'force_ui.js'
@@ -116,6 +117,7 @@ jobs:
           cp external_field_ui.js _site/external_field_ui.js
           cp geometry_ui.js _site/geometry_ui.js
           cp design_selection.js _site/design_selection.js
+          cp joint_selection.js _site/joint_selection.js
           cp forces.html _site/forces.html
           cp force_ui.js _site/force_ui.js
           cp shell-connections.html _site/shell-connections.html

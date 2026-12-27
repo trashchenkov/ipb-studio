@@ -64,6 +64,32 @@
 #selectionSweep [data-outcome="empty"]{color:#ffb6a8;background:#452c30}
 #selectionSweep [data-outcome="none"]{color:#adc2d5}
 #selectionSweep .note{font-size:13px}
+#selectionPage #selectionCatalog{margin:0 0 16px}
+#selectionPage select{appearance:none;-webkit-appearance:none;background-color:#1c3248;color:#edf8ff;padding-right:32px;background-image:linear-gradient(45deg,transparent 50%,#b4d5e0 50%),linear-gradient(135deg,#b4d5e0 50%,transparent 50%);background-size:6px 6px;background-position:calc(100% - 17px) 52%,calc(100% - 11px) 52%;background-repeat:no-repeat}
+#selectionPage select option{background:#1c3248;color:#edf8ff}
+#selectionCatalog summary{font-weight:650;font-size:15px}
+#selectionCatalog a{color:#8fdbdf}
+#selectionCatalog .field{flex:1 1 200px;min-width:0}
+#selectionPage .joint-grid{overflow:auto;max-height:480px}
+#selectionPage .joint-grid .table{font-size:13px;font-variant-numeric:tabular-nums}
+#selectionPage .joint-grid .table th{position:sticky;top:0;background:#173045;z-index:1}
+#selectionPage .joint-grid .table tbody th{top:auto;left:0;z-index:0}
+#selectionPage .joint .joint-grid th{text-align:center;min-width:130px}
+#selectionPage .joint .joint-grid td{padding:3px;border:0}
+.joint-sets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.joint-sets>div,.joint-info{padding:13px;background:#1a344a;border-radius:9px;overflow-wrap:anywhere;line-height:1.55}
+.joint-info{margin:10px 0;font-size:13px}
+.joint-sets strong,.joint-info strong{display:block;color:#a6e5eb}
+.joint .note{font-size:13px}
+.joint .field{min-width:0;max-width:100%}.joint .field select{max-width:100%}
+.joint [data-cell]{width:100%;display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;font-size:12px;padding:8px 5px;color:#c0cfda;background:#203347;border:1px solid #2e465d}
+.joint [data-cell] strong{font-size:15px}
+.joint [data-status="full"]{color:#b4f4d8;background:#17443f}
+.joint [data-status="absent"]{background:#3d435f;color:#f0f3ff}
+.joint [data-status="empty"]{color:#ffd2c9;background:#643638}
+.joint [data-status="partial"],.joint [data-status="feasible"]{color:#ffe0a2;background:#50432a}
+.joint [data-cell][aria-pressed="true"],.joint [data-cell]:hover{border-color:#97ebff;box-shadow:inset 0 0 0 1px #97ebff}
+@media(max-width:700px){.joint-sets{grid-template-columns:1fr}#selectionPage .joint .field{width:100%}#selectionPage .joint .joint-grid th{min-width:103px}}
 </style></head><body>
 <header><div class="shell"><div class="headtop"><div><div class="eyebrow">Исследование генераторных токопроводов</div><h1>IPB Studio</h1><span class="muted">Параметрическая конструкция · FEMM · сравнение расчётов</span></div><span class="badge" id="globalStatus">Исходный вариант</span></div><nav class="journey" aria-label="Этапы работы"><button data-page="design" class="active">01 Конструкция<small>Выбрать и настроить</small></button><button data-page="calculate">02 Расчёт<small>Задание для FEMM</small></button><button data-page="results">03 Результаты<small>Изучить один расчёт</small></button><button data-page="compare">04 Сравнение<small>Сопоставить варианты</small></button><button data-page="studies">05 Исследования<small>Поля и силы</small></button><button data-page="selection">06 Выбор конструкции<small>Требования и варианты</small></button></nav></div></header>
 <main class="shell wrap">
@@ -203,6 +229,11 @@
     <h2>Выбор конструкции</h2>
     <span class="badge" id="selectionProject"></span>
   </div>
+  <details class="card" id="selectionCatalog">
+    <summary>Проверить отбор на заводских данных · 10 исполнений ТЭНЕ</summary>
+    <p class="note">Вначале отбираем исполнения одной группы по выбранному критерию. Затем проверяем, что останется после уточнения стойкости и длины балки. Требования для примера условные. Каталог работает отдельно от проекта FEMM.</p>
+    <div id="selectionCatalogBody"></div>
+  </details>
   <div class="card">
     <div class="row space">
       <h3>Общие условия расчёта</h3>
@@ -247,12 +278,18 @@
         </div>
         <p class="note">Отметьте критерии для сравнения. Они не меняют требования ТЗ. Каждый ток даёт отдельный критерий потерь. Сечение металла суммируется по трём проводникам и трём оболочкам.</p>
       </fieldset>
-      <label class="field" id="selectionSweepControl">Проверить, что сохранится при изменении одного требования
+      <label class="field" id="selectionSweepControl">Какие требования могут измениться
         <select id="selectionSweepAxis">
           <option value="">Не проверять</option>
           <option value="gap">Минимальный зазор между оболочками</option>
           <option value="width">Максимальная ширина токопровода</option>
           <option value="loss">Предельные потери трёх фаз с оболочками</option>
+          <optgroup label="Совместное изменение">
+            <option value="width+gap">Ширина и зазор</option>
+            <option value="width+loss">Ширина и потери</option>
+            <option value="gap+loss">Зазор и потери</option>
+            <option value="width+gap+loss">Ширина, зазор и потери</option>
+          </optgroup>
         </select>
       </label>
       <div class="row">
@@ -281,7 +318,7 @@
 <section class="card"><h3>Соединения оболочек</h3><p>Влияние сопротивления торцевых связей на токи оболочек, экранирование, джоулевы потери и электромагнитные силы. Полевой расчёт с замыканием продольной цепи.</p><a id="studyShellLink" class="studyLink" href="./shell-connections.html">Открыть исследование соединений →</a><p><a id="studyNetworkLink" class="studyLink" href="./network-results.html">Пользовательские продольные сети и отчёты →</a></p></section>
 <section class="card"><h3>Температурное поле</h3><p>Двумерная теплопроводность с распределёнными потерями из FEMM, температурные поля металла, тепловой баланс и чувствительность к сетке.</p><a id="studyThermalFieldLink" class="studyLink" href="./thermal-field.html">Открыть исследование температур →</a><p><a id="studyCoupledThermalLink" class="studyLink" href="./coupled-thermal-field.html">Связанный расчёт и теплообмен →</a></p><p><a id="studyDistributedThermalLink" class="studyLink" href="./distributed-thermal.html">Пользовательские температурные поля — просмотр и сравнение →</a></p><p><a id="studyThermalCompareLink" class="studyLink" href="./thermal-comparison.html">Компоновка, охлаждение и взаимное излучение →</a></p></section></div>
 </div></main><footer class="shell">Пример 31.1 Агравала · Трёхфазный прямолинейный участок. Демонстрационная длина не входит в двумерный расчёт. Эталонные данные получены в FEMM для конкретных параметров; не являются экспериментальной валидацией.</footer>
-<script src="./geometry_ui.js"></script><script src="./design_selection.js"></script><script src="./view3d.js"></script>
+<script src="./geometry_ui.js"></script><script src="./joint_selection.js"></script><script src="./design_selection.js"></script><script src="./view3d.js"></script>
 <script>
 // Orthogonal section and independent depth-buffered solid preview.
 const MODEL_DEFAULT={mCondD:951.5,mCondT:10.9,mShellD:1498.6,mShellT:6.86,mPitch:1727.2,mLength:8};
