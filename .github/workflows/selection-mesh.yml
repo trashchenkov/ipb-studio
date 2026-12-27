@@ -15,9 +15,9 @@ jobs:
     timeout-minutes: 55
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 3
       matrix:
-        mesh: ['0.5', '1', '0.75', '2']
+        mesh: ['arc1.5', 'arc0.75', 'air2']
         run: ['45631607104', '45609880997']
     env:
       INPUT_RUN: ${{ matrix.run }}
@@ -47,7 +47,28 @@ jobs:
           a['geometry']['phase_pitch_mm'] = 1616.2
           assert a == b and a['solver']['mesh_mm'] == 1
           data = job(os.environ['INPUT_RUN'])
-          data['solver']['mesh_mm'] = float(os.environ['MESH'])
+          variant = os.environ['MESH']
+          # Apply only on this disposable runner. The production generator
+          # and the outer A=0 boundary (3 deg) are unchanged in the repository.
+          src = Path('femm/generate.py')
+          code = src.read_text(encoding='utf-8')
+          if variant == 'air2':
+              data['solver']['external_air_mesh_mm'] = 125
+              for old, new in [('heat_air if heat_export else 35', 'heat_air if heat_export else 17.5'),
+                               ('heat_air if heat_export else 45', 'heat_air if heat_export else 22.5')]:
+                  assert old in code
+                  code = code.replace(old, new)
+          elif variant in ('arc1.5', 'arc0.75'):
+              step = float(variant[3:])
+              old = "add('    mi_addarc(px[k],py[k],px[q],py[q],90,3)')"
+              assert code.count(old) == 1
+              code = code.replace(old, f"""add('    local step=3')
+          add('    if bc=="" then step={step} end')
+          add('    mi_addarc(px[k],py[k],px[q],py[q],90,step)')""")
+          else:
+              assert variant in ('0.5', '0.75', '1', '2')
+              data['solver']['mesh_mm'] = float(variant)
+          src.write_text(code, encoding='utf-8')
           # Enables mo_numnodes and mo_numelements in the existing postprocessor.
           data['solver']['external_probe_points_mm'] = [[0, 1500]]
           Path('out').mkdir()
@@ -107,7 +128,7 @@ jobs:
           with (out/'mesh_bonded.csv').open() as f:
               mesh, = list(csv.DictReader(f))
           r = dict(job=data['job'], regions=data['result']['regions'], mesh=mesh,
-                   source_run=os.environ['INPUT_RUN'], commit=os.environ['GITHUB_SHA'],
+                   variant=os.environ['MESH'], source_run=os.environ['INPUT_RUN'], commit=os.environ['GITHUB_SHA'],
                    run=os.environ['GITHUB_RUN_ID'], attempt=os.environ['GITHUB_RUN_ATTEMPT'])
           (out/'phase-loss.json').write_text(json.dumps(r, indent=2), encoding='utf-8')
           print('IPB_MESH_RESULT ' + json.dumps(r, separators=(',',':')))
