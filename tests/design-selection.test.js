@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const geometry = require('../geometry_ui.js');
-const {readState, evaluate, compareRevision, compareSets} = require('../design_selection.js');
+const {readState, evaluate, compareRevision, compareSets, pairCell} = require('../design_selection.js');
 
 function example() {
   return {
@@ -610,4 +610,127 @@ test('sets separate new jobs, missing data and conflicts from earlier matches', 
   const d = review({width:'5000',pitches:'1600;1800'},[computed(1600,20000,60)]);
   assert.equal(d.reserve.outcome,'unknown'); // only a new design passes
   assert.equal(d.all.pass.length,0);
+});
+
+test('all three published pairs distinguish impossible, lost and wider solutions over the entire range', () => {
+  const runs = publishedNominalRuns();
+  const opts = {base:runs[0].job, pitches:'1600;1616.2', width:'5000', gap:'100', loss:'2880',
+    goals:['width'], phaseLoss:'960', sweepAxis:'phaseLoss'};
+  const {sweep, rows} = run(opts,runs);
+  const study = sweep.widthPairs;
+  const [big,small,medium] = rows.map(r => r.name);
+  const points = [0,958.6144636,962.8160637,963.7829440];
+  assert.deepEqual(sweep.bands.map(b => +b.from.toFixed(7)),points);
+  assert.ok(sweep.bands.every(b => b.includeFrom && !b.includeTo));
+  assert.equal(sweep.bands.at(-1).to,null);
+  assert.deepEqual(study.reference.map(r => r?.best ?? []),[[],[big],[medium],[small]]);
+  assert.deepEqual(study.reference.map(r => r?.widthMm ?? null),[null,4953,4731,4698.6]);
+  assert.equal(study.pairs.length,3);
+  assert.ok(Math.abs(study.minWorstExtraMm - 32.4) < 1e-8);
+  for (const [x,y,expected,extra] of [
+    [small,medium,[null,'lost',medium,small],[null,null,0,0]],
+    [small,big,[null,big,big,small],[null,0,222,0]],
+    [medium,big,[null,big,medium,medium],[null,0,0,32.4]]
+  ]) {
+    const pair = study.pairs.find(p => {
+      const names = p.members.map(i => study.designs[i].name);
+      return names.includes(x) && names.includes(y);
+    });
+    assert.ok(pair);
+    assert.equal(pair.optimal,x === medium);
+    if (y === medium) {
+      assert.equal(pair.worstExtraMm,null);
+      assert.equal(pair.lost.from,sweep.bands[1].from);
+      assert.equal(pair.lost.to,sweep.bands[1].to);
+    } else {
+      assert.equal(pair.lost,null);
+      assert.ok(Math.abs(pair.worstExtraMm - Math.max(...extra.slice(1))) < 1e-8);
+    }
+    for (const [k,name] of expected.entries()) {
+      const cell = pairCell(study,pair,k);
+      const status = !name ? 'none' : name === 'lost' ? 'lost' : 'ok';
+      assert.equal(cell.status,status);
+      assert.deepEqual(cell.best,status === 'ok' ? [name] : []);
+      if (extra[k] === null) {
+        assert.equal(cell.extraMm,null);
+        assert.equal(cell.widthMm,null);
+      } else {
+        assert.ok(Math.abs(cell.extraMm - extra[k]) < 1e-8);
+        assert.equal(cell.widthMm,rows.find(r => r.name === name).width);
+      }
+    }
+  }
+  assert.deepEqual(run({...opts,phaseLoss:''},runs).sweep.widthPairs,study);
+});
+
+test('pair study agrees with fresh two-current evaluations at every breakpoint and between them', () => {
+  const pitches = [1727.2,1600,1650,1800,1900,1700];
+  const peaks = [[10,45],[100,65],[70,55],[40,10],[0,0],[20,70]];
+  const records = pitches.flatMap((p,i) => [computed(p,1,peaks[i][0]),computed(p,2,peaks[i][1])]);
+  const input = {pitches:pitches.slice(1).join(';'),currents:'1;2',goals:['width']};
+  const {bands,widthPairs:study} = run({...input,sweepAxis:'phaseLoss'},records).sweep;
+  assert.deepEqual(bands.map(b => b.from),[0,40,45,70,100]);
+  assert.equal(study.designs.length,6);
+  assert.equal(study.pairs.length,15);
+  assert.equal(new Set(study.pairs.map(p => [...p.members].sort().join(','))).size,15);
+  const worst = study.pairs.map(() => 0);
+  for (const [k,b] of bands.entries()) {
+    for (const t of [b.from, b.to === null ? b.from+100 : (b.from+b.to)/2]) {
+      const pass = run({...input,phaseLoss:String(t)},records).rows.filter(r => r.verdict === 'pass');
+      const width = Math.min(...pass.map(r => r.width));
+      assert.equal(study.reference[k].widthMm,width);
+      for (const [j,pair] of study.pairs.entries()) {
+        const names = pair.members.map(i => study.designs[i].name);
+        const kept = pass.filter(r => names.includes(r.name));
+        const cell = pairCell(study,pair,k);
+        if (!kept.length) {
+          assert.equal(cell.status,'lost');
+          assert.ok(pair.lost.from <= t && t < pair.lost.to);
+          worst[j] = null;
+          continue;
+        }
+        const min = Math.min(...kept.map(r => r.width));
+        assert.equal(cell.status,'ok');
+        assert.equal(cell.widthMm,min);
+        assert.ok(Math.abs(cell.extraMm - (min-width)) < 1e-8);
+        if (worst[j] !== null) worst[j] = Math.max(worst[j],min-width);
+      }
+    }
+  }
+  const optimum = Math.min(...worst.filter(n => n !== null));
+  assert.ok(Math.abs(study.minWorstExtraMm - optimum) < 1e-8);
+  study.pairs.forEach((pair,j) => {
+    if (worst[j] === null) assert.equal(pair.worstExtraMm,null);
+    else assert.ok(Math.abs(pair.worstExtraMm - worst[j]) < 1e-8);
+    assert.equal(pair.optimal,worst[j] === optimum);
+  });
+});
+
+test('pairs preserve ties in width and in optimal subset selection', () => {
+  const records = [record('base',0),record('draft',0),computed(1900,20000,0)];
+  records[1].job.geometry.conductor_wall_mm = 11;
+  const {sweep,rows} = run({goals:['width'],sweepAxis:'phaseLoss',drafts:true,pitches:'1900'},
+    records,[records[1].job]);
+  const study = sweep.widthPairs;
+  const tied = [rows[0].name,rows[2].name].sort();
+  assert.deepEqual([...study.reference[0].best].sort(),tied);
+  assert.equal(study.pairs.length,3);
+  assert.ok(study.pairs.every(p => p.optimal && p.worstExtraMm === 0 && p.lost === null));
+  const both = study.pairs.find(p => p.members.every(i => tied.includes(study.designs[i].name)));
+  assert.deepEqual([...pairCell(study,both,0).best].sort(),tied);
+});
+
+test('pairs require complete evidence and at least two designs passing all fixed constraints', () => {
+  const runs = publishedNominalRuns();
+  const input = {base:runs[0].job, pitches:'1600;1616.2', goals:['width'], sweepAxis:'phaseLoss'};
+  const study = (options,records=runs) => run({...input,...options},records).sweep.widthPairs;
+  assert.equal(study({},runs.slice(1)),undefined);
+  const other = structuredClone(runs[0]);
+  other.regions[0].P_W_per_m += 100;
+  assert.equal(study({},[...runs,other]),undefined);
+  assert.equal(study({loss:'2846'}),undefined);
+  assert.equal(study({sweepAxis:'loss'}),undefined);
+  assert.equal(study({sweepAxis:'loss+phaseLoss'}),undefined);
+  assert.equal(study({loss:'2847'}).pairs.length,1);
+  assert.equal(study({width:'4800'},runs.slice(1)).pairs.length,1);
 });

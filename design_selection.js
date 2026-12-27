@@ -397,6 +397,9 @@
       else result.bands.unshift(empty);
     }
 
+    if (axis === 'phaseLoss' && result.candidates.length >= 2)
+      result.widthPairs = widthPairs(result.bands, pool.rows);
+
     const pareto = initial.comparison.pareto;
     const reserve = [...pareto];
     const extreme = ordered.find(c => active.has(c.name));
@@ -421,6 +424,60 @@
       }
     }
     return result;
+  }
+
+
+  // Phase-loss caps form nested feasible sets. Precompute the best width at
+  // each breakpoint, independently of the currently displayed Pareto goals.
+  function widthPairs(bands, rows) {
+    const first = new Map(), widths = new Map(rows.map(r => [r.name, r.width]));
+    const reference = bands.map((band, index) => {
+      if (!band.feasible.length) return null;
+      let widthMm = Infinity;
+      for (const name of band.feasible) {
+        if (!first.has(name)) first.set(name, index);
+        widthMm = Math.min(widthMm, widths.get(name));
+      }
+      return {widthMm, best:band.feasible.filter(n => le(widths.get(n), widthMm))};
+    });
+    const designs = rows.filter(r => first.has(r.name)).map(r => ({
+      name:r.name, widthMm:r.width, firstBand:first.get(r.name)
+    })).sort((a,b) => a.widthMm - b.widthMm);
+    const start = reference.findIndex(r => r !== null);
+    const pairs = [];
+    let minWorstExtraMm = Infinity;
+    const study = {designs, reference, pairs};
+    for (let i=0; i<designs.length; i++) for (let j=i+1; j<designs.length; j++) {
+      const a = designs[i].firstBand, b = designs[j].firstBand;
+      const one = Math.min(a,b), both = Math.max(a,b);
+      const lost = one > start ? {from:bands[start].from, to:bands[one].from} : null;
+      const pair = {members:[i,j], lost, worstExtraMm:null, optimal:false};
+      pairs.push(pair);
+      if (lost) continue;
+      // The pair's minimum width is constant until the second member
+      // enters, then constant again. The full-list minimum never increases.
+      // Thus only the last band of each nonempty segment can be worst.
+      const last = pairCell(study, pair, bands.length - 1).extraMm;
+      const before = both > one ? pairCell(study, pair, both - 1).extraMm : 0;
+      pair.worstExtraMm = Math.max(before, last);
+      minWorstExtraMm = Math.min(minWorstExtraMm, pair.worstExtraMm);
+    }
+    for (const p of pairs)
+      p.optimal = !p.lost && le(p.worstExtraMm, minWorstExtraMm);
+    return {...study, minWorstExtraMm};
+  }
+
+  // Reconstruct a cell on demand. The JSON report stays quadratic, without
+  // duplicating the whole interval table for every pair of designs.
+  function pairCell(study, pair, index) {
+    const ref = study.reference[index];
+    const kept = pair.members.map(i => study.designs[i]).filter(d => d.firstBand <= index);
+    if (!ref || !kept.length)
+      return {status:ref ? 'lost' : 'none', best:[], widthMm:null, extraMm:null};
+    const widthMm = Math.min(...kept.map(d => d.widthMm));
+    const extraMm = le(widthMm, ref.widthMm) ? 0 : comparable(widthMm - ref.widthMm);
+    return {status:'ok', widthMm, extraMm,
+      best:kept.filter(d => le(d.widthMm, widthMm)).map(d => d.name)};
   }
 
 
@@ -655,6 +712,117 @@
       return '\uFEFF' + data.map(line => line.map(quote).join(';')).join('\r\n') + '\r\n';
     }
 
+    function pairCSV(sweep, name) {
+      const s = sweep.widthPairs;
+      const decimal = x => x === null ? '' : String(Number(x.toPrecision(15))).replace('.', ',');
+      const line = fields => fields.map(v => '"' + String(v).replaceAll('"','""') + '"').join(';');
+      const group = list => list.map(name).join(' | ');
+      const lines = [line(['Предел каждой фазы от, включительно, Вт/м',
+        'До, исключительно, Вт/м (пусто — без верхней границы)', 'Вариант 1', 'Вариант 2',
+        'Самые узкие из полного списка', 'Мин. ширина полного списка, мм', 'Итог',
+        'Самые узкие из пары', 'Мин. ширина пары, мм', 'Проигрыш по ширине, мм',
+        'Сохраняет решение везде', 'Наибольший проигрыш при полном покрытии, мм', 'Оптимальная пара'])];
+      for (const [i,b] of sweep.bands.entries()) {
+        const ref = s.reference[i];
+        for (const pair of s.pairs) {
+          const cell = pairCell(s, pair, i);
+          lines.push(line([decimal(b.from), decimal(b.to), ...pair.members.map(j => name(s.designs[j].name)),
+            ref ? group(ref.best) : '', ref ? decimal(ref.widthMm) : '',
+            {none:'Нет решения в полном списке',lost:'Решение потеряно',ok:'Решение сохранено'}[cell.status],
+            group(cell.best), decimal(cell.widthMm), decimal(cell.extraMm), pair.lost ? 'Нет' : 'Да',
+            decimal(pair.worstExtraMm), pair.optimal ? 'Да' : 'Нет']));
+        }
+      }
+      return '\uFEFF' + lines.join('\r\n') + '\r\n';
+    }
+
+    function showWidthPairs(box, sweep, rows) {
+      const s = sweep.widthPairs;
+      const pitches = new Map(rows.filter(r => (r.name === 'Исходная' || r.name.startsWith('Шаг ')) &&
+        !Object.hasOwn(r.geometry, 'phase_centers_mm')).map(r =>
+          [r.name, String(r.geometry.phase_pitch_mm).replace('.', ',')]));
+      const name = key => pitches.has(key) ? 'Шаг ' + pitches.get(key) + ' мм' : key;
+      const pairName = p => {
+        const keys = p.members.map(j => s.designs[j].name);
+        return keys.every(k => pitches.has(k)) ?
+          'Шаги ' + keys.map(k => pitches.get(k)).join(' и ') + ' мм' : keys.map(name).join(' + ');
+      };
+      const best = s.pairs.filter(p => p.optimal);
+      const section = make('section','');
+      section.dataset.pairStudy = '';
+      const title = make('div','','row space');
+      title.append(make('h3', 'Все пары по ширине при изменении пофазного предела'),
+        button('Скачать все пары CSV', 'pairs-csv', () => app.download('ipb-width-pairs.csv',
+          pairCSV(sweep, name), 'text/csv;charset=utf-8')));
+      section.append(title, make('p', 'Сначала сохраняем решение везде, где оно есть в полном списке. Среди таких пар выбираем наименьший максимальный проигрыш по ширине. Остальные требования фиксированы.', 'note'));
+      const summary = make('p', '');
+      summary.append(make('strong', (best.length === 1 ? 'Лучшая пара — ' + pairName(best[0]).replace(/^Шаги /,'шаги ') :
+        'Равноценных лучших пар — ' + best.length) + '. Наибольший проигрыш — ' + format(s.minWorstExtraMm) + ' мм.'));
+      section.append(summary);
+      const scroll = make('div','','scroll'), controls = make('div','','row');
+      section.append(controls, scroll);
+      const pageSize = 4;
+      function draw(start) {
+        const pairs = s.pairs.slice(start, start + pageSize);
+        controls.replaceChildren();
+        if (s.pairs.length > pageSize) {
+          const prev = button('Назад', 'pairs-prev', () => draw(start-pageSize));
+          const next = button('Дальше', 'pairs-next', () => draw(start+pageSize));
+          prev.disabled = start === 0;
+          next.disabled = start + pageSize >= s.pairs.length;
+          controls.append(prev, make('span', 'Пары ' + (start+1) + '–' + (start+pairs.length) +
+            ' из ' + s.pairs.length), next);
+        }
+        const table = make('table','','table'), head = make('tr','');
+        table.setAttribute('aria-label','Минимальная ширина и проигрыш для каждой пары');
+        head.append(make('th','Предел на фазу, Вт/м'), make('th','Полный список'));
+        for (const pair of pairs) {
+          const th = make('th',pairName(pair));
+          if (pair.optimal) th.append(make('div', 'Лучший результат', 'note'));
+          head.append(th);
+        }
+        table.createTHead().append(head);
+        const body = table.createTBody();
+        for (const [i,band] of sweep.bands.entries()) {
+          const tr = make('tr',''), interval = make('th',bandLabel(band));
+          tr.dataset.widthBand = i;
+          interval.scope = 'row';
+          if (band.initial && sweep.baseline !== null) interval.append(make('div', 'Текущий предел', 'note'));
+          const ref = s.reference[i];
+          const full = make('td', ref ? format(ref.widthMm) + ' мм' : 'Нет решения');
+          if (ref) full.append(make('div', ref.best.map(name).join(', '), 'note'));
+          tr.append(interval, full);
+          for (const pair of pairs) {
+            const cell = pairCell(s, pair, i);
+            const td = make('td','');
+            td.dataset.outcome = cell.status === 'none' ? 'none' : cell.status === 'lost' ?
+              'empty' : cell.extraMm ? 'feasible' : 'full';
+            if (cell.status !== 'ok') td.textContent = cell.status === 'none' ? '—' : 'Решение потеряно';
+            else td.append(make('strong', (cell.extraMm > 0 ? '+' : '') + format(cell.extraMm) + ' мм'),
+              make('div', cell.best.map(name).join(', '), 'note'));
+            tr.append(td);
+          }
+          body.append(tr);
+        }
+        const foot = make('tr','');
+        const th = make('th','Наибольший проигрыш');
+        th.colSpan = 2;
+        foot.append(th);
+        for (const pair of pairs) {
+          const td = make('td',pair.lost ? 'Есть потеря решения' : format(pair.worstExtraMm) + ' мм');
+          td.dataset.outcome = pair.lost ? 'empty' : pair.optimal ? 'full' : 'feasible';
+          foot.append(td);
+        }
+        table.createTFoot().append(foot);
+        scroll.replaceChildren(table);
+        scroll.scrollLeft = 0;
+      }
+      draw(0);
+      section.append(make('p', 'Для каждой пары показаны проигрыш по ширине и самый узкий доступный вариант. Прочерк означает, что ни одна конструкция из полного списка не проходит. Левая граница включена, правая исключена. Частоты изменения требований неизвестны.', 'note'));
+      box.append(section, make('h3','Сравнение стратегий по отмеченным критериям'));
+    }
+
+
     function showSweep(report) {
       const box = get('sweep'), sweep = report.sweep;
       if (!state.sweepAxis) return;
@@ -694,6 +862,7 @@
         box.append(make('p','Нет подходящих вариантов даже после снятия выбранных ограничений.'));
         return;
       }
+      if (sweep.widthPairs) showWidthPairs(box, sweep, report.rows);
       const keys = Object.keys(sweep.strategies);
       const base = report.rows[0];
       const describe = name => name === base.name && !Object.hasOwn(base.geometry, 'phase_centers_mm')
@@ -1116,5 +1285,5 @@
     }
     return {load, metadata, render};
   }
-  return {readState, evaluate, compareRevision, compareSets, mount};
+  return {readState, evaluate, compareRevision, compareSets, pairCell, mount};
 });

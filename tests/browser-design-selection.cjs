@@ -85,6 +85,27 @@ async function exerciseSelection(reloaded) {
     ranks('pareto', 'excluded');
     fill('#selectionWidth', '5400');
     verdicts('pass', 'unknown');
+    // Build a three-design archive with the widest design entering first.
+    fill('#selectionGap', '100');
+    fill('#selectionPitches', '1600;1616.2');
+    fill('#selectionCurrents', '19100');
+    fill('#selectionSweepAxis', 'phaseLoss');
+    for (const watts of [20,15]) {
+      check(!document.querySelector('[data-pair-study]'), 'Incomplete data produced a pair ranking');
+      get('#selectionRows [data-action="calculate"]').click();
+      await importLoss(watts);
+      open('selection');
+    }
+    const pairs = get('#selectionSweep [data-pair-study]');
+    const pattern = [...pairs.querySelectorAll('[data-width-band]')].map(tr =>
+      [...tr.querySelectorAll('[data-outcome]')].map(td => td.dataset.outcome).join('/')).join(',');
+    check(pattern === 'none/none/none,empty/full/full,full/feasible/full,full/full/feasible', pattern);
+    check(pairs.innerText.includes('+222 мм') && pairs.innerText.includes('+32,4 мм'), 'Wrong width loss');
+    fill('#selectionPhaseLoss', '20');
+    verdicts('pass', 'fail', 'fail');
+    check(get('[data-width-band="1"]').innerText.includes('Текущий предел'), 'Threshold equality');
+    fill('#selectionCurrents', '19100;20100');
+    check(!document.querySelector('[data-pair-study]'), 'Incomplete second current left a stale pair table');
     return;
   }
 
