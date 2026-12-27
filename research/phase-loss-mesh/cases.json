@@ -1,0 +1,2242 @@
+[
+  {
+    "job_id": 161136375284,
+    "job": {
+      "schema": "ipb-femm-job-v1",
+      "geometry": {
+        "conductor_outer_diameter_mm": 951.5,
+        "conductor_wall_mm": 10.9,
+        "shell_outer_diameter_mm": 1498.6,
+        "shell_wall_mm": 6.86,
+        "phase_pitch_mm": 1600,
+        "display_length_m": 8
+      },
+      "electrical": {
+        "frequency_hz": 50,
+        "phase_current_rms_A": 20000,
+        "mode": "bonded"
+      },
+      "materials": {
+        "rho20_ohm_m": 2.826e-08,
+        "alpha_per_K": 0.00403,
+        "conductor_C": 105,
+        "shell_C": 95
+      },
+      "solver": {
+        "mesh_mm": 2,
+        "outer_radius_mm": 12000,
+        "software": "FEMM 4.2",
+        "external_probe_points_mm": [
+          [
+            0,
+            1500
+          ]
+        ]
+      }
+    },
+    "regions": [
+      {
+        "region": "main",
+        "phase": "A",
+        "I_re_peak_A": 28284.27121,
+        "I_im_peak_A": -2.634584658e-05,
+        "P_W_per_m": 486.9824717,
+        "area_mm2": 32194.589090000005
+      },
+      {
+        "region": "shell",
+        "phase": "A",
+        "I_re_peak_A": -27761.75873,
+        "I_im_peak_A": -1002.418146,
+        "P_W_per_m": 446.0041733,
+        "area_mm2": 32134.28676
+      },
+      {
+        "region": "main",
+        "phase": "B",
+        "I_re_peak_A": -14142.13566,
+        "I_im_peak_A": -24494.89741,
+        "P_W_per_m": 486.9822219,
+        "area_mm2": 32194.589090000005
+      },
+      {
+        "region": "shell",
+        "phase": "B",
+        "I_re_peak_A": 12473.62625,
+        "I_im_peak_A": 25339.21095,
+        "P_W_per_m": 461.6918214,
+        "area_mm2": 32134.28676
+      },
+      {
+        "region": "main",
+        "phase": "C",
+        "I_re_peak_A": -14142.13563,
+        "I_im_peak_A": 24494.89742,
+        "P_W_per_m": 486.980819,
+        "area_mm2": 32194.589090000005
+      },
+      {
+        "region": "shell",
+        "phase": "C",
+        "I_re_peak_A": 15288.13248,
+        "I_im_peak_A": -24336.7928,
+        "P_W_per_m": 476.9078028,
+        "area_mm2": 32134.28676
+      }
+    ],
+    "mesh": {
+      "nodes": "143271",
+      "elements": "286296"
+    },
+    "source_run": "45631607104",
+    "commit": "03c4206180612321d80dd2634db9491d62fa3f11",
+    "run": "52111821611",
+    "attempt": "1",
+    "circuits": [
+      {
+        "circuit": "bonded_shells",
+        "I_re_peak_A": 0.0,
+        "I_im_peak_A": 0.0,
+        "V_re_V": -0.004180935947,
+        "V_im_V": -0.006077841547
+      },
+      {
+        "circuit": "phase_1",
+        "I_re_peak_A": 28284.27125,
+        "I_im_peak_A": 0.0,
+        "V_re_V": 0.06233469592,
+        "V_im_V": 0.8043961839
+      },
+      {
+        "circuit": "phase_2",
+        "I_re_peak_A": -14142.13562,
+        "I_im_peak_A": -24494.89743,
+        "V_re_V": 0.6649823592,
+        "V_im_V": -0.4698766837
+      },
+      {
+        "circuit": "phase_3",
+        "I_re_peak_A": -14142.13562,
+        "I_im_peak_A": 24494.89743,
+        "V_re_V": -0.7398719009,
+        "V_im_V": -0.3527539621
+      }
+    ]
+  },
+  {
+    "job_id": 161136375337,
+    "job": {
+      "schema": "ipb-femm-job-v1",
+      "geometry": {
+        "conductor_outer_diameter_mm": 951.5,
+        "conductor_wall_mm": 10.9,
+        "shell_outer_diameter_mm": 1498.6,
+        "shell_wall_mm": 6.86,
+        "phase_pitch_mm": 1616.2,
+        "display_length_m": 8
+      },
+      "electrical": {
+        "frequency_hz": 50,
+        "phase_current_rms_A": 20000,
+        "mode": "bonded"
+      },
+      "materials": {
+        "rho20_ohm_m": 2.826e-08,
+        "alpha_per_K": 0.00403,
+        "conductor_C": 105,
+        "shell_C": 95
+      },
+      "solver": {
+        "mesh_mm": 2,
+        "outer_radius_mm": 12000,
+        "software": "FEMM 4.2",
+        "external_probe_points_mm": [
+          [
+            0,
+            1500
+          ]
+        ]
+      }
+    },
+    "regions": [
+      {
+        "region": "main",
+        "phase": "A",
+        "I_re_peak_A": 28284.27124,
+        "I_im_peak_A": -1.264478335e-05,
+        "P_W_per_m": 486.9819273,
+        "area_mm2": 32194.589090000005
+      },
+      {
+        "region": "shell",
+        "phase": "A",
+        "I_re_peak_A": -27816.23142,
+        "I_im_peak_A": -949.0008679,
+        "P_W_per_m": 447.3834116,
+        "area_mm2": 32134.28676
+      },
+      {
+        "region": "main",
+        "phase": "B",
+        "I_re_peak_A": -14142.13561,
+        "I_im_peak_A": -24494.89744,
+        "P_W_per_m": 486.9816451,
+        "area_mm2": 32194.589090000005
+      },
+      {
+        "region": "shell",
+        "phase": "B",
+        "I_re_peak_A": 12601.36071,
+        "I_im_peak_A": 25306.3334,
+        "P_W_per_m": 462.0798881,
+        "area_mm2": 32134.28676
+      },
+      {
+        "region": "main",
+        "phase": "C",
+        "I_re_peak_A": -14142.13561,
+        "I_im_peak_A": 24494.8974,
+        "P_W_per_m": 486.9810432,
+        "area_mm2": 32194.589090000005
+      },
+      {
+        "region": "shell",
+        "phase": "C",
+        "I_re_peak_A": 15214.87072,
+        "I_im_peak_A": -24357.33252,
+        "P_W_per_m": 475.9235109,
+        "area_mm2": 32134.28676
+      }
+    ],
+    "mesh": {
+      "nodes": "144105",
+      "elements": "287965"
+    },
+    "source_run": "45609880997",
+    "commit": "03c4206180612321d80dd2634db9491d62fa3f11",
+    "run": "52111821611",
+    "attempt": "1",
+    "circuits": [
+      {
+        "circuit": "bonded_shells",
+        "I_re_peak_A": 0.0,
+        "I_im_peak_A": 0.0,
+        "V_re_V": -0.004158928017,
+        "V_im_V": -0.006045767598
+      },
+      {
+        "circuit": "phase_1",
+        "I_re_peak_A": 28284.27125,
+        "I_im_peak_A": 0.0,
+        "V_re_V": 0.0624134547,
+        "V_im_V": 0.8043698092
+      },
+      {
+        "circuit": "phase_2",
+        "I_re_peak_A": -14142.13562,
+        "I_im_peak_A": -24494.89743,
+        "V_re_V": 0.6648620921,
+        "V_im_V": -0.4697943799
+      },
+      {
+        "circuit": "phase_3",
+        "I_re_peak_A": -14142.13562,
+        "I_im_peak_A": 24494.89743,
+        "V_re_V": -0.7397332154,
+        "V_im_V": -0.352688105
+      }
+    ]
+  },
+  {
+    "job_id": 161138180375,
+    "job": {
+      "schema": "ipb-femm-job-v1",
+      "geometry": {
+        "conductor_outer_diameter_mm": 951.5,
+        "conductor_wall_mm": 10.9,
+        "shell_outer_diameter_mm": 1498.6,
+        "shell_wall_mm": 6.86,
+        "phase_pitch_mm": 1727.2,
+        "display_length_m": 8
+      },
+      "electrical": {
+        "frequency_hz": 50,
+        "phase_current_rms_A": 20000,
+        "mode": "bonded"
+      },
+      "materials": {
+        "rho20_ohm_m": 2.826e-08,
+        "alpha_per_K": 0.00403,
+        "conductor_C": 105,
+        "shell_C": 95
+      },
+      "solver": {
+        "mesh_mm": 2,
+        "outer_radius_mm": 12000,
+        "software": "FEMM 4.2",
+        "external_probe_points_mm": [
+          [
+            0,
+            1500
+          ]
+        ]
+      }
+    },
+    "regions": [
+      {
+        "region": "main",
+        "phase": "A",
+        "I_re_peak_A": 28284.27121,
+        "I_im_peak_A": -4.699541795e-05,
+        "P_W_per_m": 486.9759026,
+        "area_mm2": 32194.589090000005
+      },
+      {
+        "region": "shell",
+        "phase": "A",
+        "I_re_peak_A": -28000.86542,
+        "I_im_peak_A": -725.9300676,
+        "P_W_per_m": 452.2985688,
+        "area_mm2": 32134.28676
+      },
+      {
+        "region": "main",
+        "phase": "B",
+        "I_re_peak_A": -14142.13568,
+        "I_im_peak_A": -24494.89738,
+        "P_W_per_m": 486.9800929,
+        "area_mm2": 32194.589090000005
+      },
+      {
+        "region": "shell",
+        "phase": "B",
+        "I_re_peak_A": 13071.73128,
+        "I_im_peak_A": 25133.89205,
+        "P_W_per_m": 462.7663405,
+        "area_mm2": 32134.28676
+      },
+      {
+        "region": "main",
+        "phase": "C",
+        "I_re_peak_A": -14142.13559,
+        "I_im_peak_A": 24494.89744,
+        "P_W_per_m": 486.9796037,
+        "area_mm2": 32194.589090000005
+      },
+      {
+        "region": "shell",
+        "phase": "C",
+        "I_re_peak_A": 14929.13413,
+        "I_im_peak_A": -24407.96198,
+        "P_W_per_m": 471.694176,
+        "area_mm2": 32134.28676
+      }
+    ],
+    "mesh": {
+      "nodes": "143765",
+      "elements": "287285"
+    },
+    "source_run": "45607323529",
+    "commit": "c52585d9f28a230e115345952a0bc469e5046788",
+    "run": "52112392582",
+    "attempt": "1",
+    "circuits": [
+      {
+        "circuit": "bonded_shells",
+        "I_re_peak_A": 0.0,
+        "I_im_peak_A": 0.0,
+        "V_re_V": -0.004035811727,
+        "V_im_V": -0.005868123706
+      },
+      {
+        "circuit": "phase_1",
+        "I_re_peak_A": 28284.27125,
+        "I_im_peak_A": 0.0,
+        "V_re_V": 0.06272446083,
+        "V_im_V": 0.8042840459
+      },
+      {
+        "circuit": "phase_2",
+        "I_re_peak_A": -14142.13562,
+        "I_im_peak_A": -24494.89743,
+        "V_re_V": 0.6644664205,
+        "V_im_V": -0.4693732298
+      },
+      {
+        "circuit": "phase_3",
+        "I_re_peak_A": -14142.13562,
+        "I_im_peak_A": 24494.89743,
+        "V_re_V": -0.7393183768,
+        "V_im_V": -0.3525036983
+      }
+    ]
+  },
+  {
+    "job_id": 161136375379,
+    "job": {
+      "schema": "ipb-femm-job-v1",
+      "geometry": {
+        "conductor_outer_diameter_mm": 951.5,
+        "conductor_wall_mm": 10.9,
+        "shell_outer_diameter_mm": 1498.6,
+        "shell_wall_mm": 6.86,
+        "phase_pitch_mm": 1600,
+        "display_length_m": 8
+      },
+      "electrical": {
+        "frequency_hz": 50,
+        "phase_current_rms_A": 20000,
+        "mode": "bonded"
+      },
+      "materials": {
+        "rho20_ohm_m": 2.826e-08,
+        "alpha_per_K": 0.00403,
+        "conductor_C": 105,
+        "shell_C": 95
+      },
+      "solver": {
+        "mesh_mm": 1,
+        "outer_radius_mm": 12000,
+        "software": "FEMM 4.2",
+        "external_probe_points_mm": [
+          [
+            0,
+            1500
+          ]
+        ]
+      }
+    },
+    "regions": [
+      {
+        "region": "main",
+        "phase": "A",
+        "I_re_peak_A": 28284.27125,
+        "I_im_peak_A": 4.871163785e-06,
+        "P_W_per_m": 486.9799079,
+        "area_mm2": 32194.589090000005
+      },
+      {
+        "region": "shell",
+        "phase": "A",
+        "I_re_peak_A": -27760.02152,
+        "I_im_peak_A": -1000.22782,
+        "P_W_per_m": 445.9445623,
+        "area_mm2": 32134.28676
+      },
+      {
+        "region": "main",
+        "phase": "B",
+        "I_re_peak_A": -14142.13562,
+        "I_im_peak_A": -24494.89743,
+        "P_W_per_m": 486.9805021,
+        "area_mm2": 32194.589090000005
+      },
+      {
+        "region": "shell",
+        "phase": "B",
+        "I_re_peak_A": 12473.27174,
+        "I_im_peak_A": 25334.26462,
+        "P_W_per_m": 461.5403532,
+        "area_mm2": 32134.28676
+      },
+      {
+        "region": "main",
+        "phase": "C",
+        "I_re_peak_A": -14142.13563,
+        "I_im_peak_A": 24494.89743,
+        "P_W_per_m": 486.9804348,
+        "area_mm2": 32194.589090000005
+      },
+      {
+        "region": "shell",
+        "phase": "C",
+        "I_re_peak_A": 15286.74978,
+        "I_im_peak_A": -24334.0368,
+        "P_W_per_m": 476.8025092,
+        "area_mm2": 32134.28676
+      }
+    ],
+    "mesh": {
+      "nodes": "385455",
+      "elements": "770668"
+    },
+    "source_run": "45631607104",
+    "commit": "03c4206180612321d80dd2634db9491d62fa3f11",
+    "run": "52111821611",
+    "attempt": "1",
+    "circuits": [
+      {
+        "circuit": "bonded_shells",
+        "I_re_peak_A": 0.0,
+        "I_im_peak_A": 0.0,
+        "V_re_V": -0.00416230624,
+        "V_im_V": -0.006084343631
+      },
+      {
+        "circuit": "phase_1",
+        "I_re_peak_A": 28284.27125,
+        "I_im_peak_A": 0.0,
+        "V_re_V": 0.062348176,
+        "V_im_V": 0.8045716233
+      },
+      {
+        "circuit": "phase_2",
+        "I_re_peak_A": -14142.13562,
+        "I_im_peak_A": -24494.89743,
+        "V_re_V": 0.6651584229,
+        "V_im_V": -0.4699617148
+      },
+      {
+        "circuit": "phase_3",
+        "I_re_peak_A": -14142.13562,
+        "I_im_peak_A": 24494.89743,
+        "V_re_V": -0.7399682771,
+        "V_im_V": -0.352834764
+      }
+    ]
+  },
+  {
+    "job_id": 161136375227,
+    "job": {
+      "schema": "ipb-femm-job-v1",
+      "geometry": {
+        "conductor_outer_diameter_mm": 951.5,
+        "conductor_wall_mm": 10.9,
+        "shell_outer_diameter_mm": 1498.6,
+        "shell_wall_mm": 6.86,
+        "phase_pitch_mm": 1616.2,
+        "display_length_m": 8
+      },
+      "electrical": {
+        "frequency_hz": 50,
+        "phase_current_rms_A": 20000,
+        "mode": "bonded"
+      },
+      "materials": {
+        "rho20_ohm_m": 2.826e-08,
+        "alpha_per_K": 0.00403,
+        "conductor_C": 105,
+        "shell_C": 95
+      },
+      "solver": {
+        "mesh_mm": 1,
+        "outer_radius_mm": 12000,
+        "software": "FEMM 4.2",
+        "external_probe_points_mm": [
+          [
+            0,
+            1500
+          ]
+        ]
+      }
+    },
+    "regions": [
+      {
+        "region": "main",
+        "phase": "A",
+        "I_re_peak_A": 28284.27125,
+        "I_im_peak_A": -1.292874771e-05,
+        "P_W_per_m": 486.9799573,
+        "area_mm2": 32194.589090000005
+      },
+      {
+        "region": "shell",
+        "phase": "A",
+        "I_re_peak_A": -27814.17535,
+        "I_im_peak_A": -947.4465935,
+        "P_W_per_m": 447.3156367,
+        "area_mm2": 32134.28676
+      },
+      {
+        "region": "main",
+        "phase": "B",
+        "I_re_peak_A": -14142.13564,
+        "I_im_peak_A": -24494.89743,
+        "P_W_per_m": 486.9799378,
+        "area_mm2": 32194.589090000005
+      },
+      {
+        "region": "shell",
+        "phase": "B",
+        "I_re_peak_A": 12600.20193,
+        "I_im_peak_A": 25302.34785,
+        "P_W_per_m": 461.9451205,
+        "area_mm2": 32134.28676
+      },
+      {
+        "region": "main",
+        "phase": "C",
+        "I_re_peak_A": -14142.13561,
+        "I_im_peak_A": 24494.89744,
+        "P_W_per_m": 486.9786561,
+        "area_mm2": 32194.589090000005
+      },
+      {
+        "region": "shell",
+        "phase": "C",
+        "I_re_peak_A": 15213.97342,
+        "I_im_peak_A": -24354.90126,
+        "P_W_per_m": 475.8374076,
+        "area_mm2": 32134.28676
+      }
+    ],
+    "mesh": {
+      "nodes": "385062",
+      "elements": "769882"
+    },
+    "source_run": "45609880997",
+    "commit": "03c4206180612321d80dd2634db9491d62fa3f11",
+    "run": "52111821611",
+    "attempt": "1",
+    "circuits": [
+      {
+        "circuit": "bonded_shells",
+        "I_re_peak_A": 0.0,
+        "I_im_peak_A": 0.0,
+        "V_re_V": -0.004142425459,
+        "V_im_V": -0.006054343294
+      },
+      {
+        "circuit": "phase_1",
+        "I_re_peak_A": 28284.27125,
+        "I_im_peak_A": 0.0,
+        "V_re_V": 0.06242469365,
+        "V_im_V": 0.8045104401
+      },
+      {
+        "circuit": "phase_2",
+        "I_re_peak_A": -14142.13562,
+        "I_im_peak_A": -24494.89743,
+        "V_re_V": 0.6650367453,
+        "V_im_V": -0.4698830272
+      },
+      {
+        "circuit": "phase_3",
+        "I_re_peak_A": -14142.13562,
+        "I_im_peak_A": 24494.89743,
+        "V_re_V": -0.7398971763,
+        "V_im_V": -0.3528076192
+      }
+    ]
+  },
+  {
+    "job_id": 161138180068,
+    "job": {
+      "schema": "ipb-femm-job-v1",
+      "geometry": {
+        "conductor_outer_diameter_mm": 951.5,
+        "conductor_wall_mm": 10.9,
+        "shell_outer_diameter_mm": 1498.6,
+        "shell_wall_mm": 6.86,
+        "phase_pitch_mm": 1727.2,
+        "display_length_m": 8
+      },
+      "electrical": {
+        "frequency_hz": 50,
+        "phase_current_rms_A": 20000,
+        "mode": "bonded"
+      },
+      "materials": {
+        "rho20_ohm_m": 2.826e-08,
+        "alpha_per_K": 0.00403,
+        "conductor_C": 105,
+        "shell_C": 95
+      },
+      "solver": {
+        "mesh_mm": 1,
+        "outer_radius_mm": 12000,
+        "software": "FEMM 4.2",
+        "external_probe_points_mm": [
+          [
+            0,
+            1500
+          ]
+        ]
+      }
+    },
+    "regions": [
+      {
+        "region": "main",
+        "phase": "A",
+        "I_re_peak_A": 28284.27124,
+        "I_im_peak_A": -2.584393489e-05,
+        "P_W_per_m": 486.9787482,
+        "area_mm2": 32194.589090000005
+      },
+      {
+        "region": "shell",
+        "phase": "A",
+        "I_re_peak_A": -27999.3223,
+        "I_im_peak_A": -724.7583119,
+        "P_W_per_m": 452.2463263,
+        "area_mm2": 32134.28676
+      },
+      {
+        "region": "main",
+        "phase": "B",
+        "I_re_peak_A": -14142.13564,
+        "I_im_peak_A": -24494.89741,
+        "P_W_per_m": 486.9784297,
+        "area_mm2": 32194.589090000005
+      },
+      {
+        "region": "shell",
+        "phase": "B",
+        "I_re_peak_A": 13070.41061,
+        "I_im_peak_A": 25130.87356,
+        "P_W_per_m": 462.6597668,
+        "area_mm2": 32134.28676
+      },
+      {
+        "region": "main",
+        "phase": "C",
+        "I_re_peak_A": -14142.1356,
+        "I_im_peak_A": 24494.89743,
+        "P_W_per_m": 486.9781358,
+        "area_mm2": 32194.589090000005
+      },
+      {
+        "region": "shell",
+        "phase": "C",
+        "I_re_peak_A": 14928.91169,
+        "I_im_peak_A": -24406.11525,
+        "P_W_per_m": 471.6363278,
+        "area_mm2": 32134.28676
+      }
+    ],
+    "mesh": {
+      "nodes": "384697",
+      "elements": "769152"
+    },
+    "source_run": "45607323529",
+    "commit": "c52585d9f28a230e115345952a0bc469e5046788",
+    "run": "52112392582",
+    "attempt": "1",
+    "circuits": [
+      {
+        "circuit": "bonded_shells",
+        "I_re_peak_A": 0.0,
+        "I_im_peak_A": 0.0,
+        "V_re_V": -0.004017951283,
+        "V_im_V": -0.005875157825
+      },
+      {
+        "circuit": "phase_1",
+        "I_re_peak_A": 28284.27125,
+        "I_im_peak_A": 0.0,
+        "V_re_V": 0.06273851804,
+        "V_im_V": 0.8044211396
+      },
+      {
+        "circuit": "phase_2",
+        "I_re_peak_A": -14142.13562,
+        "I_im_peak_A": -24494.89743,
+        "V_re_V": 0.6646420016,
+        "V_im_V": -0.4694628101
+      },
+      {
+        "circuit": "phase_3",
+        "I_re_peak_A": -14142.13562,
+        "I_im_peak_A": 24494.89743,
+        "V_re_V": -0.7394269286,
+        "V_im_V": -0.3525885234
+      }
+    ]
+  },
+  {
+    "job_id": 161136375233,
+    "job": {
+      "schema": "ipb-femm-job-v1",
+      "geometry": {
+        "conductor_outer_diameter_mm": 951.5,
+        "conductor_wall_mm": 10.9,
+        "shell_outer_diameter_mm": 1498.6,
+        "shell_wall_mm": 6.86,
+        "phase_pitch_mm": 1600,
+        "display_length_m": 8
+      },
+      "electrical": {
+        "frequency_hz": 50,
+        "phase_current_rms_A": 20000,
+        "mode": "bonded"
+      },
+      "materials": {
+        "rho20_ohm_m": 2.826e-08,
+        "alpha_per_K": 0.00403,
+        "conductor_C": 105,
+        "shell_C": 95
+      },
+      "solver": {
+        "mesh_mm": 0.75,
+        "outer_radius_mm": 12000,
+        "software": "FEMM 4.2",
+        "external_probe_points_mm": [
+          [
+            0,
+            1500
+          ]
+        ]
+      }
+    },
+    "regions": [
+      {
+        "region": "main",
+        "phase": "A",
+        "I_re_peak_A": 28284.27126,
+        "I_im_peak_A": -0.0001091136249,
+        "P_W_per_m": 486.9809768,
+        "area_mm2": 32194.589090000005
+      },
+      {
+        "region": "shell",
+        "phase": "A",
+        "I_re_peak_A": -27759.601,
+        "I_im_peak_A": -1000.180231,
+        "P_W_per_m": 445.9299438,
+        "area_mm2": 32134.28676
+      },
+      {
+        "region": "main",
+        "phase": "B",
+        "I_re_peak_A": -14142.13571,
+        "I_im_peak_A": -24494.89738,
+        "P_W_per_m": 486.9821288,
+        "area_mm2": 32194.589090000005
+      },
+      {
+        "region": "shell",
+        "phase": "B",
+        "I_re_peak_A": 12472.51318,
+        "I_im_peak_A": 25333.81274,
+        "P_W_per_m": 461.5157813,
+        "area_mm2": 32134.28676
+      },
+      {
+        "region": "main",
+        "phase": "C",
+        "I_re_peak_A": -14142.13552,
+        "I_im_peak_A": 24494.89748,
+        "P_W_per_m": 486.9809834,
+        "area_mm2": 32194.589090000005
+      },
+      {
+        "region": "shell",
+        "phase": "C",
+        "I_re_peak_A": 15287.08782,
+        "I_im_peak_A": -24333.63251,
+        "P_W_per_m": 476.7970228,
+        "area_mm2": 32134.28676
+      }
+    ],
+    "mesh": {
+      "nodes": "607196",
+      "elements": "1214149"
+    },
+    "source_run": "45631607104",
+    "commit": "03c4206180612321d80dd2634db9491d62fa3f11",
+    "run": "52111821611",
+    "attempt": "1",
+    "circuits": [
+      {
+        "circuit": "bonded_shells",
+        "I_re_peak_A": 0.0,
+        "I_im_peak_A": 0.0,
+        "V_re_V": -0.004163324567,
+        "V_im_V": -0.006088337746
+      },
+      {
+        "circuit": "phase_1",
+        "I_re_peak_A": 28284.27125,
+        "I_im_peak_A": 0.0,
+        "V_re_V": 0.0623463053,
+        "V_im_V": 0.8045921031
+      },
+      {
+        "circuit": "phase_2",
+        "I_re_peak_A": -14142.13562,
+        "I_im_peak_A": -24494.89743,
+        "V_re_V": 0.6651976547,
+        "V_im_V": -0.4699872016
+      },
+      {
+        "circuit": "phase_3",
+        "I_re_peak_A": -14142.13562,
+        "I_im_peak_A": 24494.89743,
+        "V_re_V": -0.7400074958,
+        "V_im_V": -0.3528614652
+      }
+    ]
+  },
+  {
+    "job_id": 161136375354,
+    "job": {
+      "schema": "ipb-femm-job-v1",
+      "geometry": {
+        "conductor_outer_diameter_mm": 951.5,
+        "conductor_wall_mm": 10.9,
+        "shell_outer_diameter_mm": 1498.6,
+        "shell_wall_mm": 6.86,
+        "phase_pitch_mm": 1616.2,
+        "display_length_m": 8
+      },
+      "electrical": {
+        "frequency_hz": 50,
+        "phase_current_rms_A": 20000,
+        "mode": "bonded"
+      },
+      "materials": {
+        "rho20_ohm_m": 2.826e-08,
+        "alpha_per_K": 0.00403,
+        "conductor_C": 105,
+        "shell_C": 95
+      },
+      "solver": {
+        "mesh_mm": 0.75,
+        "outer_radius_mm": 12000,
+        "software": "FEMM 4.2",
+        "external_probe_points_mm": [
+          [
+            0,
+            1500
+          ]
+        ]
+      }
+    },
+    "regions": [
+      {
+        "region": "main",
+        "phase": "A",
+        "I_re_peak_A": 28284.27126,
+        "I_im_peak_A": -1.872382203e-05,
+        "P_W_per_m": 486.9804821,
+        "area_mm2": 32194.589090000005
+      },
+      {
+        "region": "shell",
+        "phase": "A",
+        "I_re_peak_A": -27813.83224,
+        "I_im_peak_A": -947.2615364,
+        "P_W_per_m": 447.3044619,
+        "area_mm2": 32134.28676
+      },
+      {
+        "region": "main",
+        "phase": "B",
+        "I_re_peak_A": -14142.13565,
+        "I_im_peak_A": -24494.89743,
+        "P_W_per_m": 486.9815484,
+        "area_mm2": 32194.589090000005
+      },
+      {
+        "region": "shell",
+        "phase": "B",
+        "I_re_peak_A": 12599.55746,
+        "I_im_peak_A": 25301.72476,
+        "P_W_per_m": 461.9183639,
+        "area_mm2": 32134.28676
+      },
+      {
+        "region": "main",
+        "phase": "C",
+        "I_re_peak_A": -14142.13561,
+        "I_im_peak_A": 24494.89745,
+        "P_W_per_m": 486.9804562,
+        "area_mm2": 32194.589090000005
+      },
+      {
+        "region": "shell",
+        "phase": "C",
+        "I_re_peak_A": 15214.27478,
+        "I_im_peak_A": -24354.46323,
+        "P_W_per_m": 475.8302347,
+        "area_mm2": 32134.28676
+      }
+    ],
+    "mesh": {
+      "nodes": "607676",
+      "elements": "1215105"
+    },
+    "source_run": "45609880997",
+    "commit": "03c4206180612321d80dd2634db9491d62fa3f11",
+    "run": "52111821611",
+    "attempt": "1",
+    "circuits": [
+      {
+        "circuit": "bonded_shells",
+        "I_re_peak_A": 0.0,
+        "I_im_peak_A": 0.0,
+        "V_re_V": -0.004142978104,
+        "V_im_V": -0.006057218584
+      },
+      {
+        "circuit": "phase_1",
+        "I_re_peak_A": 28284.27125,
+        "I_im_peak_A": 0.0,
+        "V_re_V": 0.06242335763,
+        "V_im_V": 0.8045547585
+      },
+      {
+        "circuit": "phase_2",
+        "I_re_peak_A": -14142.13562,
+        "I_im_peak_A": -24494.89743,
+        "V_re_V": 0.6650763219,
+        "V_im_V": -0.4699072448
+      },
+      {
+        "circuit": "phase_3",
+        "I_re_peak_A": -14142.13562,
+        "I_im_peak_A": 24494.89743,
+        "V_re_V": -0.7399080151,
+        "V_im_V": -0.3528170636
+      }
+    ]
+  },
+  {
+    "job_id": 161138180532,
+    "job": {
+      "schema": "ipb-femm-job-v1",
+      "geometry": {
+        "conductor_outer_diameter_mm": 951.5,
+        "conductor_wall_mm": 10.9,
+        "shell_outer_diameter_mm": 1498.6,
+        "shell_wall_mm": 6.86,
+        "phase_pitch_mm": 1727.2,
+        "display_length_m": 8
+      },
+      "electrical": {
+        "frequency_hz": 50,
+        "phase_current_rms_A": 20000,
+        "mode": "bonded"
+      },
+      "materials": {
+        "rho20_ohm_m": 2.826e-08,
+        "alpha_per_K": 0.00403,
+        "conductor_C": 105,
+        "shell_C": 95
+      },
+      "solver": {
+        "mesh_mm": 0.75,
+        "outer_radius_mm": 12000,
+        "software": "FEMM 4.2",
+        "external_probe_points_mm": [
+          [
+            0,
+            1500
+          ]
+        ]
+      }
+    },
+    "regions": [
+      {
+        "region": "main",
+        "phase": "A",
+        "I_re_peak_A": 28284.27119,
+        "I_im_peak_A": 5.211488306e-06,
+        "P_W_per_m": 486.9797421,
+        "area_mm2": 32194.589090000005
+      },
+      {
+        "region": "shell",
+        "phase": "A",
+        "I_re_peak_A": -27998.95521,
+        "I_im_peak_A": -724.7817029,
+        "P_W_per_m": 452.2346417,
+        "area_mm2": 32134.28676
+      },
+      {
+        "region": "main",
+        "phase": "B",
+        "I_re_peak_A": -14142.13559,
+        "I_im_peak_A": -24494.89739,
+        "P_W_per_m": 486.979973,
+        "area_mm2": 32194.589090000005
+      },
+      {
+        "region": "shell",
+        "phase": "B",
+        "I_re_peak_A": 13070.10104,
+        "I_im_peak_A": 25130.64165,
+        "P_W_per_m": 462.6484272,
+        "area_mm2": 32134.28676
+      },
+      {
+        "region": "main",
+        "phase": "C",
+        "I_re_peak_A": -14142.1356,
+        "I_im_peak_A": 24494.89738,
+        "P_W_per_m": 486.9796733,
+        "area_mm2": 32194.589090000005
+      },
+      {
+        "region": "shell",
+        "phase": "C",
+        "I_re_peak_A": 14928.85417,
+        "I_im_peak_A": -24405.85995,
+        "P_W_per_m": 471.6278136,
+        "area_mm2": 32134.28676
+      }
+    ],
+    "mesh": {
+      "nodes": "608168",
+      "elements": "1216088"
+    },
+    "source_run": "45607323529",
+    "commit": "c52585d9f28a230e115345952a0bc469e5046788",
+    "run": "52112392582",
+    "attempt": "1",
+    "circuits": [
+      {
+        "circuit": "bonded_shells",
+        "I_re_peak_A": 0.0,
+        "I_im_peak_A": 0.0,
+        "V_re_V": -0.00401919981,
+        "V_im_V": -0.005875955034
+      },
+      {
+        "circuit": "phase_1",
+        "I_re_peak_A": 28284.27125,
+        "I_im_peak_A": 0.0,
+        "V_re_V": 0.06273661166,
+        "V_im_V": 0.80446554
+      },
+      {
+        "circuit": "phase_2",
+        "I_re_peak_A": -14142.13562,
+        "I_im_peak_A": -24494.89743,
+        "V_re_V": 0.6646803984,
+        "V_im_V": -0.4694855639
+      },
+      {
+        "circuit": "phase_3",
+        "I_re_peak_A": -14142.13562,
+        "I_im_peak_A": 24494.89743,
+        "V_re_V": -0.7394612528,
+        "V_im_V": -0.3526089692
+      }
+    ]
+  },
+  {
+    "job_id": 161136375435,
+    "job": {
+      "schema": "ipb-femm-job-v1",
+      "geometry": {
+        "conductor_outer_diameter_mm": 951.5,
+        "conductor_wall_mm": 10.9,
+        "shell_outer_diameter_mm": 1498.6,
+        "shell_wall_mm": 6.86,
+        "phase_pitch_mm": 1600,
+        "display_length_m": 8
+      },
+      "electrical": {
+        "frequency_hz": 50,
+        "phase_current_rms_A": 20000,
+        "mode": "bonded"
+      },
+      "materials": {
+        "rho20_ohm_m": 2.826e-08,
+        "alpha_per_K": 0.00403,
+        "conductor_C": 105,
+        "shell_C": 95
+      },
+      "solver": {
+        "mesh_mm": 0.5,
+        "outer_radius_mm": 12000,
+        "software": "FEMM 4.2",
+        "external_probe_points_mm": [
+          [
+            0,
+            1500
+          ]
+        ]
+      }
+    },
+    "regions": [
+      {
+        "region": "main",
+        "phase": "A",
+        "I_re_peak_A": 28284.27128,
+        "I_im_peak_A": -5.479501553e-05,
+        "P_W_per_m": 486.9793491,
+        "area_mm2": 32194.589090000005
+      },
+      {
+        "region": "shell",
+        "phase": "A",
+        "I_re_peak_A": -27759.46107,
+        "I_im_peak_A": -999.8023145,
+        "P_W_per_m": 445.9253049,
+        "area_mm2": 32134.28676
+      },
+      {
+        "region": "main",
+        "phase": "B",
+        "I_re_peak_A": -14142.13569,
+        "I_im_peak_A": -24494.89743,
+        "P_W_per_m": 486.9805617,
+        "area_mm2": 32194.589090000005
+      },
+      {
+        "region": "shell",
+        "phase": "B",
+        "I_re_peak_A": 12472.63172,
+        "I_im_peak_A": 25333.18681,
+        "P_W_per_m": 461.4987666,
+        "area_mm2": 32134.28676
+      },
+      {
+        "region": "main",
+        "phase": "C",
+        "I_re_peak_A": -14142.13559,
+        "I_im_peak_A": 24494.89748,
+        "P_W_per_m": 486.979416,
+        "area_mm2": 32194.589090000005
+      },
+      {
+        "region": "shell",
+        "phase": "C",
+        "I_re_peak_A": 15286.82935,
+        "I_im_peak_A": -24333.38449,
+        "P_W_per_m": 476.7852956,
+        "area_mm2": 32134.28676
+      }
+    ],
+    "mesh": {
+      "nodes": "1181395",
+      "elements": "2362545"
+    },
+    "source_run": "45631607104",
+    "commit": "03c4206180612321d80dd2634db9491d62fa3f11",
+    "run": "52111821611",
+    "attempt": "1",
+    "circuits": [
+      {
+        "circuit": "bonded_shells",
+        "I_re_peak_A": 0.0,
+        "I_im_peak_A": 0.0,
+        "V_re_V": -0.004159785905,
+        "V_im_V": -0.006085685178
+      },
+      {
+        "circuit": "phase_1",
+        "I_re_peak_A": 28284.27125,
+        "I_im_peak_A": 0.0,
+        "V_re_V": 0.06234924982,
+        "V_im_V": 0.8045956985
+      },
+      {
+        "circuit": "phase_2",
+        "I_re_peak_A": -14142.13562,
+        "I_im_peak_A": -24494.89743,
+        "V_re_V": 0.6651917307,
+        "V_im_V": -0.4699776234
+      },
+      {
+        "circuit": "phase_3",
+        "I_re_peak_A": -14142.13562,
+        "I_im_peak_A": 24494.89743,
+        "V_re_V": -0.7400077048,
+        "V_im_V": -0.3528619378
+      }
+    ]
+  },
+  {
+    "job_id": 161136375374,
+    "job": {
+      "schema": "ipb-femm-job-v1",
+      "geometry": {
+        "conductor_outer_diameter_mm": 951.5,
+        "conductor_wall_mm": 10.9,
+        "shell_outer_diameter_mm": 1498.6,
+        "shell_wall_mm": 6.86,
+        "phase_pitch_mm": 1616.2,
+        "display_length_m": 8
+      },
+      "electrical": {
+        "frequency_hz": 50,
+        "phase_current_rms_A": 20000,
+        "mode": "bonded"
+      },
+      "materials": {
+        "rho20_ohm_m": 2.826e-08,
+        "alpha_per_K": 0.00403,
+        "conductor_C": 105,
+        "shell_C": 95
+      },
+      "solver": {
+        "mesh_mm": 0.5,
+        "outer_radius_mm": 12000,
+        "software": "FEMM 4.2",
+        "external_probe_points_mm": [
+          [
+            0,
+            1500
+          ]
+        ]
+      }
+    },
+    "regions": [
+      {
+        "region": "main",
+        "phase": "A",
+        "I_re_peak_A": 28284.27126,
+        "I_im_peak_A": 3.647849149e-05,
+        "P_W_per_m": 486.9790001,
+        "area_mm2": 32194.589090000005
+      },
+      {
+        "region": "shell",
+        "phase": "A",
+        "I_re_peak_A": -27813.57875,
+        "I_im_peak_A": -947.2049056,
+        "P_W_per_m": 447.2959398,
+        "area_mm2": 32134.28676
+      },
+      {
+        "region": "main",
+        "phase": "B",
+        "I_re_peak_A": -14142.1356,
+        "I_im_peak_A": -24494.89746,
+        "P_W_per_m": 486.9799832,
+        "area_mm2": 32194.589090000005
+      },
+      {
+        "region": "shell",
+        "phase": "B",
+        "I_re_peak_A": 12599.70087,
+        "I_im_peak_A": 25301.42454,
+        "P_W_per_m": 461.9109693,
+        "area_mm2": 32134.28676
+      },
+      {
+        "region": "main",
+        "phase": "C",
+        "I_re_peak_A": -14142.13566,
+        "I_im_peak_A": 24494.89742,
+        "P_W_per_m": 486.9790521,
+        "area_mm2": 32194.589090000005
+      },
+      {
+        "region": "shell",
+        "phase": "C",
+        "I_re_peak_A": 15213.87789,
+        "I_im_peak_A": -24354.21964,
+        "P_W_per_m": 475.8163933,
+        "area_mm2": 32134.28676
+      }
+    ],
+    "mesh": {
+      "nodes": "1178804",
+      "elements": "2357366"
+    },
+    "source_run": "45609880997",
+    "commit": "03c4206180612321d80dd2634db9491d62fa3f11",
+    "run": "52111821611",
+    "attempt": "1",
+    "circuits": [
+      {
+        "circuit": "bonded_shells",
+        "I_re_peak_A": 0.0,
+        "I_im_peak_A": 0.0,
+        "V_re_V": -0.004141563908,
+        "V_im_V": -0.006058128646
+      },
+      {
+        "circuit": "phase_1",
+        "I_re_peak_A": 28284.27125,
+        "I_im_peak_A": 0.0,
+        "V_re_V": 0.0624240927,
+        "V_im_V": 0.8045740492
+      },
+      {
+        "circuit": "phase_2",
+        "I_re_peak_A": -14142.13562,
+        "I_im_peak_A": -24494.89743,
+        "V_re_V": 0.6650682012,
+        "V_im_V": -0.4699016404
+      },
+      {
+        "circuit": "phase_3",
+        "I_re_peak_A": -14142.13562,
+        "I_im_peak_A": 24494.89743,
+        "V_re_V": -0.739917661,
+        "V_im_V": -0.3528253565
+      }
+    ]
+  },
+  {
+    "job_id": 161138180322,
+    "job": {
+      "schema": "ipb-femm-job-v1",
+      "geometry": {
+        "conductor_outer_diameter_mm": 951.5,
+        "conductor_wall_mm": 10.9,
+        "shell_outer_diameter_mm": 1498.6,
+        "shell_wall_mm": 6.86,
+        "phase_pitch_mm": 1727.2,
+        "display_length_m": 8
+      },
+      "electrical": {
+        "frequency_hz": 50,
+        "phase_current_rms_A": 20000,
+        "mode": "bonded"
+      },
+      "materials": {
+        "rho20_ohm_m": 2.826e-08,
+        "alpha_per_K": 0.00403,
+        "conductor_C": 105,
+        "shell_C": 95
+      },
+      "solver": {
+        "mesh_mm": 0.5,
+        "outer_radius_mm": 12000,
+        "software": "FEMM 4.2",
+        "external_probe_points_mm": [
+          [
+            0,
+            1500
+          ]
+        ]
+      }
+    },
+    "regions": [
+      {
+        "region": "main",
+        "phase": "A",
+        "I_re_peak_A": 28284.27128,
+        "I_im_peak_A": -9.396865067e-05,
+        "P_W_per_m": 486.9780205,
+        "area_mm2": 32194.589090000005
+      },
+      {
+        "region": "shell",
+        "phase": "A",
+        "I_re_peak_A": -27998.73889,
+        "I_im_peak_A": -724.7594807,
+        "P_W_per_m": 452.2279749,
+        "area_mm2": 32134.28676
+      },
+      {
+        "region": "main",
+        "phase": "B",
+        "I_re_peak_A": -14142.13572,
+        "I_im_peak_A": -24494.89741,
+        "P_W_per_m": 486.9784172,
+        "area_mm2": 32194.589090000005
+      },
+      {
+        "region": "shell",
+        "phase": "B",
+        "I_re_peak_A": 13070.27211,
+        "I_im_peak_A": 25130.40447,
+        "P_W_per_m": 462.6444243,
+        "area_mm2": 32134.28676
+      },
+      {
+        "region": "main",
+        "phase": "C",
+        "I_re_peak_A": -14142.13556,
+        "I_im_peak_A": 24494.8975,
+        "P_W_per_m": 486.9780963,
+        "area_mm2": 32194.589090000005
+      },
+      {
+        "region": "shell",
+        "phase": "C",
+        "I_re_peak_A": 14928.46678,
+        "I_im_peak_A": -24405.64499,
+        "P_W_per_m": 471.6154587,
+        "area_mm2": 32134.28676
+      }
+    ],
+    "mesh": {
+      "nodes": "1181251",
+      "elements": "2362257"
+    },
+    "source_run": "45607323529",
+    "commit": "c52585d9f28a230e115345952a0bc469e5046788",
+    "run": "52112392582",
+    "attempt": "1",
+    "circuits": [
+      {
+        "circuit": "bonded_shells",
+        "I_re_peak_A": 0.0,
+        "I_im_peak_A": 0.0,
+        "V_re_V": -0.004018726534,
+        "V_im_V": -0.005874565567
+      },
+      {
+        "circuit": "phase_1",
+        "I_re_peak_A": 28284.27125,
+        "I_im_peak_A": 0.0,
+        "V_re_V": 0.06273651196,
+        "V_im_V": 0.8044618814
+      },
+      {
+        "circuit": "phase_2",
+        "I_re_peak_A": -14142.13562,
+        "I_im_peak_A": -24494.89743,
+        "V_re_V": 0.6646712394,
+        "V_im_V": -0.4694778814
+      },
+      {
+        "circuit": "phase_3",
+        "I_re_peak_A": -14142.13562,
+        "I_im_peak_A": 24494.89743,
+        "V_re_V": -0.7394688254,
+        "V_im_V": -0.3526131082
+      }
+    ]
+  },
+  {
+    "job_id": 161137124354,
+    "job": {
+      "schema": "ipb-femm-job-v1",
+      "geometry": {
+        "conductor_outer_diameter_mm": 951.5,
+        "conductor_wall_mm": 10.9,
+        "shell_outer_diameter_mm": 1498.6,
+        "shell_wall_mm": 6.86,
+        "phase_pitch_mm": 1600,
+        "display_length_m": 8
+      },
+      "electrical": {
+        "frequency_hz": 50,
+        "phase_current_rms_A": 20000,
+        "mode": "bonded"
+      },
+      "materials": {
+        "rho20_ohm_m": 2.826e-08,
+        "alpha_per_K": 0.00403,
+        "conductor_C": 105,
+        "shell_C": 95
+      },
+      "solver": {
+        "mesh_mm": 1,
+        "outer_radius_mm": 12000,
+        "software": "FEMM 4.2",
+        "external_probe_points_mm": [
+          [
+            0,
+            1500
+          ]
+        ]
+      }
+    },
+    "regions": [
+      {
+        "region": "main",
+        "phase": "A",
+        "I_re_peak_A": 28284.27122,
+        "I_im_peak_A": -4.808285589e-05,
+        "P_W_per_m": 486.8197378,
+        "area_mm2": 32205.62515
+      },
+      {
+        "region": "shell",
+        "phase": "A",
+        "I_re_peak_A": -27759.09225,
+        "I_im_peak_A": -1001.162968,
+        "P_W_per_m": 445.766307,
+        "area_mm2": 32145.30216
+      },
+      {
+        "region": "main",
+        "phase": "B",
+        "I_re_peak_A": -14142.13565,
+        "I_im_peak_A": -24494.89739,
+        "P_W_per_m": 486.8215008,
+        "area_mm2": 32205.62515
+      },
+      {
+        "region": "shell",
+        "phase": "B",
+        "I_re_peak_A": 12471.36192,
+        "I_im_peak_A": 25334.90209,
+        "P_W_per_m": 461.3802015,
+        "area_mm2": 32145.30216
+      },
+      {
+        "region": "main",
+        "phase": "C",
+        "I_re_peak_A": -14142.13557,
+        "I_im_peak_A": 24494.89742,
+        "P_W_per_m": 486.8202153,
+        "area_mm2": 32205.62515
+      },
+      {
+        "region": "shell",
+        "phase": "C",
+        "I_re_peak_A": 15287.73032,
+        "I_im_peak_A": -24333.73913,
+        "P_W_per_m": 476.6503874,
+        "area_mm2": 32145.30216
+      }
+    ],
+    "mesh": {
+      "nodes": "384911",
+      "elements": "769580"
+    },
+    "variant": "arc1.5",
+    "source_run": "45631607104",
+    "commit": "4fb3aa9e08e80507ad7ad4c8e15ab3dadc91b64c",
+    "run": "52112051117",
+    "attempt": "1",
+    "circuits": [
+      {
+        "circuit": "bonded_shells",
+        "I_re_peak_A": 0.0,
+        "I_im_peak_A": 0.0,
+        "V_re_V": -0.004166087699,
+        "V_im_V": -0.006083383162
+      },
+      {
+        "circuit": "phase_1",
+        "I_re_peak_A": 28284.27125,
+        "I_im_peak_A": 0.0,
+        "V_re_V": 0.06232101752,
+        "V_im_V": 0.8045586482
+      },
+      {
+        "circuit": "phase_2",
+        "I_re_peak_A": -14142.13562,
+        "I_im_peak_A": -24494.89743,
+        "V_re_V": 0.6651685908,
+        "V_im_V": -0.4699425368
+      },
+      {
+        "circuit": "phase_3",
+        "I_re_peak_A": -14142.13562,
+        "I_im_peak_A": 24494.89743,
+        "V_re_V": -0.7399948266,
+        "V_im_V": -0.3528728749
+      }
+    ]
+  },
+  {
+    "job_id": 161137124330,
+    "job": {
+      "schema": "ipb-femm-job-v1",
+      "geometry": {
+        "conductor_outer_diameter_mm": 951.5,
+        "conductor_wall_mm": 10.9,
+        "shell_outer_diameter_mm": 1498.6,
+        "shell_wall_mm": 6.86,
+        "phase_pitch_mm": 1616.2,
+        "display_length_m": 8
+      },
+      "electrical": {
+        "frequency_hz": 50,
+        "phase_current_rms_A": 20000,
+        "mode": "bonded"
+      },
+      "materials": {
+        "rho20_ohm_m": 2.826e-08,
+        "alpha_per_K": 0.00403,
+        "conductor_C": 105,
+        "shell_C": 95
+      },
+      "solver": {
+        "mesh_mm": 1,
+        "outer_radius_mm": 12000,
+        "software": "FEMM 4.2",
+        "external_probe_points_mm": [
+          [
+            0,
+            1500
+          ]
+        ]
+      }
+    },
+    "regions": [
+      {
+        "region": "main",
+        "phase": "A",
+        "I_re_peak_A": 28284.27123,
+        "I_im_peak_A": 6.484748085e-05,
+        "P_W_per_m": 486.819548,
+        "area_mm2": 32205.62515
+      },
+      {
+        "region": "shell",
+        "phase": "A",
+        "I_re_peak_A": -27813.44798,
+        "I_im_peak_A": -948.2222087,
+        "P_W_per_m": 447.1418231,
+        "area_mm2": 32145.30216
+      },
+      {
+        "region": "main",
+        "phase": "B",
+        "I_re_peak_A": -14142.13556,
+        "I_im_peak_A": -24494.89745,
+        "P_W_per_m": 486.8207106,
+        "area_mm2": 32205.62515
+      },
+      {
+        "region": "shell",
+        "phase": "B",
+        "I_re_peak_A": 12598.68565,
+        "I_im_peak_A": 25302.81723,
+        "P_W_per_m": 461.784505,
+        "area_mm2": 32145.30216
+      },
+      {
+        "region": "main",
+        "phase": "C",
+        "I_re_peak_A": -14142.13568,
+        "I_im_peak_A": 24494.89738,
+        "P_W_per_m": 486.8198193,
+        "area_mm2": 32205.62515
+      },
+      {
+        "region": "shell",
+        "phase": "C",
+        "I_re_peak_A": 15214.76233,
+        "I_im_peak_A": -24354.59502,
+        "P_W_per_m": 475.6816265,
+        "area_mm2": 32145.30216
+      }
+    ],
+    "mesh": {
+      "nodes": "383534",
+      "elements": "766824"
+    },
+    "variant": "arc1.5",
+    "source_run": "45609880997",
+    "commit": "4fb3aa9e08e80507ad7ad4c8e15ab3dadc91b64c",
+    "run": "52112051117",
+    "attempt": "1",
+    "circuits": [
+      {
+        "circuit": "bonded_shells",
+        "I_re_peak_A": 0.0,
+        "I_im_peak_A": 0.0,
+        "V_re_V": -0.004146868352,
+        "V_im_V": -0.00605350766
+      },
+      {
+        "circuit": "phase_1",
+        "I_re_peak_A": 28284.27125,
+        "I_im_peak_A": 0.0,
+        "V_re_V": 0.06239702056,
+        "V_im_V": 0.8045429149
+      },
+      {
+        "circuit": "phase_2",
+        "I_re_peak_A": -14142.13562,
+        "I_im_peak_A": -24494.89743,
+        "V_re_V": 0.6650519959,
+        "V_im_V": -0.469867265
+      },
+      {
+        "circuit": "phase_3",
+        "I_re_peak_A": -14142.13562,
+        "I_im_peak_A": 24494.89743,
+        "V_re_V": -0.7398614822,
+        "V_im_V": -0.352809584
+      }
+    ]
+  },
+  {
+    "job_id": 161137124287,
+    "job": {
+      "schema": "ipb-femm-job-v1",
+      "geometry": {
+        "conductor_outer_diameter_mm": 951.5,
+        "conductor_wall_mm": 10.9,
+        "shell_outer_diameter_mm": 1498.6,
+        "shell_wall_mm": 6.86,
+        "phase_pitch_mm": 1600,
+        "display_length_m": 8
+      },
+      "electrical": {
+        "frequency_hz": 50,
+        "phase_current_rms_A": 20000,
+        "mode": "bonded"
+      },
+      "materials": {
+        "rho20_ohm_m": 2.826e-08,
+        "alpha_per_K": 0.00403,
+        "conductor_C": 105,
+        "shell_C": 95
+      },
+      "solver": {
+        "mesh_mm": 1,
+        "outer_radius_mm": 12000,
+        "software": "FEMM 4.2",
+        "external_probe_points_mm": [
+          [
+            0,
+            1500
+          ]
+        ]
+      }
+    },
+    "regions": [
+      {
+        "region": "main",
+        "phase": "A",
+        "I_re_peak_A": 28284.27126,
+        "I_im_peak_A": -1.071097037e-05,
+        "P_W_per_m": 486.7803701,
+        "area_mm2": 32208.38452
+      },
+      {
+        "region": "shell",
+        "phase": "A",
+        "I_re_peak_A": -27759.0602,
+        "I_im_peak_A": -1000.859751,
+        "P_W_per_m": 445.7289399,
+        "area_mm2": 32148.056360000002
+      },
+      {
+        "region": "main",
+        "phase": "B",
+        "I_re_peak_A": -14142.13564,
+        "I_im_peak_A": -24494.89743,
+        "P_W_per_m": 486.7823916,
+        "area_mm2": 32208.38452
+      },
+      {
+        "region": "shell",
+        "phase": "B",
+        "I_re_peak_A": 12470.70938,
+        "I_im_peak_A": 25334.50997,
+        "P_W_per_m": 461.3232665,
+        "area_mm2": 32148.056360000002
+      },
+      {
+        "region": "main",
+        "phase": "C",
+        "I_re_peak_A": -14142.13562,
+        "I_im_peak_A": 24494.89744,
+        "P_W_per_m": 486.7808198,
+        "area_mm2": 32208.38452
+      },
+      {
+        "region": "shell",
+        "phase": "C",
+        "I_re_peak_A": 15288.35082,
+        "I_im_peak_A": -24333.65022,
+        "P_W_per_m": 476.6201075,
+        "area_mm2": 32148.056360000002
+      }
+    ],
+    "mesh": {
+      "nodes": "383901",
+      "elements": "767557"
+    },
+    "variant": "arc0.75",
+    "source_run": "45631607104",
+    "commit": "4fb3aa9e08e80507ad7ad4c8e15ab3dadc91b64c",
+    "run": "52112051117",
+    "attempt": "1",
+    "circuits": [
+      {
+        "circuit": "bonded_shells",
+        "I_re_peak_A": 0.0,
+        "I_im_peak_A": 0.0,
+        "V_re_V": -0.004160397944,
+        "V_im_V": -0.006079515689
+      },
+      {
+        "circuit": "phase_1",
+        "I_re_peak_A": 28284.27125,
+        "I_im_peak_A": 0.0,
+        "V_re_V": 0.06232114309,
+        "V_im_V": 0.8045578509
+      },
+      {
+        "circuit": "phase_2",
+        "I_re_peak_A": -14142.13562,
+        "I_im_peak_A": -24494.89743,
+        "V_re_V": 0.6651626565,
+        "V_im_V": -0.4699247142
+      },
+      {
+        "circuit": "phase_3",
+        "I_re_peak_A": -14142.13562,
+        "I_im_peak_A": 24494.89743,
+        "V_re_V": -0.7399574003,
+        "V_im_V": -0.352856813
+      }
+    ]
+  },
+  {
+    "job_id": 161137124329,
+    "job": {
+      "schema": "ipb-femm-job-v1",
+      "geometry": {
+        "conductor_outer_diameter_mm": 951.5,
+        "conductor_wall_mm": 10.9,
+        "shell_outer_diameter_mm": 1498.6,
+        "shell_wall_mm": 6.86,
+        "phase_pitch_mm": 1616.2,
+        "display_length_m": 8
+      },
+      "electrical": {
+        "frequency_hz": 50,
+        "phase_current_rms_A": 20000,
+        "mode": "bonded"
+      },
+      "materials": {
+        "rho20_ohm_m": 2.826e-08,
+        "alpha_per_K": 0.00403,
+        "conductor_C": 105,
+        "shell_C": 95
+      },
+      "solver": {
+        "mesh_mm": 1,
+        "outer_radius_mm": 12000,
+        "software": "FEMM 4.2",
+        "external_probe_points_mm": [
+          [
+            0,
+            1500
+          ]
+        ]
+      }
+    },
+    "regions": [
+      {
+        "region": "main",
+        "phase": "A",
+        "I_re_peak_A": 28284.27109,
+        "I_im_peak_A": -8.307146315e-05,
+        "P_W_per_m": 486.7806034,
+        "area_mm2": 32208.38452
+      },
+      {
+        "region": "shell",
+        "phase": "A",
+        "I_re_peak_A": -27813.24576,
+        "I_im_peak_A": -948.3027931,
+        "P_W_per_m": 447.0982825,
+        "area_mm2": 32148.056360000002
+      },
+      {
+        "region": "main",
+        "phase": "B",
+        "I_re_peak_A": -14142.13562,
+        "I_im_peak_A": -24494.89726,
+        "P_W_per_m": 486.7818217,
+        "area_mm2": 32208.38452
+      },
+      {
+        "region": "shell",
+        "phase": "B",
+        "I_re_peak_A": 12597.80621,
+        "I_im_peak_A": 25302.97576,
+        "P_W_per_m": 461.7372952,
+        "area_mm2": 32148.056360000002
+      },
+      {
+        "region": "main",
+        "phase": "C",
+        "I_re_peak_A": -14142.13549,
+        "I_im_peak_A": 24494.89734,
+        "P_W_per_m": 486.7803433,
+        "area_mm2": 32208.38452
+      },
+      {
+        "region": "shell",
+        "phase": "C",
+        "I_re_peak_A": 15215.43955,
+        "I_im_peak_A": -24354.67297,
+        "P_W_per_m": 475.6547667,
+        "area_mm2": 32148.056360000002
+      }
+    ],
+    "mesh": {
+      "nodes": "382624",
+      "elements": "765004"
+    },
+    "variant": "arc0.75",
+    "source_run": "45609880997",
+    "commit": "4fb3aa9e08e80507ad7ad4c8e15ab3dadc91b64c",
+    "run": "52112051117",
+    "attempt": "1",
+    "circuits": [
+      {
+        "circuit": "bonded_shells",
+        "I_re_peak_A": 0.0,
+        "I_im_peak_A": 0.0,
+        "V_re_V": -0.00414103153,
+        "V_im_V": -0.006053299876
+      },
+      {
+        "circuit": "phase_1",
+        "I_re_peak_A": 28284.27125,
+        "I_im_peak_A": 0.0,
+        "V_re_V": 0.06239716043,
+        "V_im_V": 0.8044844952
+      },
+      {
+        "circuit": "phase_2",
+        "I_re_peak_A": -14142.13562,
+        "I_im_peak_A": -24494.89743,
+        "V_re_V": 0.6650402979,
+        "V_im_V": -0.4698502466
+      },
+      {
+        "circuit": "phase_3",
+        "I_re_peak_A": -14142.13562,
+        "I_im_peak_A": 24494.89743,
+        "V_re_V": -0.7398689818,
+        "V_im_V": -0.3528229917
+      }
+    ]
+  },
+  {
+    "job_id": 161137124092,
+    "job": {
+      "schema": "ipb-femm-job-v1",
+      "geometry": {
+        "conductor_outer_diameter_mm": 951.5,
+        "conductor_wall_mm": 10.9,
+        "shell_outer_diameter_mm": 1498.6,
+        "shell_wall_mm": 6.86,
+        "phase_pitch_mm": 1600,
+        "display_length_m": 8
+      },
+      "electrical": {
+        "frequency_hz": 50,
+        "phase_current_rms_A": 20000,
+        "mode": "bonded"
+      },
+      "materials": {
+        "rho20_ohm_m": 2.826e-08,
+        "alpha_per_K": 0.00403,
+        "conductor_C": 105,
+        "shell_C": 95
+      },
+      "solver": {
+        "mesh_mm": 1,
+        "outer_radius_mm": 12000,
+        "software": "FEMM 4.2",
+        "external_air_mesh_mm": 125,
+        "external_probe_points_mm": [
+          [
+            0,
+            1500
+          ]
+        ]
+      }
+    },
+    "regions": [
+      {
+        "region": "main",
+        "phase": "A",
+        "I_re_peak_A": 28284.27125,
+        "I_im_peak_A": 3.087010502e-05,
+        "P_W_per_m": 486.9798663,
+        "area_mm2": 32194.589090000005
+      },
+      {
+        "region": "shell",
+        "phase": "A",
+        "I_re_peak_A": -27760.40368,
+        "I_im_peak_A": -999.2994111,
+        "P_W_per_m": 445.9559025,
+        "area_mm2": 32134.28676
+      },
+      {
+        "region": "main",
+        "phase": "B",
+        "I_re_peak_A": -14142.1356,
+        "I_im_peak_A": -24494.89745,
+        "P_W_per_m": 486.9804177,
+        "area_mm2": 32194.589090000005
+      },
+      {
+        "region": "shell",
+        "phase": "B",
+        "I_re_peak_A": 12474.60382,
+        "I_im_peak_A": 25333.41789,
+        "P_W_per_m": 461.537102,
+        "area_mm2": 32134.28676
+      },
+      {
+        "region": "main",
+        "phase": "C",
+        "I_re_peak_A": -14142.13565,
+        "I_im_peak_A": 24494.89741,
+        "P_W_per_m": 486.9803067,
+        "area_mm2": 32194.589090000005
+      },
+      {
+        "region": "shell",
+        "phase": "C",
+        "I_re_peak_A": 15285.79987,
+        "I_im_peak_A": -24334.11848,
+        "P_W_per_m": 476.7884968,
+        "area_mm2": 32134.28676
+      }
+    ],
+    "mesh": {
+      "nodes": "414265",
+      "elements": "828046"
+    },
+    "variant": "air2",
+    "source_run": "45631607104",
+    "commit": "4fb3aa9e08e80507ad7ad4c8e15ab3dadc91b64c",
+    "run": "52112051117",
+    "attempt": "1",
+    "circuits": [
+      {
+        "circuit": "bonded_shells",
+        "I_re_peak_A": 0.0,
+        "I_im_peak_A": 0.0,
+        "V_re_V": -0.004154701908,
+        "V_im_V": -0.00607044253
+      },
+      {
+        "circuit": "phase_1",
+        "I_re_peak_A": 28284.27125,
+        "I_im_peak_A": 0.0,
+        "V_re_V": 0.06235611219,
+        "V_im_V": 0.8047206695
+      },
+      {
+        "circuit": "phase_2",
+        "I_re_peak_A": -14142.13562,
+        "I_im_peak_A": -24494.89743,
+        "V_re_V": 0.6652927757,
+        "V_im_V": -0.4700207522
+      },
+      {
+        "circuit": "phase_3",
+        "I_re_peak_A": -14142.13562,
+        "I_im_peak_A": 24494.89743,
+        "V_re_V": -0.7401177612,
+        "V_im_V": -0.3529121975
+      }
+    ]
+  },
+  {
+    "job_id": 161137124308,
+    "job": {
+      "schema": "ipb-femm-job-v1",
+      "geometry": {
+        "conductor_outer_diameter_mm": 951.5,
+        "conductor_wall_mm": 10.9,
+        "shell_outer_diameter_mm": 1498.6,
+        "shell_wall_mm": 6.86,
+        "phase_pitch_mm": 1616.2,
+        "display_length_m": 8
+      },
+      "electrical": {
+        "frequency_hz": 50,
+        "phase_current_rms_A": 20000,
+        "mode": "bonded"
+      },
+      "materials": {
+        "rho20_ohm_m": 2.826e-08,
+        "alpha_per_K": 0.00403,
+        "conductor_C": 105,
+        "shell_C": 95
+      },
+      "solver": {
+        "mesh_mm": 1,
+        "outer_radius_mm": 12000,
+        "software": "FEMM 4.2",
+        "external_air_mesh_mm": 125,
+        "external_probe_points_mm": [
+          [
+            0,
+            1500
+          ]
+        ]
+      }
+    },
+    "regions": [
+      {
+        "region": "main",
+        "phase": "A",
+        "I_re_peak_A": 28284.27124,
+        "I_im_peak_A": 8.680543764e-06,
+        "P_W_per_m": 486.9799046,
+        "area_mm2": 32194.589090000005
+      },
+      {
+        "region": "shell",
+        "phase": "A",
+        "I_re_peak_A": -27814.557,
+        "I_im_peak_A": -946.5671457,
+        "P_W_per_m": 447.3270591,
+        "area_mm2": 32134.28676
+      },
+      {
+        "region": "main",
+        "phase": "B",
+        "I_re_peak_A": -14142.13561,
+        "I_im_peak_A": -24494.89743,
+        "P_W_per_m": 486.9798539,
+        "area_mm2": 32194.589090000005
+      },
+      {
+        "region": "shell",
+        "phase": "B",
+        "I_re_peak_A": 12601.58049,
+        "I_im_peak_A": 25301.47868,
+        "P_W_per_m": 461.9424881,
+        "area_mm2": 32134.28676
+      },
+      {
+        "region": "main",
+        "phase": "C",
+        "I_re_peak_A": -14142.13563,
+        "I_im_peak_A": 24494.89741,
+        "P_W_per_m": 486.97867,
+        "area_mm2": 32194.589090000005
+      },
+      {
+        "region": "shell",
+        "phase": "C",
+        "I_re_peak_A": 15212.9765,
+        "I_im_peak_A": -24354.91154,
+        "P_W_per_m": 475.8213687,
+        "area_mm2": 32134.28676
+      }
+    ],
+    "mesh": {
+      "nodes": "413782",
+      "elements": "827074"
+    },
+    "variant": "air2",
+    "source_run": "45609880997",
+    "commit": "4fb3aa9e08e80507ad7ad4c8e15ab3dadc91b64c",
+    "run": "52112051117",
+    "attempt": "1",
+    "circuits": [
+      {
+        "circuit": "bonded_shells",
+        "I_re_peak_A": 0.0,
+        "I_im_peak_A": 0.0,
+        "V_re_V": -0.004134770471,
+        "V_im_V": -0.006041865224
+      },
+      {
+        "circuit": "phase_1",
+        "I_re_peak_A": 28284.27125,
+        "I_im_peak_A": 0.0,
+        "V_re_V": 0.06243268086,
+        "V_im_V": 0.8046851986
+      },
+      {
+        "circuit": "phase_2",
+        "I_re_peak_A": -14142.13562,
+        "I_im_peak_A": -24494.89743,
+        "V_re_V": 0.665171107,
+        "V_im_V": -0.4699434551
+      },
+      {
+        "circuit": "phase_3",
+        "I_re_peak_A": -14142.13562,
+        "I_im_peak_A": 24494.89743,
+        "V_re_V": -0.7400137777,
+        "V_im_V": -0.3528676211
+      }
+    ]
+  }
+]
