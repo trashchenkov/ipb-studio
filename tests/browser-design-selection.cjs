@@ -40,7 +40,7 @@ async function exerciseSelection(reloaded) {
     check(actual.sort().join() === expected.sort().join(), 'Expected ' + expected + ', got ' + actual);
   };
   const goals = (...expected) => {
-    const active = ['Width', 'Gap', 'Metal', 'Loss'].filter(key => get('#selectionGoal' + key).checked);
+    const active = ['Width', 'Gap', 'Metal', 'Loss', 'PhaseLoss'].filter(key => get('#selectionGoal' + key).checked);
     check(active.join() === expected.join(), 'Expected goals ' + expected + ', got ' + active);
   };
   const ranks = (...expected) => {
@@ -62,12 +62,14 @@ async function exerciseSelection(reloaded) {
     verdicts('conditional', 'fail');
     goals('Width', 'Metal');
     check(get('#selectionSweepAxis').value === 'width+gap', 'Reload lost the joint sweep');
+    check(get('#selectionPhaseLoss').value === '40', 'Reload lost the per-phase limit');
     fill('#selectionSweepAxis', 'width');
     open('design');
     get('#newLocalProject').click();
     check(get('#projectSelect').value !== originalProject, 'New project was not activated');
     open('selection');
     check(!get('#selectionLoss').value && !get('#selectionPitches').value, 'Project inherited selection limits');
+    check(!get('#selectionPhaseLoss').value, 'New project inherited the per-phase limit');
     goals();
     check(!get('#selectionSweepAxis').value, 'New project inherited the selected sweep');
     open('design');
@@ -76,6 +78,7 @@ async function exerciseSelection(reloaded) {
     verdicts('conditional', 'fail');
     goals('Width', 'Metal');
     check(get('#selectionSweepAxis').value === 'width', 'Switching projects lost the selected sweep');
+    check(get('#selectionPhaseLoss').value === '40', 'Switching projects lost the per-phase limit');
     fill('#selectionSweepAxis', '');
     fill('#selectionLoss', '120');
     verdicts('pass', 'fail');
@@ -130,6 +133,23 @@ async function exerciseSelection(reloaded) {
   check(get('#selectionRevision').textContent.includes('Парето · 0 из 1') &&
     get('#selectionRevision').textContent.includes('Весь список · 1 из 2'), 'Wrong survival counts');
   fill('#selectionGap', '228.6');
+  const pair = get('#selectionPair');
+  pair.open = true;
+  const freeze = pair.querySelector('[data-action="freeze"]');
+  check(freeze.disabled, 'Empty sets accepted');
+  pair.querySelectorAll('[data-set="regular"]')[0].click();
+  check(freeze.disabled, 'Unequal sets accepted');
+  pair.querySelectorAll('[data-set="reserve"]')[1].click();
+  check(!freeze.disabled, 'Distinct equal sets rejected');
+  freeze.click();
+  fill('#selectionGap', '300');
+  check(!pair.querySelector('[data-set]') && get('#selectionRemember').disabled, 'Selection is not frozen');
+  check(pair.innerText.includes('Решение потеряно') && pair.innerText.includes('Есть решение'),
+    'Expected only the reserve to survive');
+  fill('#selectionGap', '228.6');
+  pair.querySelector('[data-action="reset-sets"]').click();
+  check(!get('#selectionRemember').disabled && !get('#selectionReference').textContent, 'Stale baseline');
+  pair.open = false;
   // The second pitch is needed once the smaller clearance no longer suffices.
   fill('#selectionSweepAxis', 'gap');
   outcomes('pareto', 'full', 'empty', 'none');
@@ -211,6 +231,12 @@ async function exerciseSelection(reloaded) {
   await importLoss(10);
   open('selection');
   verdicts('pass', 'fail');
+  // The conductor and shell each dissipate 10 W/m, so each phase dissipates 20.
+  fill('#selectionPhaseLoss', '19.9');
+  verdicts('fail', 'fail');
+  fill('#selectionPhaseLoss', '20');
+  verdicts('pass', 'fail');
+  fill('#selectionPhaseLoss', '');
   fill('#selectionCurrents', '19100;20100');
   verdicts('unknown', 'fail');
   get('#selectionRows [data-verdict="unknown"] [data-action="calculate"]').click();
@@ -218,6 +244,31 @@ async function exerciseSelection(reloaded) {
     'Already computed scenario requested again');
   await importLoss(20);
   open('selection');
+  verdicts('conditional', 'fail');
+  get('#selectionGoalPhaseLoss').click();
+  goals('PhaseLoss');
+  fill('#selectionSweepAxis', 'phaseLoss');
+  check(!get('#selectionSweep').querySelector('[data-band]'), 'Fixed sum violation disappeared');
+  fill('#selectionLoss', '120');
+  check(get('#selectionSweep').querySelector('[data-band]'), 'Phase sweep not shown');
+  fill('#selectionSweepAxis', '');
+  get('#selectionGoalPhaseLoss').click();
+  fill('#selectionLoss', '100');
+  // The second current passes 40 W/m per phase but fails 100 W/m in total.
+  fill('#selectionPhaseLoss', '40');
+  verdicts('conditional', 'fail');
+  fill('#selectionLoss', '');
+  verdicts('pass', 'fail');
+  fill('#selectionPhaseLoss', '39.9');
+  verdicts('conditional', 'fail');
+  const scenarios = get('#selectionRows [data-verdict="conditional"]').querySelectorAll('.scenario');
+  check(scenarios.length === 2 && /\b20\b/.test(scenarios[0].innerText) &&
+    /\b40\b/.test(scenarios[1].innerText), 'Expected per-phase losses at both currents');
+  check([...scenarios].every(s => s.querySelector('[data-action="result"]') &&
+    !s.querySelector('[data-action="calculate"]')), 'Changing loss limits should reuse both FEMM results');
+  fill('#selectionPhaseLoss', '40');
+  verdicts('pass', 'fail');
+  fill('#selectionLoss', '100');
   verdicts('conditional', 'fail');
   get('#selectionGoalWidth').click();
   get('#selectionGoalMetal').click();

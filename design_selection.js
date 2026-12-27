@@ -8,7 +8,10 @@
   else root.IPBSelection = api;
 })(globalThis, function(geometry, joint) {
   'use strict';
-  const fields = ['pitches', 'currents', 'width', 'gap', 'loss'];
+  const fields = ['pitches', 'currents', 'width', 'gap', 'loss', 'phaseLoss'];
+  const lossKeys = ['loss', 'phaseLoss'];
+  const isLoss = k => lossKeys.includes(k);
+  const score = (s, k) => k === 'phaseLoss' ? s?.phaseValue : s?.value;
   const labels = {
     pass: 'Проходит заданные проверки', fail: 'Исключён',
     conditional: 'Зависит от тока', unknown: 'Недостаточно данных',
@@ -52,17 +55,22 @@
   }
 
   // Reject missing, duplicate and coerced values even for previously saved records.
-  function totalLoss(regions) {
+  function losses(regions) {
     if (!Array.isArray(regions) || regions.length !== 6) return null;
     const keys = new Set();
+    const phases = {A:0, B:0, C:0};
     let sum = 0;
     for (const r of regions) {
       if (!r || !['main','shell'].includes(r.region) || !['A','B','C'].includes(r.phase) ||
           !Number.isFinite(r.P_W_per_m) || r.P_W_per_m < 0) return null;
       keys.add(r.region + '/' + r.phase);
+      phases[r.phase] += r.P_W_per_m;
       sum += r.P_W_per_m;
     }
-    return keys.size === 6 && Number.isFinite(sum) ? sum : null;
+    if (keys.size !== 6 || !Number.isFinite(sum)) return null;
+    const phaseLoss = Math.max(...Object.values(phases));
+    const worstPhases = Object.keys(phases).filter(k => phases[k] === phaseLoss);
+    return {loss: sum, phases, phaseLoss, worstPhases};
   }
 
   // Normalize only machine roundoff at inclusive limits, never engineering tolerances.
@@ -81,7 +89,8 @@
     width: {label: 'Ширина', unit: 'мм', direction: 'min'},
     gap:   {label: 'Зазор', unit: 'мм', direction: 'max'},
     metal: {label: 'Сечение металла', unit: 'мм²', direction: 'min'},
-    loss:  {label: 'Потери', unit: 'Вт/м', direction: 'min'}
+    loss:  {label: 'Потери трёх фаз', unit: 'Вт/м', direction: 'min'},
+    phaseLoss: {label: 'Максимум потерь по фазам', unit: 'Вт/м', direction: 'min'}
   };
   const ranks = {
     pareto: 'Парето и Слейтер', slater: 'Только Слейтер', dominated: 'Уступает по всем критериям',
@@ -112,13 +121,13 @@
 
   function compareDesigns(rows, goals, currents) {
     if (!goals.length) return null;
-    const axes = goals.flatMap(k => k === 'loss'
-      ? currents.map((current, i) => ({...criteria.loss, key: 'loss', current, scenario: i}))
+    const axes = goals.flatMap(k => isLoss(k)
+      ? currents.map((current, i) => ({...criteria[k], key: k, current, scenario: i}))
       : [{...criteria[k], key: k}]);
 
     const entries = rows.map(row => {
-      const values = axes.map(a => a.key === 'loss'
-        ? row.scenarios[a.scenario]?.value ?? null : row[a.key] ?? null);
+      const values = axes.map(a => isLoss(a.key)
+        ? score(row.scenarios[a.scenario], a.key) ?? null : row[a.key] ?? null);
       const entry = {name: row.name, values};
       // A single proven violation precludes a solution for ALL currents.
       // Keep the separate engineering verdict for alternative operating conditions.
@@ -173,7 +182,8 @@
     const limits = {
       width: state.width.trim() ? number(state.width, 'Ширина') : null,
       gap: state.gap.trim() ? number(state.gap, 'Зазор', true) : null,
-      loss: state.loss.trim() ? number(state.loss, 'Потери', true) : null
+      loss: state.loss.trim() ? number(state.loss, 'Суммарные потери', true) : null,
+      phaseLoss: state.phaseLoss?.trim() ? number(state.phaseLoss, 'Потери каждой фазы', true) : null
     };
     const designs = new Map();
     function add(name, g) {
@@ -186,14 +196,15 @@
 
     // Rebuild on every edit or result import. Never carry a verdict across requests.
     const index = new Map();
-    const needLoss = forceLoss || limits.loss !== null || goals.includes('loss');
+    const required = lossKeys.filter(k => limits[k] !== null);
+    const needLoss = forceLoss || required.length > 0 || goals.some(isLoss);
     if (needLoss) for (const r of records) {
       if (!nominal(r.job) || r.thermal || r.requested_job) continue;
-      const loss = totalLoss(r.regions);
-      if (loss === null) continue;
+      const measures = losses(r.regions);
+      if (measures === null) continue;
       const key = cfgKey(r.job);
       if (!index.has(key)) index.set(key, []);
-      index.get(key).push({id: r.id, source: r.source, label: r.label, loss});
+      index.get(key).push({id: r.id, source: r.source, label: r.label, ...measures});
     }
 
     const rows = [];
@@ -230,24 +241,29 @@
           const job = {...request, electrical: {...request.electrical, phase_current_rms_A: current}};
           const errors = validate(job);
           const evidence = errors.length ? [] : index.get(cfgKey(job)) || [];
-          const answers = new Set(evidence.map(e => limits.loss === null ? 'available' :
-            le(e.loss, limits.loss) ? 'pass' : 'fail'));
+          // Check both limits on one result. Never assemble a pass from separate runs.
+          const answers = new Set(evidence.map(e => !required.length ? 'available' :
+            required.every(k => le(e[k], limits[k])) ? 'pass' : 'fail'));
           const status = errors.length ? 'invalid' : !answers.size ? 'missing' :
             answers.size > 1 ? 'conflict' : answers.has('available') ? 'available' :
             answers.has('fail') ? 'fail' : 'pass';
           // Consensus on a limit does not imply a unique numerical objective.
-          const values = new Set(evidence.map(e => comparable(e.loss)));
-          const value = values.size === 1 && status !== 'conflict' ? values.values().next().value : null;
-          row.scenarios.push({current, job, evidence, status, value, errors});
+          const consensus = key => {
+            const values = new Set(evidence.map(e => comparable(e[key])));
+            return values.size === 1 && status !== 'conflict' ? values.values().next().value : null;
+          };
+          row.scenarios.push({current, job, evidence, status, value: consensus('loss'),
+            phaseValue: consensus('phaseLoss'), errors});
         }
-        if (limits.loss !== null) row.verdict = verdict(row.scenarios);
+        if (required.length) row.verdict = verdict(row.scenarios);
       }
     }
     return {limits, currents, rows, comparison: compareDesigns(rows, goals, currents)};
   }
 
   const sweepLabels = {
-    gap: 'Минимальный зазор, мм', width: 'Предельная ширина, мм', loss: 'Предельные потери, Вт/м'
+    gap: 'Минимальный зазор, мм', width: 'Предельная ширина, мм', loss: 'Предел суммы потерь трёх фаз, Вт/м',
+    phaseLoss: 'Предел потерь каждой фазы, Вт/м'
   };
   const strategyLabels = {
     pareto: 'Парето', slater: 'Слейтер', reserve: 'Парето + резерв', extended: 'Парето с учётом предела'
@@ -258,7 +274,10 @@
   };
   const jointAxes = {
     'width+gap':['gap','width'], 'width+loss':['width','loss'],
-    'gap+loss':['gap','loss'], 'width+gap+loss':['gap','width','loss']
+    'gap+loss':['gap','loss'], 'width+gap+loss':['gap','width','loss'],
+    'loss+phaseLoss':['loss','phaseLoss'], 'width+phaseLoss':['width','phaseLoss'],
+    'gap+phaseLoss':['gap','phaseLoss'], 'width+gap+phaseLoss':['gap','width','phaseLoss'],
+    'width+loss+phaseLoss':['width','loss','phaseLoss'], 'gap+loss+phaseLoss':['gap','loss','phaseLoss']
   };
   function readAxis(axis = '') {
     if (typeof axis !== 'string' || (axis && !Object.hasOwn(sweepLabels, axis) && !Object.hasOwn(jointAxes, axis)))
@@ -274,7 +293,7 @@
     const varying = jointAxes[axis] || [axis];
     const relaxed = {...state};
     for (const k of varying) relaxed[k] = '';
-    const pool = evaluateBase(relaxed, inputs, varying.includes('loss'));
+    const pool = evaluateBase(relaxed, inputs, varying.some(isLoss));
     report.sweep = sweepLimits(axis, report, pool);
     return report;
   }
@@ -282,7 +301,7 @@
   function sweepLimits(axis, initial, pool) {
     const gap = axis === 'gap';
     const varying = jointAxes[axis] || [axis];
-    const varyLoss = varying.includes('loss');
+    const metrics = lossKeys.filter(k => varying.includes(k) || pool.comparison.goals.includes(k));
     const result = {
       axis, baseline: jointAxes[axis] ? varying.map(k => initial.limits[k]) : initial.limits[axis], candidates: [], incomplete: [], excluded: [], bands: []
     };
@@ -297,13 +316,13 @@
       // Two runs on the same side of today's limit may diverge tomorrow.
       const unresolved = row.scenarios.filter(s => s.status === 'conflict' ||
         s.status === 'missing' || s.status === 'invalid' ||
-        ((varyLoss || pool.comparison.goals.includes('loss')) &&
-          (s.value === null || (varyLoss && new Set(s.evidence.map(e => e.loss)).size > 1))));
+        metrics.some(k => score(s, k) === null ||
+          (varying.includes(k) && new Set(s.evidence.map(e => e[k])).size > 1)));
       if (entry.rank === 'pending' || unresolved.length) {
         result.incomplete.push({name: row.name, scenarios: unresolved});
         continue;
       }
-      const limits = varying.map(k => k === 'loss' ? Math.max(...row.scenarios.map(s => s.evidence[0].loss)) : row[k]);
+      const limits = varying.map(k => isLoss(k) ? Math.max(...row.scenarios.map(s => s.evidence[0][k])) : row[k]);
       const bounds = jointAxes[axis] ? {limits, scale:varying.map(k => k === 'gap' ? row.geometry.shell_outer_diameter_mm : 0)}
         : {limit:limits[0]};
       result.candidates.push({
@@ -373,7 +392,7 @@
     const strictest = groups[0].limit;
     if (gap || strictest > 0) {
       const empty = {from: gap ? strictest : 0, to: gap ? null : strictest,
-        includeFrom: axis === 'loss', includeTo:false, feasible:[], frontier:[]};
+        includeFrom: isLoss(axis), includeTo:false, feasible:[], frontier:[]};
       if (gap) result.bands.push(empty);
       else result.bands.unshift(empty);
     }
@@ -408,30 +427,70 @@
   const identity = row => JSON.stringify(geometry.physical(row.geometry));
   const violates = row => !!row.failed?.length || row.scenarios.some(s => s.status === 'fail');
 
-  // Retrospective comparison on the original designs. New designs cannot
-  // rescue an earlier screening decision. Absence of data is not a violation.
+  // The original names address a frozen pool. Match the revised designs by
+  // physical geometry even if a draft was renamed or a new design was added.
+  function summarize(previous, now, names = null) {
+    const out = {total:0, pass:[], fail:[], unknown:[], removed:[]};
+    for (const old of previous.rows) {
+      if (names && !names.has(old.name)) continue;
+      out.total++;
+      const row = now.get(identity(old));
+      if (!row) out.removed.push(old.name);
+      else if (row.verdict === 'pass') out.pass.push(row.name);
+      else if (violates(row)) out.fail.push(row.name);
+      else out.unknown.push(row.name);
+    }
+    return out;
+  }
+
   function compareRevision(previous, current) {
     if (!previous?.comparison?.pareto.length || Object.values(current.limits).every(v => v === null))
       return null;
     const now = new Map(current.rows.map(row => [identity(row), row]));
-    const summarize = (names) => {
-      const out = {total:0, pass:[], fail:[], unknown:[], removed:[]};
-      for (const old of previous.rows) {
-        if (names && !names.has(old.name)) continue;
-        out.total++;
-        const row = now.get(identity(old));
-        if (!row) out.removed.push(old.name);
-        else if (row.verdict === 'pass') out.pass.push(row.name);
-        else if (violates(row)) out.fail.push(row.name);
-        else out.unknown.push(row.name);
-      }
-      return out;
-    };
     return {
-      pareto: summarize(new Set(previous.comparison.pareto)),
-      slater: summarize(new Set(previous.comparison.slater)),
-      all: summarize(null)
+      pareto: summarize(previous, now, new Set(previous.comparison.pareto)),
+      slater: summarize(previous, now, new Set(previous.comparison.slater)),
+      all: summarize(previous, now)
     };
+  }
+
+  const selectable = r => r.verdict === 'pass' || r.verdict === 'unrated';
+
+  // These are two explicit engineering choices, not inferred order histories.
+  // Count jobs represented by the two reports. Neither local record IDs nor
+  // matching configurations tell us how often the solver was actually run.
+  function compareSets(previous, current, sets, cfgKey) {
+    const eligible = new Set(previous.rows.filter(selectable).map(r => r.name));
+    const {regular, reserve} = sets;
+    if (![regular, reserve].every(list => Array.isArray(list) && list.length &&
+        new Set(list).size === list.length && list.every(name => eligible.has(name))) ||
+        regular.length !== reserve.length)
+      throw Error('Выберите одинаковое ненулевое число разных допустимых вариантов в каждом наборе.');
+    if (Object.values(current.limits).every(v => v === null)) return null;
+    const now = new Map(current.rows.map(row => [identity(row), row]));
+    const all = summarize(previous, now, eligible);
+    function outcomes(list) {
+      const kept = new Set(list);
+      const result = summarize(previous, now, kept);
+      const jobs = {same:0, available:0, missing:0, conflict:0, invalid:0};
+      for (const old of previous.rows) {
+        if (!kept.has(old.name)) continue;
+        const row = now.get(identity(old));
+        if (!row) continue;
+        const previouslyChecked = new Set(old.scenarios.filter(s =>
+          s.evidence.length && s.status !== 'conflict').map(s => cfgKey(s.job)));
+        for (const s of row.scenarios) {
+          if (['missing', 'conflict', 'invalid'].includes(s.status)) jobs[s.status]++;
+          else if (previouslyChecked.has(cfgKey(s.job))) jobs.same++;
+          else jobs.available++;
+        }
+      }
+      const outcome = result.pass.length ? 'retained' : result.fail.length < result.total ?
+        'unknown' : all.pass.length ? 'lost' : all.fail.length === all.total ? 'none' : 'unknown';
+      return {...result, outcome, jobs};
+    }
+    return {regular:outcomes(regular), reserve:outcomes(reserve), all,
+      shared:regular.filter(n => reserve.includes(n))};
   }
 
   function mount(doc, app) {
@@ -458,10 +517,13 @@
     }
 
     let state = null, reference = null;
+    const pendingSets = {regular:new Set(), reserve:new Set()};
+    const clearSets = () => Object.values(pendingSets).forEach(set => set.clear());
     const metadata = () => state ? {selection: clone(state)} : {};
     function load(saved) {
       state = saved ? clone(saved) : null;
       reference = null;
+      clearSets();
       for (const key of fields) get(key).value = state?.[key] || '';
       get('drafts').checked = state?.drafts || false;
       get('sweepAxis').value = state?.sweepAxis || '';
@@ -616,7 +678,7 @@
           info.append(make('summary', r.name + ' · уточнить данные FEMM'));
           for (const s of r.scenarios) {
             if (s.evidence.length > 1) info.append(make('p', 'Получены разные значения потерь при одном токе.'));
-            info.append(scenarioLine(s));
+            info.append(scenarioLine(s, report.limits));
           }
           box.append(info);
         }
@@ -693,6 +755,102 @@
         (names(sweep.strategies[k]) || 'пустой набор') + '.', 'note'));
       explain.append(make('p', 'Каждая граница взята из данных конструкции или расчёта. Для предела потерь используется наибольшее значение по указанным токам. Минимальный набор ищется среди всех вариантов, включая возвращающиеся при ослаблении предела. Интервалы не задают вероятности изменения ТЗ.', 'note'));
       box.append(explain);
+    }
+
+    function showSets(report, remember) {
+      const panel = get('pair'), body = get('pairBody');
+      const eligible = report.rows.filter(selectable);
+      const sets = reference?.sets;
+      panel.hidden = !sets && eligible.length < 2;
+      body.replaceChildren();
+      if (panel.hidden) {
+        clearSets();
+        return;
+      }
+      const groups = [['regular', 'Обычный отбор'], ['reserve', 'С резервом']];
+      const describe = row => row.name === 'Исходная' && !Object.hasOwn(row.geometry, 'phase_centers_mm') ?
+        row.name + ' (шаг ' + format(row.geometry.phase_pitch_mm) + ' мм)' : row.name;
+      const table = make('table', '', 'table');
+      const header = make('tr', '');
+      for (const t of ['Вариант', ...groups.map(g => g[1])]) header.append(make('th', t));
+      table.append(header);
+      if (!sets) {
+        body.append(make('p', 'До изменения ТЗ вручную выберите одинаковое число вариантов в двух столбцах. Можно включить один вариант в оба набора. После фиксации скачайте проверку JSON. Смена проекта, обновление исходной конструкции или перезагрузка страницы сбросят фиксацию.', 'note'));
+        // Background archive loads may re-render this form between clicks.
+        // Never transfer a selection to a different geometry with the same name.
+        const items = eligible.map(row => ({row, id:identity(row)}));
+        const active = new Set(items.map(item => item.id));
+        for (const set of Object.values(pendingSets)) {
+          for (const id of set) if (!active.has(id)) set.delete(id);
+        }
+        const names = key => items.filter(item => pendingSets[key].has(item.id)).map(item => item.row.name);
+        const saveSets = button('Зафиксировать два набора', 'freeze', () => {
+          const sets = {regular:names('regular'), reserve:names('reserve')};
+          clearSets();
+          remember(sets);
+        });
+        const count = make('span', '', 'note');
+        const refresh = () => {
+          const a = pendingSets.regular.size, b = pendingSets.reserve.size;
+          saveSets.disabled = !a || a !== b;
+          count.textContent = 'Выбрано ' + a + ' и ' + b;
+        };
+        for (const {row, id} of items) {
+          const tr = make('tr', '');
+          tr.append(make('td', describe(row)));
+          for (const [k, label] of groups) {
+            const td = make('td', ''), input = make('input', '');
+            input.type = 'checkbox';
+            input.dataset.set = k;
+            input.checked = pendingSets[k].has(id);
+            input.setAttribute('aria-label', label + ' · ' + describe(row));
+            input.onchange = () => {
+              if (input.checked) pendingSets[k].add(id);
+              else pendingSets[k].delete(id);
+              refresh();
+            };
+            td.append(input);
+            tr.append(td);
+          }
+          table.append(tr);
+        }
+        refresh();
+        const controls = make('div', '', 'row');
+        controls.append(saveSets, count);
+        body.append(table, controls);
+        return;
+      }
+      const result = compareSets(reference.report, report, sets, app.cfgKey);
+      const descriptions = rows => new Map(rows.map(r => [r.name, describe(r)]));
+      const original = descriptions(reference.report.rows), revised = descriptions(report.rows);
+      for (const [k, label] of groups)
+        body.append(make('p', label + ' — ' + sets[k].map(name => original.get(name)).join(', ') + '.'));
+      if (result) {
+        const labels = {retained:'Есть решение', lost:'Решение потеряно', none:'В исходном пуле нет решения', unknown:'Недостаточно данных'};
+        const row = (label, f) => {
+          const tr = make('tr', '');
+          tr.append(make('td', label));
+          for (const [k] of groups) tr.append(make('td', String(f(result[k]))));
+          table.append(tr);
+        };
+        header.firstChild.textContent = 'Показатель';
+        row('Вывод по текущему ТЗ', r => labels[r.outcome]);
+        row('Проходят', r => r.pass.length + ' из ' + r.total);
+        row('Какие проходят', r => r.pass.map(name => revised.get(name)).join(', ') || '—');
+        row('Без вывода, включая удалённые', r => r.unknown.length + r.removed.length);
+        row('Задания с данными в обеих проверках', r => r.jobs.same);
+        row('Другие задания с результатом сейчас', r => r.jobs.available);
+        row('Нет результата', r => r.jobs.missing);
+        row('Конфликт или ошибка задания', r => r.jobs.conflict + r.jobs.invalid);
+        body.append(table, make('p', 'Общих вариантов — ' + result.shared.length +
+          '. Из всех ранее допустимых проходят ' + result.all.pass.length + ' из ' + result.all.total +
+          '. Считаются задания для текущей проверки потерь после отбора по геометрии. Для подсчёта запусков FEMM и затрат нужен журнал работ.', 'note'));
+      } else body.append(make('p', 'Задайте хотя бы одно требование для сравнения.', 'note'));
+      body.append(button('Снять фиксацию и выбрать заново', 'reset-sets', () => {
+        reference = null;
+        render();
+      }));
+      return result;
     }
 
     function showRevision(revision) {
@@ -781,7 +939,7 @@
       display.append(scroll);
       front.append(display);
       if (c.pending) front.append(make('p', 'Сравнение предварительное. Для части вариантов не хватает данных или расходятся расчёты. Все варианты остаются в списке.', 'note'));
-      if (c.goals.includes('loss')) front.append(make('p', 'Порядок по потерям отражает расчётные значения. Погрешность FEMM здесь не оценивалась.', 'note'));
+      if (c.goals.some(isLoss)) front.append(make('p', 'Порядок по потерям отражает расчётные значения. Погрешность FEMM здесь не оценивалась.', 'note'));
       if (c.constantAxes.length) front.append(make('p', 'Одинаковые показатели — ' +
         c.constantAxes.map(i => axisName(c.axes[i]).toLowerCase()).join(', ') +
         '. Поэтому ни один вариант не выигрывает строго по всем критериям и все сопоставимые варианты входят в множество Слейтера.', 'note'));
@@ -793,7 +951,7 @@
       front.append(help);
     }
 
-    function scenarioLine(s) {
+    function scenarioLine(s, limits) {
       const status = {available: 'расчёт найден', pass: 'в пределах', fail: 'превышение', missing: 'нет подходящего результата среди загруженных',
         conflict: 'расчёты дают разные выводы', invalid: 'ошибка задания'};
       const line = make('div', '', 'scenario');
@@ -813,14 +971,26 @@
         heading.append(button('Скачать задание', 'job', () =>
           app.download('ipb-femm-job.json', JSON.stringify(s.job, null, 2))));
       }
-      if (s.evidence.length && s.value === null && s.status !== 'conflict' && state.goals.includes('loss'))
+      if (s.evidence.length && s.status !== 'conflict' && state.goals.some(k => isLoss(k) && score(s, k) === null))
         line.append(make('p', 'Для одного задания получены разные потери. Уточните результат для сравнения.', 'failed'));
       for (const e of s.evidence) {
         const row = make('div', '', 'row');
-        row.append(make('strong', format(e.loss) + ' Вт/м'),
+        const badSum = limits.loss !== null && !le(e.loss, limits.loss);
+        const badPhase = limits.phaseLoss !== null && !le(e.phaseLoss, limits.phaseLoss);
+        row.append(make('strong', 'Сумма ' + format(e.loss) + ' Вт/м' + (badSum ? ' · превышение' : ''), badSum ? 'failed' : ''),
+          make('strong', 'Максимум (' + e.worstPhases.join(', ') + ') ' + format(e.phaseLoss) +
+            ' Вт/м' + (badPhase ? ' · превышение' : ''), badPhase ? 'failed' : ''));
+        const byPhase = make('div', '', 'row');
+        for (const [phase, watts] of Object.entries(e.phases)) {
+          const over = limits.phaseLoss !== null && !le(watts, limits.phaseLoss);
+          byPhase.append(make('span', phase + ' · ' + format(watts) + ' Вт/м' +
+            (over ? ' · превышение' : ''), over ? 'failed' : ''));
+        }
+        const source = make('div', '', 'row');
+        source.append(
           make('span', e.label + ' · ' + e.source + ' · ' + e.id, 'note'),
           button('Результат', 'result', () => app.openResult(e.id)));
-        line.append(row);
+        line.append(row, byPhase, source);
       }
       return line;
     }
@@ -853,12 +1023,14 @@
       if (state.goals.includes('metal'))
         measures.append(make('strong', 'Сечение металла ' + format(row.metal) + ' мм²'));
       block.append(measures);
-      if (limits.loss !== null || state.goals.includes('loss')) {
+      if (row.scenarios.length || lossKeys.some(k => limits[k] !== null || state.goals.includes(k))) {
         if (row.failed.length) block.append(make('p', 'Потери не проверялись из-за ограничений по геометрии.', 'note'));
         else {
-          const limit = limits.loss === null ? 'без ограничения' : 'предел ' + format(limits.loss) + ' Вт/м';
-          block.append(make('p', 'Потери по данным FEMM · три проводника и три оболочки · ' + limit, 'note'));
-          for (const s of row.scenarios) block.append(scenarioLine(s));
+          const bounds = ['Потери FEMM с учётом оболочек'];
+          if (limits.loss !== null) bounds.push('сумма ≤ ' + format(limits.loss) + ' Вт/м');
+          if (limits.phaseLoss !== null) bounds.push('каждая фаза ≤ ' + format(limits.phaseLoss) + ' Вт/м');
+          block.append(make('p', bounds.join(' · '), 'note'));
+          for (const s of row.scenarios) block.append(scenarioLine(s, limits));
         }
       }
       return block;
@@ -871,6 +1043,7 @@
       get('capture').textContent = state ? 'Обновить из редактора' : 'Зафиксировать из редактора';
       get('setup').hidden = !state;
       get('actions').hidden = true;
+      get('pair').hidden = true;
       get('sweep').hidden = true;
       get('sweep').replaceChildren();
       get('revision').hidden = true;
@@ -912,14 +1085,15 @@
         rows.append(make('p', '«Открыть в расчёте» заменит задание редактора. Запуск выполняется отдельно.', 'note'));
       if (reference) get('reference').textContent = 'Сравнение с запомненными условиями в этой вкладке. ' + reference.caption;
       for (const row of report.rows) rows.append(card(row, report.limits));
-      get('remember').onclick = () => {
-        const {width, gap, loss} = report.limits;
+      const remember = sets => {
+        const {width, gap, loss, phaseLoss} = report.limits;
         reference = {
-          report,
+          report, sets,
           caption: [
             width === null ? '' : 'Ширина ≤ ' + width + ' мм',
             gap === null ? '' : 'Зазор ≥ ' + gap + ' мм',
-            loss === null ? '' : 'Потери ≤ ' + loss + ' Вт/м',
+            loss === null ? '' : 'Сумма потерь ≤ ' + loss + ' Вт/м',
+            phaseLoss === null ? '' : 'Каждая фаза ≤ ' + phaseLoss + ' Вт/м',
             'Токи, А — ' + report.currents.join(', ')
           ].filter(Boolean).join(' · ') +
             '. Критерии — ' + (state.goals.map(k => criteria[k].label.toLowerCase()).join(', ') || 'не заданы') + '.',
@@ -929,13 +1103,18 @@
         };
         render();
       };
+      get('remember').disabled = !!reference?.sets;
+      get('remember').onclick = () => remember(null);
+      const trial = showSets(report, remember);
       get('export').onclick = () => app.download('ipb-design-selection.json', JSON.stringify({
         schema: 'ipb-design-selection-v1', project: inputs.name, base: j,
-        units: {width:'mm', gap:'mm', metal:'mm² (3 phases incl. shells)', current:'A RMS', loss:'W/m (3 phases incl. shells)'},
-        labels, ranks, ...report, ...(reference ? {baseline: reference.report, revision} : {})
+        units: {width:'mm', gap:'mm', metal:'mm² (3 phases incl. shells)', current:'A RMS', loss:'W/m (3 phases incl. shells)',
+          phases:'W/m per phase (conductor + its shell)', phaseLoss:'W/m (max of phases A, B, C)' },
+        labels, ranks, ...report, ...(reference ? {baseline: reference.report, revision} : {}),
+        ...(reference?.sets ? {sets:reference.sets, trial} : {})
       }, null, 2));
     }
     return {load, metadata, render};
   }
-  return {readState, evaluate, compareRevision, mount};
+  return {readState, evaluate, compareRevision, compareSets, mount};
 });

@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const geometry = require('../geometry_ui.js');
-const {readState, evaluate, compareRevision} = require('../design_selection.js');
+const {readState, evaluate, compareRevision, compareSets} = require('../design_selection.js');
 
 function example() {
   return {
@@ -298,11 +298,15 @@ test('sweep is opt-in and does not change the main checks or force an objective'
   assert.equal(sweep.bands.length,0);
 });
 
-test('three published FEMM jobs give distinct thresholds for feasibility and performance', () => {
-  const runs = [45607323529,45631607104,45609880997].map(id => {
+function publishedNominalRuns() {
+  return [45607323529,45631607104,45609880997].map(id => {
     const data = require('../results/run-' + id + '.json');
     return {id:String(id), job:data.job, regions:data.result.regions, source:'GitHub Actions'};
   });
+}
+
+test('three published FEMM jobs give distinct thresholds for feasibility and performance', () => {
+  const runs = publishedNominalRuns();
   const input = {base:runs[0].job, goals:['width','loss'], sweepAxis:'gap',
     width:'5000', gap:'100', pitches:'1600;1616.2'};
   const {sweep:s,rows} = run(input,runs);
@@ -389,4 +393,221 @@ test('compare every sweep band with a fresh evaluation and exhaustively verify m
       }
     }
   }
+});
+
+// Split each phase over both regions, then scramble the order. The phase
+// identity comes from the region labels, never from array positions.
+function phaseRecord(id, [A,B,C], current = 20000) {
+  const r = record(id, 0, current);
+  const totals = {A,B,C};
+  for (const part of r.regions) {
+    part.P_W_per_m = totals[part.phase] * (part.region === 'main' ? 0.75 : 0.25);
+  }
+  r.regions = [5,3,1,2,4,0].map(i => r.regions[i]);
+  return r;
+}
+
+test('published FEMM jobs: a 960 W/m cap on every phase is stricter than a 2880 W/m total', () => {
+  const runs = publishedNominalRuns();
+  const common = {base:runs[0].job, goals:['width','loss'], width:'5000', gap:'100', pitches:'1600;1616.2'};
+  const previous = run({...common, loss:'2880'},runs);
+  const revised = run({...common, phaseLoss:'960'},runs);
+  const expected = [
+    [939.2250745, 949.6381965, 958.6144636, 2847.4777346],
+    [932.9244702, 948.5208553, 963.7829440, 2845.2282695],
+    [934.2955940, 948.9250583, 962.8160637, 2846.0367160]
+  ];
+  for (const [i,row] of revised.rows.entries()) {
+    const s = row.scenarios[0], e = s.evidence[0];
+    const [a,b,c,total] = expected[i];
+    for (const [actual,target] of [[e.phases.A,a],[e.phases.B,b],[e.phases.C,c],
+      [e.loss,total],[e.phaseLoss,c],[s.phaseValue,c]]) assert.ok(Math.abs(actual-target) < 1e-8);
+    assert.deepEqual(e.worstPhases,['C']);
+    assert.equal(e.id,runs[i].id);
+    assert.ok(e.loss / 3 < 960);
+  }
+  assert.deepEqual(previous.rows.map(r => r.verdict),['pass','pass','pass']);
+  assert.deepEqual(revised.rows.map(r => r.verdict),['pass','fail','fail']);
+  assert.deepEqual(previous.comparison.pareto,[previous.rows[1].name]);
+  assert.deepEqual(revised.comparison.pareto,[revised.rows[0].name]);
+  const revision = compareRevision(previous,revised);
+  assert.deepEqual(revision.pareto.fail,[previous.rows[1].name]);
+  assert.deepEqual(revision.all.pass,[revised.rows[0].name]);
+  for (const [phaseLoss,count] of [['958.6144635',0],['958.6144636',1],
+    ['962.8160636',1],['962.8160637',2],['963.7829439',2],['963.7829440',3]]) {
+    assert.equal(run({...common,phaseLoss},runs).comparison.compared,count,phaseLoss);
+  }
+  assert.equal(run({...common,goals:['loss','phaseLoss']},runs).comparison.pareto.length,3);
+});
+
+test('phase limits accept equality, ties and zero without interpreting missing values as zero', () => {
+  const r = phaseRecord('tie',[40,15,40]);
+  const scenario = run({phaseLoss:'40,0'},[r]).rows[0].scenarios[0];
+  assert.equal(scenario.status,'pass');
+  assert.equal(scenario.phaseValue,40);
+  assert.deepEqual(scenario.evidence[0].phases,{A:40,B:15,C:40});
+  assert.deepEqual(scenario.evidence[0].worstPhases,['A','C']);
+  assert.equal(run({phaseLoss:'39.999'},[r]).rows[0].verdict,'fail');
+  const zero = run({phaseLoss:'0'},[record('zero',0)]).rows[0];
+  assert.equal(zero.verdict,'pass');
+  assert.deepEqual(zero.scenarios[0].evidence[0].worstPhases,['A','B','C']);
+  assert.equal(run({phaseLoss:'0'}).rows[0].verdict,'unknown');
+  assert.equal(run({phaseLoss:''}).rows[0].verdict,'unrated');
+  for (const phaseLoss of ['-1','NaN','960 W/m','1;2','Infinity']) assert.throws(() => run({phaseLoss}));
+});
+
+test('phase loss needs six unique finite main and shell samples at the requested current', () => {
+  for (const edit of [
+    r => r.regions.pop(),
+    r => r.regions[1] = r.regions[0],
+    r => r.regions[1].phase = 'D',
+    r => r.regions[1].region = 'contact',
+    r => r.job.electrical.phase_current_rms_A++,
+    ...[null,undefined,'1',Infinity,NaN,-1].map(x => r => r.regions[1].P_W_per_m = x)
+  ]) {
+    const r = phaseRecord('bad',[1,2,3]);
+    edit(r);
+    const result = run({phaseLoss:'10',goals:['phaseLoss']},[r]);
+    assert.equal(result.rows[0].verdict,'unknown',String(edit));
+    assert.equal(result.comparison.entries[0].rank,'pending');
+    assert.equal(result.rows[0].scenarios[0].evidence.length,0);
+  }
+});
+
+test('sum and phase limits must hold together in a single FEMM result', () => {
+  const input = {loss:'100',phaseLoss:'50'};
+  const phaseFail = phaseRecord('phase-fail',[70,10,10]);
+  const sumFail = phaseRecord('sum-fail',[40,40,40]);
+  const pass = phaseRecord('pass',[40,30,30]);
+  for (const records of [[sumFail,phaseFail],[phaseFail,sumFail]]) {
+    const r = run(input,records).rows[0];
+    assert.equal(r.verdict,'fail');
+    assert.equal(r.scenarios[0].evidence.length,2);
+  }
+  for (const failed of [sumFail,phaseFail]) {
+    const r = run(input,[pass,failed]).rows[0];
+    assert.equal(r.verdict,'unknown');
+    assert.equal(r.scenarios[0].status,'conflict');
+  }
+  assert.equal(run(input,[pass,pass]).rows[0].verdict,'pass');
+});
+
+test('consensus on one metric need not resolve the other objective or its sweep', () => {
+  const records = [phaseRecord('balanced',[30,30,30]),phaseRecord('shifted',[20,20,50])];
+  const options = {phaseLoss:'50',goals:['phaseLoss']};
+  const r = run({...options,sweepAxis:'phaseLoss'},records);
+  assert.equal(r.rows[0].verdict,'pass');
+  assert.equal(r.rows[0].scenarios[0].phaseValue,null);
+  assert.equal(r.comparison.entries[0].rank,'pending');
+  assert.equal(r.sweep.incomplete.length,1);
+  assert.equal(r.sweep.bands.length,0);
+  assert.equal(run({goals:['loss']},records).comparison.compared,1);
+  const samePeak = [phaseRecord('abc',[20,20,50]),phaseRecord('cab',[50,15,10])];
+  assert.equal(run(options,samePeak).comparison.compared,1);
+  assert.equal(run({goals:['loss']},samePeak).comparison.compared,0);
+  assert.equal(run({goals:['phaseLoss']}).comparison.entries[0].rank,'pending');
+});
+
+test('phase objective and sweep use every current, even when total loss peaks elsewhere', () => {
+  const records = [phaseRecord('one',[70,5,5],10000),phaseRecord('two',[40,40,40])];
+  const opts = {currents:'10000;20000', goals:['phaseLoss']};
+  const r = run({...opts,phaseLoss:'50'},records);
+  assert.equal(r.rows[0].verdict,'conditional');
+  assert.deepEqual(r.rows[0].scenarios.map(s => s.status),['fail','pass']);
+  assert.deepEqual(run(opts,records).comparison.entries[0].values,[70,40]);
+  assert.equal(run({...opts,sweepAxis:'phaseLoss'},records).sweep.candidates[0].limit,70);
+  assert.equal(run({...opts,sweepAxis:'loss'},records).sweep.candidates[0].limit,120);
+  const missing = run({...opts,sweepAxis:'phaseLoss'},records.slice(1));
+  assert.equal(missing.sweep.incomplete[0].scenarios[0].current,10000);
+});
+
+test('varying one loss constraint preserves the other and retrieves only eligible designs', () => {
+  const records = publishedNominalRuns();
+  const opts = {base:records[0].job, pitches:'1600;1616.2', goals:['width'],
+    loss:'2847', phaseLoss:'960'};
+  const phase = run({...opts,sweepAxis:'phaseLoss'},records).sweep;
+  assert.equal(phase.candidates.length,2);
+  assert.deepEqual(phase.bands.map(b => b.feasible.length),[0,1,2]);
+  assert.deepEqual(phase.bands.map(b => +b.from.toFixed(7)),[0,962.8160637,963.782944]);
+  const sum = run({...opts,sweepAxis:'loss'},records).sweep;
+  assert.equal(sum.candidates.length,1);
+  assert.deepEqual(sum.bands.map(b => +b.from.toFixed(7)),[0,2847.4777346]);
+  const geom = run({...opts,loss:'2880',sweepAxis:'width+gap'},records).sweep;
+  assert.equal(geom.joint.designs.length,1);
+});
+
+test('joint phase-limit sweeps agree with direct checks at and between published thresholds', () => {
+  const joint = require('../joint_selection.js');
+  const records = publishedNominalRuns();
+  const opts = {base:records[0].job,pitches:'1600;1616.2',goals:['width'],phaseLoss:'960',
+    width:'5000',gap:'100',loss:'2880'};
+  const samples = {width:[4698.6,4731,4953],gap:[101.4,110,117.6,228.6],loss:[2845.2282695,2847,2847.4777346],
+    phaseLoss:[958.6144635,958.6144636,960,962.8160637,963.782944]};
+  for (const [sweepAxis,count,possible] of [['loss+phaseLoss',16,6],['width+gap+phaseLoss',64,14]]) {
+    const s = run({...opts,sweepAxis},records).sweep.joint;
+    assert.equal(s.count,count);
+    assert.equal(s.summary.possible,possible);
+    assert.equal(s.sets.feasible.length,3);
+    const keys = s.axes.map(a => a.key);
+    assert.deepEqual([...keys].sort(),sweepAxis.split('+').sort());
+    let grid = [[]];
+    for (const k of keys) grid = grid.flatMap(point => samples[k].map(v => [...point,v]));
+    for (const point of grid) {
+      const limits = Object.fromEntries(keys.map((k,i) => [k,String(point[i])]));
+      const direct = run({...opts,...limits},records);
+      const cell = joint.cell(s,joint.locate(s,point));
+      assert.deepEqual(cell.feasible,direct.rows.filter(row => row.verdict === 'pass').map(row => row.name));
+      assert.deepEqual(cell.frontier,direct.comparison.pareto);
+    }
+    const incomplete = run({...opts,sweepAxis},records.slice(1)).sweep;
+    assert.equal(incomplete.incomplete.length,1);
+    assert.equal(incomplete.joint,undefined);
+  }
+});
+
+test('equal-size choices on archive jobs: revising only caps needs no missing result', () => {
+  const runs = publishedNominalRuns();
+  const common = {base:runs[0].job, width:'5000', gap:'100', pitches:'1600;1616.2', loss:'2880'};
+  const a = run(common,runs);
+  const [big,small,medium] = a.rows.map(r => r.name);
+  const sets = {regular:[small,medium], reserve:[small,big]};
+  const update = opts => compareSets(a,run({...common,...opts},runs),sets,cfgKey);
+  const trial = update({phaseLoss:'960'});
+  assert.deepEqual(trial.shared,[small]);
+  assert.equal(trial.regular.outcome,'lost');
+  assert.equal(trial.reserve.outcome,'retained');
+  assert.deepEqual(trial.reserve.pass,[big]);
+  assert.deepEqual(trial.regular.jobs,{same:2,available:0,missing:0,conflict:0,invalid:0});
+  assert.deepEqual(trial.reserve.jobs, trial.regular.jobs);
+  assert.equal(update({phaseLoss:'958'}).regular.outcome,'none');
+  assert.deepEqual(update({phaseLoss:'963'}).regular.pass,[medium]);
+  assert.deepEqual(update({phaseLoss:'963'}).reserve.pass,[big]);
+  assert.equal(update({phaseLoss:'960',pitches:'1616.2'}).regular.outcome,'unknown');
+  assert.equal(update({phaseLoss:'960',pitches:'1616.2;1600;1800'}).all.total,3);
+  assert.equal(update({phaseLoss:'960',width:'4700'}).regular.jobs.same,1);
+  for (const regular of [[],[small],[small,small],[medium,'typo']])
+    assert.throws(() => compareSets(a,a,{...sets,regular},cfgKey));
+  assert.throws(() => compareSets(run({...common,width:'4900'},runs),a,sets,cfgKey));
+});
+
+test('sets separate new jobs, missing data and conflicts from earlier matches', () => {
+  const a = run({width:'5300',pitches:'1800',loss:'100'},[record('first',10),computed(1800,20000,60)]);
+  const [x,y] = a.rows.map(r => r.name);
+  const sets = {regular:[x],reserve:[y]};
+  const review = (edits, data) => compareSets(a,run({loss:'100',pitches:'1800',...edits},data),sets,cfgKey);
+  const b = review({currents:'20000;21000'},[record('new-id',10),record('new-mode',10,21000)]);
+  assert.deepEqual(b.regular.jobs,{same:1,available:1,missing:0,conflict:0,invalid:0});
+  assert.equal(b.reserve.jobs.missing,2);
+  assert.equal(b.reserve.outcome,'unknown');
+  const c = review({},[record('same',10),record('other',20)]);
+  assert.equal(c.regular.jobs.conflict,1);
+  assert.equal(c.regular.jobs.same,0);
+  assert.equal(c.regular.outcome,'unknown');
+  const changed = record('fine',10);
+  changed.job.solver.mesh_mm = 1;
+  assert.equal(review({base:changed.job},[changed]).regular.jobs.available,1);
+  assert.equal(review({loss:''},[]),null);
+  const d = review({width:'5000',pitches:'1600;1800'},[computed(1600,20000,60)]);
+  assert.equal(d.reserve.outcome,'unknown'); // only a new design passes
+  assert.equal(d.all.pass.length,0);
 });
