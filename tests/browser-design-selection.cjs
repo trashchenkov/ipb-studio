@@ -39,21 +39,35 @@ async function exerciseSelection(reloaded) {
     const actual = [...document.querySelectorAll('#selectionRows [data-verdict]')].map(e => e.dataset.verdict);
     check(actual.sort().join() === expected.sort().join(), 'Expected ' + expected + ', got ' + actual);
   };
+  const goals = (...expected) => {
+    const active = ['Width', 'Gap', 'Metal', 'Loss'].filter(key => get('#selectionGoal' + key).checked);
+    check(active.join() === expected.join(), 'Expected goals ' + expected + ', got ' + active);
+  };
+  const ranks = (...expected) => {
+    const front = get('#selectionFront');
+    check(front.getClientRects().length > 0, 'Ranking table is hidden');
+    const actual = [...front.querySelectorAll('[data-rank]')].map(e => e.dataset.rank);
+    check(actual.join() === expected.join(), 'Expected ranks ' + expected + ', got ' + actual);
+  };
   const originalProject = get('#projectSelect').value;
   open('selection');
   if (reloaded) {
     verdicts('conditional', 'fail');
+    goals('Width', 'Metal');
     open('design');
     get('#newLocalProject').click();
     check(get('#projectSelect').value !== originalProject, 'New project was not activated');
     open('selection');
     check(!get('#selectionLoss').value && !get('#selectionPitches').value, 'Project inherited selection limits');
+    goals();
     open('design');
     fill('#projectSelect', originalProject);
     open('selection');
     verdicts('conditional', 'fail');
+    goals('Width', 'Metal');
     fill('#selectionLoss', '120');
     verdicts('pass', 'fail');
+    ranks('pareto', 'excluded');
     fill('#selectionWidth', '5400');
     verdicts('pass', 'unknown');
     return;
@@ -76,7 +90,31 @@ async function exerciseSelection(reloaded) {
   verdicts('fail', 'pass');
   fill('#selectionGap', '228.6');
   verdicts('pass', 'pass');
+  // Increasing pitch trades width for clearance while keeping metal area fixed.
+  goals();
+  get('#selectionGoalWidth').click();
+  ranks('pareto', 'dominated');
+  get('#selectionRemember').click();
+  fill('#selectionGap', '300');
+  ranks('excluded', 'pareto');
+  check(get('#selectionRevision').textContent.includes('Парето · 0 из 1') &&
+    get('#selectionRevision').textContent.includes('Весь список · 1 из 2'), 'Wrong survival counts');
+  fill('#selectionGap', '228.6');
+  get('#selectionGoalGap').click();
+  ranks('pareto', 'pareto');
+  get('#selectionGoalGap').click();
+  get('#selectionGoalMetal').click();
+  ranks('pareto', 'slater');
+  get('#selectionGoalMetal').click();
+  get('#selectionGoalWidth').click();
+  check(!get('#selectionFront').getClientRects().length, 'Ranking still visible after clearing goals');
   fill('#selectionCurrents', '19100');
+  get('#selectionGoalLoss').click();
+  ranks('pending', 'pending');
+  fill('#selectionWidth', '5000');
+  ranks('pending', 'excluded');
+  get('#selectionGoalLoss').click();
+  fill('#selectionWidth', '5400');
   fill('#selectionLoss', '100');
   verdicts('unknown', 'unknown');
   fill('#selectionWidth', '5000');
@@ -111,6 +149,8 @@ async function exerciseSelection(reloaded) {
   await importLoss(20);
   open('selection');
   verdicts('conditional', 'fail');
+  get('#selectionGoalWidth').click();
+  get('#selectionGoalMetal').click();
 }
 
 (async () => {

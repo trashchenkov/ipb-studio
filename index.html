@@ -31,6 +31,27 @@
 #selectionPage details{margin:8px 0}
 #selectionPage summary{cursor:pointer;color:#a9e8eb}
 #selectionPage pre{white-space:pre-wrap;overflow-wrap:anywhere}
+#selectionGoals{border:0;border-top:1px solid #335168;padding:10px 0 0;margin:18px 0 12px;min-width:0}
+#selectionGoals legend{font-weight:700;padding:0 12px 0 0}
+#selectionGoals label{display:flex;align-items:center;gap:6px;cursor:pointer;background:#1a3146;border:1px solid #39556b;padding:9px 12px;border-radius:8px;font-size:13px}
+#selectionGoals label:has(:checked){background:#17484e;border-color:#50b5ba}
+#selectionGoals input{accent-color:#1a9d9b;width:16px;height:16px;margin:0}
+#selectionFront .scroll{overflow-x:auto}
+#selectionFront .table{font-variant-numeric:tabular-nums;font-size:13px}
+#selectionFront .table th,#selectionFront .table td{min-width:100px;vertical-align:middle}
+#selectionFront .table th{color:#b4cad8;font-weight:600}
+#selectionFront .table td:last-child,#selectionFront .table th:last-child{min-width:230px;text-align:left}
+#selectionFront .table button{padding:5px 7px;text-align:left}
+#selectionFront [data-rank="pareto"]{background:#12333d}
+#selectionFront [data-rank="pareto"] strong{color:#8fe5cb}
+#selectionFront [data-rank="slater"] strong{color:#9bc9ff}
+#selectionFront [data-rank="pending"] strong{color:#ffda94}
+#selectionFront .note{font-size:13px}
+#selectionFront summary{font-size:13px}
+#selectionFront svg{display:block;width:100%;max-width:610px;margin:14px auto 0}
+#selectionFront .plot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:22px;align-items:center}
+@media(max-width:1150px){#selectionFront .plot{display:block}}
+@media(max-width:600px){#selectionGoals label{width:100%}#selectionFront{padding:12px}}
 </style></head><body>
 <header><div class="shell"><div class="headtop"><div><div class="eyebrow">Исследование генераторных токопроводов</div><h1>IPB Studio</h1><span class="muted">Параметрическая конструкция · FEMM · сравнение расчётов</span></div><span class="badge" id="globalStatus">Исходный вариант</span></div><nav class="journey" aria-label="Этапы работы"><button data-page="design" class="active">01 Конструкция<small>Выбрать и настроить</small></button><button data-page="calculate">02 Расчёт<small>Задание для FEMM</small></button><button data-page="results">03 Результаты<small>Изучить один расчёт</small></button><button data-page="compare">04 Сравнение<small>Сопоставить варианты</small></button><button data-page="studies">05 Исследования<small>Поля и силы</small></button><button data-page="selection">06 Выбор конструкции<small>Требования и варианты</small></button></nav></div></header>
 <main class="shell wrap">
@@ -204,6 +225,16 @@
           <div class="note">Пустое поле отключает проверку. Пределы задаёт проектировщик. Соответствие стандартам, нагрев и стойкость при КЗ здесь не проверяются.</div>
         </section>
       </div>
+      <fieldset id="selectionGoals">
+        <legend>Что улучшать среди допустимых вариантов</legend>
+        <div class="row">
+          <label><input id="selectionGoalWidth" type="checkbox"> Уменьшить ширину</label>
+          <label><input id="selectionGoalGap" type="checkbox"> Увеличить зазор</label>
+          <label><input id="selectionGoalMetal" type="checkbox"> Уменьшить сечение металла</label>
+          <label><input id="selectionGoalLoss" type="checkbox"> Снизить потери</label>
+        </div>
+        <p class="note">Отметьте критерии для сравнения. Они не меняют требования ТЗ. Каждый ток даёт отдельный критерий потерь. Сечение металла суммируется по трём проводникам и трём оболочкам.</p>
+      </fieldset>
       <div class="row">
         <button id="selectionArchive">Проверить весь архив FEMM</button>
         <span class="note" id="selectionArchiveStatus" role="status">При открытии загружаются до 12 последних расчётов. Импортированные результаты учитываются автоматически.</span>
@@ -219,6 +250,8 @@
     </div>
   </div>
   <p class="note" id="selectionReference"></p>
+  <section class="card" id="selectionRevision" hidden aria-label="Пересмотр требований"></section>
+  <section class="card" id="selectionFront" hidden aria-label="Сравнение конструкций"></section>
   <div id="selectionRows"></div>
 </div>
 <div class="page" id="studiesPage"><h2>Исследования</h2><p class="muted">Опубликованные серии реальных расчётов FEMM. Результаты относятся к указанным в исследовании постановкам, а не к несохранённым параметрам текущей конструкции.</p>
