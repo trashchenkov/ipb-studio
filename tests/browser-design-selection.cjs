@@ -1,0 +1,135 @@
+// Run with node tests/browser-design-selection.cjs and Playwright's Chromium.
+const {chromium} = require('playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+
+const root = path.resolve(__dirname, '..');
+const server = http.createServer((req, res) => {
+  const file = new URL(req.url, 'http://localhost').pathname.slice(1);
+  if (file === 'results/index.json') {
+    res.setHeader('Content-Type', 'application/json');
+    return res.end(JSON.stringify({schema: 'ipb-results-index-v1', runs: []}));
+  }
+  if (!/^(index\.html|[\w-]+\.js)$/.test(file) || !fs.existsSync(path.join(root, file))) {
+    res.writeHead(404);
+    return res.end();
+  }
+  res.setHeader('Content-Type', file.endsWith('.js') ? 'text/javascript' : 'text/html; charset=utf-8');
+  fs.createReadStream(path.join(root, file)).pipe(res);
+});
+
+// Use the exposed form, generated JSON and file import, without accessing the app's state.
+async function exerciseSelection(reloaded) {
+  const get = selector => {
+    const node = document.querySelector(selector);
+    if (!node) throw Error('Missing ' + selector);
+    return node;
+  };
+  const check = (condition, message) => { if (!condition) throw Error(message); };
+  const open = name => get('[data-page="' + name + '"]').click();
+  const fill = (selector, value) => {
+    const input = get(selector);
+    check(!input.disabled, 'Disabled ' + selector);
+    input.value = value;
+    for (const type of ['input', 'change']) input.dispatchEvent(new Event(type, {bubbles: true}));
+  };
+  const verdicts = (...expected) => {
+    const actual = [...document.querySelectorAll('#selectionRows [data-verdict]')].map(e => e.dataset.verdict);
+    check(actual.sort().join() === expected.sort().join(), 'Expected ' + expected + ', got ' + actual);
+  };
+  const originalProject = get('#projectSelect').value;
+  open('selection');
+  if (reloaded) {
+    verdicts('conditional', 'fail');
+    open('design');
+    get('#newLocalProject').click();
+    check(get('#projectSelect').value !== originalProject, 'New project was not activated');
+    open('selection');
+    check(!get('#selectionLoss').value && !get('#selectionPitches').value, 'Project inherited selection limits');
+    open('design');
+    fill('#projectSelect', originalProject);
+    open('selection');
+    verdicts('conditional', 'fail');
+    fill('#selectionLoss', '120');
+    verdicts('pass', 'fail');
+    fill('#selectionWidth', '5400');
+    verdicts('pass', 'unknown');
+    return;
+  }
+
+  get('#selectionCapture').click();
+  fill('#selectionPitches', '1900');
+  verdicts('unrated', 'unrated');
+  fill('#selectionWidth', '5000');
+  verdicts('pass', 'fail');
+  get('#selectionRemember').click();
+  fill('#selectionWidth', '5400');
+  verdicts('pass', 'pass');
+  check(get('#selectionReference').textContent.includes('5000'), 'Reference lost the original limit');
+  fill('#selectionWidth', '-1');
+  verdicts();
+  check(get('#selectionMessage').textContent, 'Invalid limit silently accepted');
+  fill('#selectionWidth', '5400');
+  fill('#selectionGap', '300');
+  verdicts('fail', 'pass');
+  fill('#selectionGap', '228.6');
+  verdicts('pass', 'pass');
+  fill('#selectionCurrents', '19100');
+  fill('#selectionLoss', '100');
+  verdicts('unknown', 'unknown');
+  fill('#selectionWidth', '5000');
+  verdicts('unknown', 'fail');
+  get('#selectionRows [data-verdict="unknown"] [data-action="calculate"]').click();
+  check(get('#calculatePage').classList.contains('active'), 'Missing calculation did not open the editor');
+  const request = JSON.parse(get('#githubJobJson').value);
+  check(request.schema === 'ipb-femm-job-v1' && request.geometry.phase_pitch_mm === 1727.2 &&
+    request.electrical.phase_current_rms_A === 19100, 'Incorrect FEMM request');
+
+  async function importLoss(perRegion) {
+    const regions = ['main', 'shell'].flatMap(region =>
+      ['A', 'B', 'C'].map(phase => ({region, phase, P_W_per_m: perRegion})));
+    const job = JSON.parse(get('#githubJobJson').value);
+    const data = {schema: 'ipb-femm-result-v2', job, result: {mode: job.electrical.mode, regions}};
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([JSON.stringify(data)], 'synthetic-' + perRegion + '.json', {type: 'application/json'}));
+    const input = get('#importResult');
+    input.files = transfer.files;
+    input.dispatchEvent(new Event('change', {bubbles: true}));
+    for (let i = 0; input.files.length && i < 100; i++) await new Promise(resolve => setTimeout(resolve, 20));
+    check(!input.files.length && get('#importStatus').querySelector('.success'), 'Rejected synthetic result');
+  }
+  await importLoss(10);
+  open('selection');
+  verdicts('pass', 'fail');
+  fill('#selectionCurrents', '19100;20100');
+  verdicts('unknown', 'fail');
+  get('#selectionRows [data-verdict="unknown"] [data-action="calculate"]').click();
+  check(JSON.parse(get('#githubJobJson').value).electrical.phase_current_rms_A === 20100,
+    'Already computed scenario requested again');
+  await importLoss(20);
+  open('selection');
+  verdicts('conditional', 'fail');
+}
+
+(async () => {
+  let browser;
+  try {
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    browser = await chromium.launch({headless: true});
+    const page = await browser.newPage(), errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    page.on('dialog', d => d.type() === 'prompt' ? d.accept('Second project') : d.accept());
+    await page.route('https://api.github.com/**', route => route.fulfill({json: {workflow_runs: []}}));
+    await page.goto('http://127.0.0.1:' + server.address().port + '/index.html');
+    await page.evaluate(exerciseSelection, false);
+    await page.reload();
+    await page.evaluate(exerciseSelection, true);
+    assert.deepEqual(errors, []);
+    console.log('Selection, current scenarios, FEMM imports and project isolation passed');
+  } finally {
+    await browser?.close();
+    server.close();
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; });
