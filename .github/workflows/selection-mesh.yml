@@ -1,0 +1,128 @@
+name: IPB phase-loss mesh check
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/design-selection]
+    paths: ['.github/workflows/selection-mesh.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: windows-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        mesh: ['0.5', '1', '0.75', '2']
+        run: ['45631607104', '45609880997']
+    env:
+      INPUT_RUN: ${{ matrix.run }}
+      MESH: ${{ matrix.mesh }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Prepare archived 20 kA model and record mesh counts
+        shell: pwsh
+        run: |
+          @'
+          from pathlib import Path
+          import json, os
+          def job(run):
+              return json.loads(Path(f'results/run-{run}.json').read_text(encoding='utf-8'))['job']
+          a, b = job('45631607104'), job('45609880997')
+          assert a['geometry']['phase_pitch_mm'] == 1600
+          assert b['geometry']['phase_pitch_mm'] == 1616.2
+          a['geometry']['phase_pitch_mm'] = 1616.2
+          assert a == b and a['solver']['mesh_mm'] == 1
+          data = job(os.environ['INPUT_RUN'])
+          data['solver']['mesh_mm'] = float(os.environ['MESH'])
+          # Enables mo_numnodes and mo_numelements in the existing postprocessor.
+          data['solver']['external_probe_points_mm'] = [[0, 1500]]
+          Path('out').mkdir()
+          Path('out/job.json').write_text(json.dumps(data, indent=2), encoding='utf-8')
+          print(json.dumps(data))
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw "Job preparation failed" }
+
+      - name: Install official FEMM 4.2
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $url = "https://www.femm.info/doku/lib/exe/fetch.php?media=upload:files:femm42bin_x64_21apr2019.exe"
+          $installer = Join-Path $env:RUNNER_TEMP "femm42_setup.exe"
+          Invoke-WebRequest -Uri $url -OutFile $installer -MaximumRedirection 10
+          $expected = "17384E8990B6305EC8FFEF1F75B6EF091A266B6E49B30C151CD1DACA2E952043"
+          $actual = (Get-FileHash -Path $installer -Algorithm SHA256).Hash
+          if ($actual -ne $expected) { throw "FEMM installer SHA256 mismatch: $actual" }
+          $proc = Start-Process -FilePath $installer -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-' -Wait -PassThru
+          if ($proc.ExitCode -ne 0) { throw "FEMM installer exit $($proc.ExitCode)" }
+          $femm = @(
+            "C:\femm42\bin\femm.exe",
+            "C:\Program Files\femm42\bin\femm.exe",
+            "C:\Program Files (x86)\femm42\bin\femm.exe"
+          ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $femm) { throw "FEMM installed but femm.exe not found" }
+          "FEMM_EXE=$femm" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          Write-Host "Using FEMM: $femm"
+
+      - name: Run FEMM with a timeout
+        shell: pwsh
+        timeout-minutes: 50
+        run: |
+          $ErrorActionPreference = 'Stop'
+          node femm/run.js --job out/job.json --outdir out --femm-exe "$env:FEMM_EXE" --solver-timeout-minutes 40
+          if ($LASTEXITCODE -ne 0) { throw "FEMM calculation did not complete successfully" }
+
+      - name: Validate and package results
+        shell: pwsh
+        run: |
+          python femm/process.py --dir out --check-only
+          if ($LASTEXITCODE -ne 0) { throw "FEMM output validation failed" }
+          node femm/run.js --validate-result out/ipb_result.json
+          if ($LASTEXITCODE -ne 0) { throw "Electrothermal consistency validation failed" }
+          python -m json.tool out/ipb_result.json | Out-Null
+          Write-Host "FEMM output passed structural and current checks"
+
+      - name: Report all six losses and actual mesh size
+        shell: pwsh
+        run: |
+          @'
+          from pathlib import Path
+          import csv, json, os
+          out = Path('out')
+          data = json.loads((out/'ipb_result.json').read_text(encoding='utf-8'))
+          with (out/'mesh_bonded.csv').open() as f:
+              mesh, = list(csv.DictReader(f))
+          r = dict(job=data['job'], regions=data['result']['regions'], mesh=mesh,
+                   source_run=os.environ['INPUT_RUN'], commit=os.environ['GITHUB_SHA'],
+                   run=os.environ['GITHUB_RUN_ID'], attempt=os.environ['GITHUB_RUN_ATTEMPT'])
+          (out/'phase-loss.json').write_text(json.dumps(r, indent=2), encoding='utf-8')
+          print('IPB_MESH_RESULT ' + json.dumps(r, separators=(',',':')))
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw "Summary failed" }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase-loss-${{ matrix.run }}-h${{ matrix.mesh }}-a${{ github.run_attempt }}
+          retention-days: 14
+          path: |
+            out/*.csv
+            out/*.json
+            out/*.lua
+            out/*.fem
+            out/*.log
+            out/*.md
